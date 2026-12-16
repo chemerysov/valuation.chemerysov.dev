@@ -5,10 +5,9 @@ import { chapters } from "../lib/chapters";
 ---
 
 <Site title="Page not found: Rightmove plc, an equity valuation" description="This page does not exist." noindex>
-	<PageHead kicker="Error 404" title="No page here" lede="The address may be mistyped, or the page may have moved. The summary and every chapter are listed below." />
+	<PageHead kicker="Error 404" title="No page here" lede="The address may be mistyped, or the page may have moved. Every chapter is listed below." />
 	<section class="chapter-section">
 		<ol class="contents">
-			<li><a href="/"><span>00</span><span>Summary</span></a></li>
 			{chapters.map((c, i) => <li><a href={`/chapters/${c.slug}/`}><span>{String(i + 1).padStart(2, "0")}</span><span>{c.title}</span></a></li>)}
 		</ol>
 	</section>

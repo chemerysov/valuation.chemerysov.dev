@@ -25,9 +25,6 @@ const here = (href: string) => (path === href ? "page" : undefined);
 		<button type="button" popovertarget="chapters" popovertargetaction="hide">Close</button>
 	</div>
 	<ol>
-		<li>
-			<a href="/" aria-current={here("/")}><span class="no">00</span><strong>Summary</strong><span>The value, the case and the method in brief.</span></a>
-		</li>
 		{chapters.map((c, i) => (
 			<li>
 				<a href={`/chapters/${c.slug}/`} aria-current={here(`/chapters/${c.slug}/`)}>
@@ -39,6 +36,7 @@ const here = (href: string) => (path === href ? "page" : undefined);
 		))}
 	</ol>
 	<div class="more">
+		<a href="/">Summary</a>
 		<a href="/report/">The whole report</a>
 		<a href="/data/">Workbook and data</a>
 		<a href="/about/">About</a>
