@@ -67,7 +67,7 @@ jobs:
           pnpm build
 
       # Docker Hub turns GitHub's runners away at times (429 from auth.docker.io),
-      # so the builder and the base image come from Google's copy of it, which
+      # so the builder and the nginx image come from Google's copy of it, which
       # serves the same digests.
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
