@@ -19,7 +19,8 @@ const jobs = [
 ];
 
 try {
-	const og = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+	// bypassCSP for the style below, which the site's policy would refuse.
+	const og = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, reducedMotion: "reduce", bypassCSP: true });
 	await og.goto(site.url + "/", { waitUntil: "networkidle" });
 	await og.evaluate(() => document.fonts.ready);
 	// The row of facts under the hero would be cut by the image's edge.

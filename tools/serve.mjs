@@ -18,16 +18,27 @@ const TYPES = {
 	".txt": "text/plain; charset=utf-8",
 	".pdf": "application/pdf",
 	".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+	".xml": "application/xml",
 };
+
+// The policy the site is served with, from its block in
+// infrastructure/proxy/Caddyfile.eu1; change both. The files under /files/
+// open in the browser's own PDF viewer or in a spreadsheet, so they go without.
+const POLICY =
+	"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 
 export function serve(dir = "dist") {
 	const root = resolve(dir);
 	const server = createServer(async (req, res) => {
-		let file = normalize(join(root, decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname)));
+		const path = decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname);
+		let file = normalize(join(root, path));
 		if (!file.startsWith(root)) return res.writeHead(403).end();
 		try {
 			if ((await stat(file)).isDirectory()) file = join(file, "index.html");
-			res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
+			res.writeHead(200, {
+				"content-type": TYPES[extname(file)] ?? "application/octet-stream",
+				...(path.startsWith("/files/") ? {} : { "content-security-policy": POLICY }),
+			});
 			res.end(await readFile(file));
 		} catch {
 			res.writeHead(404).end("Not found");
