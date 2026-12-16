@@ -120,8 +120,8 @@ export const copy = {
 	chapters: { title: "Chapters" },
 	workbook: {
 		title: "The workbook",
-		text: "Fourteen sheets, in which every figure is a live formula on visible inputs, each with its source.",
-		abridged: "The public copy is abridged. Raw series whose licences do not allow them to be shared are left out: index levels from FTSE Russell and other index providers, and share prices and analysts' forecasts from Yahoo. The figures calculated from them, such as betas, returns and multiples, stay in the workbook as values, each with its source named.",
+		text: "Fourteen sheets of formulas on figures typed in from public sources, each with its source named beside it.",
+		abridged: "The download is abridged. The series of share prices and index levels and the analysts' forecasts are left out, since their licences (Yahoo Finance, FTSE Russell, Modular Finance) do not allow them to be passed on. The figures calculated from them, such as betas, returns and multiples, stay as values; every other formula stays.",
 	},
 	footer: {
 		author: "Prepared by Andrii Chemerysov.",

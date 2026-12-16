@@ -43,35 +43,53 @@ const rows = items.map((it, i) => {
 	if (i > 0 && it.group !== undefined && items[i - 1].group !== it.group) offset += 12;
 	return { ...it, i, offset };
 });
-const RH = 24, BAR = 12, T = ref ? 30 : 8;
+const RH = 24, BAR = 12, T = ref ? 30 : 8, LINE = 14;
 // A reference label in the right part of the plot runs to the left of its line.
 const refEnd = (x: number, from: number, to: number) => x > from + (to - from) * 0.6;
-const hH = T + rows.length * RH + offset + 26;
+// A label longer than its room wraps onto further lines, at about 7.3 units a
+// character of the mono.
+const wrap = (text: string, max: number) =>
+	text.split(" ").reduce<string[]>((lines, word) => {
+		const last = lines.at(-1);
+		if (last !== undefined && `${last} ${word}`.length <= max) lines[lines.length - 1] = `${last} ${word}`;
+		else lines.push(word);
+		return lines;
+	}, []);
 function hLayout(W: number) {
-	// Room for the longest label, at about 7.3 units a character of the mono.
+	// Room for the longest label, up to half the drawing.
 	const LW = Astro.props.labelWidth ?? Math.min(Math.round(Math.max(...items.map((it) => it.label.length)) * 7.3 + 12), Math.round(W * 0.45));
 	const hx = linear(domain[0], domain[1], LW + 8, W - 56);
 	const zero = r1(hx(Math.max(domain[0], Math.min(0, domain[1]))));
-	const bars = rows.map((r) => {
-		const y = T + r.i * RH + r.offset;
-		if (r.value === null) return { ...r, y, x: zero, w: 0, end: zero };
+	let y = T;
+	const bars = rows.map((r, i) => {
+		if (i > 0) y += RH + (r.offset - rows[i - 1].offset);
+		const lines = wrap(r.label, Math.floor((LW - 4) / 7.3));
+		const top = y;
+		y += (lines.length - 1) * LINE;
+		if (r.value === null) return { ...r, y: top, lines, x: zero, w: 0, end: zero };
 		const a = hx(Math.min(0, r.value)), b = hx(Math.max(0, r.value));
-		return { ...r, y, x: r1(Math.max(a, LW + 8)), w: r1(Math.max(b - Math.max(a, LW + 8), 0)), end: r1(r.value < 0 ? a : b) };
+		return { ...r, y: top, lines, x: r1(Math.max(a, LW + 8)), w: r1(Math.max(b - Math.max(a, LW + 8), 0)), end: r1(r.value < 0 ? a : b) };
 	});
-	return { W, LW, hx, zero, bars };
+	return { W, LW, hx, zero, bars, H: y + RH + 26 };
 }
 
-// Horizontal, phone: label above, bar below.
-const PW = 360, PRH = 42;
-const pH = T + rows.length * PRH + offset + 22;
-const px = linear(domain[0], domain[1], 0, PW - 48);
+// Horizontal, phone: label above, wrapped where it is longer than the width,
+// bar below.
+const PW = 360;
+const px = linear(domain[0], domain[1], 0, PW - 64);
 const pzero = r1(px(Math.max(domain[0], Math.min(0, domain[1]))));
-const pBars = rows.map((r) => {
-	const y0 = T + r.i * PRH + r.offset;
-	if (r.value === null) return { ...r, y0, x: pzero, w: 0, end: pzero };
+let py = T;
+const pBars = rows.map((r, i) => {
+	if (i > 0 && r.offset !== rows[i - 1].offset) py += r.offset - rows[i - 1].offset;
+	const lines = wrap(r.label, Math.floor(PW / 7.3));
+	const y0 = py;
+	py += 42 + (lines.length - 1) * LINE;
+	const top = y0 + 18 + (lines.length - 1) * LINE;
+	if (r.value === null) return { ...r, y0, lines, top, x: pzero, w: 0, end: pzero };
 	const a = px(Math.min(0, r.value)), b = px(Math.max(0, r.value));
-	return { ...r, y0, x: r1(a), w: r1(b - a), end: r1(r.value < 0 ? a : b) };
+	return { ...r, y0, lines, top, x: r1(a), w: r1(b - a), end: r1(r.value < 0 ? a : b) };
 });
+const pH = py + 22;
 
 // Vertical: one column per item.
 const VL = 52, VT = 22, VB = 30;
@@ -108,22 +126,22 @@ const nEvery = Math.max(every, Math.ceil(items.length / 6));
 			{widths.map(({ cls: c, W }) => {
 				const g = hLayout(W);
 				return (
-					<svg class={c} viewBox={`0 0 ${W} ${hH}`} role="img" aria-label={name}>
+					<svg class={c} viewBox={`0 0 ${W} ${g.H}`} role="img" aria-label={name}>
 						{ticks.map((t) => (
 							<g>
-								<line class={t === 0 ? "gl zero" : "gl"} x1={r1(g.hx(t))} x2={r1(g.hx(t))} y1={T - 4} y2={hH - 24} />
-								<text class="ax" x={r1(g.hx(t))} y={hH - 8} text-anchor="middle">{tickFormat(t)}</text>
+								<line class={t === 0 ? "gl zero" : "gl"} x1={r1(g.hx(t))} x2={r1(g.hx(t))} y1={T - 4} y2={g.H - 24} />
+								<text class="ax" x={r1(g.hx(t))} y={g.H - 8} text-anchor="middle">{tickFormat(t)}</text>
 							</g>
 						))}
 						{ref && (
 							<>
-								<line class="ref" x1={r1(g.hx(ref.value))} x2={r1(g.hx(ref.value))} y1={T - 18} y2={hH - 24} />
+								<line class="ref" x1={r1(g.hx(ref.value))} x2={r1(g.hx(ref.value))} y1={T - 18} y2={g.H - 24} />
 								<text class="ref-label" x={r1(g.hx(ref.value)) + (refEnd(g.hx(ref.value), g.LW + 8, W - 56) ? -6 : 6)} y={T - 12} text-anchor={refEnd(g.hx(ref.value), g.LW + 8, W - 56) ? "end" : "start"}>{ref.label}</text>
 							</>
 						)}
 						{g.bars.map((b) => (
 							<g class="row">
-								<text class="lb" x="0" y={b.y + BAR / 2 + 4}>{b.label}</text>
+								<text class="lb" x="0" y={b.y + BAR / 2 + 4}>{b.lines.map((line, k) => <tspan x="0" dy={k ? LINE : 0}>{line}</tspan>)}</text>
 								{b.value !== null && <rect class={cls(b.style) + " grow-x"} x={b.x} y={b.y} width={b.w} height={BAR} tabindex={c === "wide" ? "0" : undefined} aria-label={tip(b)} data-tip={tip(b)} />}
 								{values && b.value !== null && (
 									<text class="vl" x={(b.value ?? 0) < 0 ? (b.end ?? 0) - 6 : (b.end ?? 0) + 6} y={b.y + BAR / 2 + 4} text-anchor={(b.value ?? 0) < 0 ? "end" : "start"}>{format(b.value)}</text>
@@ -138,14 +156,16 @@ const nEvery = Math.max(every, Math.ceil(items.length / 6));
 				{ref && (
 					<>
 						<line class="ref" x1={r1(px(ref.value))} x2={r1(px(ref.value))} y1={T - 18} y2={pH - 20} />
-						<text class="ref-label" x={r1(px(ref.value)) + (refEnd(px(ref.value), 0, PW - 48) ? -6 : 6)} y={T - 12} text-anchor={refEnd(px(ref.value), 0, PW - 48) ? "end" : "start"}>{ref.label}</text>
+						<text class="ref-label" x={r1(px(ref.value)) + (refEnd(px(ref.value), 0, PW - 64) ? -6 : 6)} y={T - 12} text-anchor={refEnd(px(ref.value), 0, PW - 64) ? "end" : "start"}>{ref.label}</text>
 					</>
 				)}
 				{pBars.map((b) => (
 					<g class="row">
-						<text class="lb" x="0" y={b.y0 + 12}>{b.label}</text>
-						{b.value !== null && <rect class={cls(b.style) + " grow-x"} x={b.x} y={b.y0 + 18} width={b.w} height={BAR} data-tip={tip(b)} />}
-						{b.value !== null && <text class="vl" x={PW} y={b.y0 + 12} text-anchor="end">{format(b.value)}</text>}
+						<text class="lb" x="0" y={b.y0 + 12}>
+							{b.lines.map((line, k) => <tspan x="0" dy={k ? LINE : 0}>{line}</tspan>)}
+						</text>
+						{b.value !== null && <rect class={cls(b.style) + " grow-x"} x={b.x} y={b.top} width={b.w} height={BAR} data-tip={tip(b)} />}
+						{b.value !== null && <text class="vl" x={(b.value ?? 0) < 0 ? b.x - 6 : b.end + 6} y={b.top + BAR / 2 + 4} text-anchor={(b.value ?? 0) < 0 ? "end" : "start"}>{format(b.value)}</text>}
 					</g>
 				))}
 			</svg>

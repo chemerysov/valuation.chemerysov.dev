@@ -83,7 +83,7 @@ const sections = [
 				{ label: "Reported", values: conv.map((c, i) => (2015 + i <= 2025 ? c : null)), style: "actual", dots: true, end: false },
 				{ label: "Base", values: conv.map((c, i) => (2015 + i >= 2025 ? c : null)), style: "base" },
 			]}
-			refs={[{ value: v.ratios.conversion, label: `2015 to 2025 as a whole ${pct(v.ratios.conversion, 1)}`, at: "end" }]}
+			refs={[{ value: v.ratios.conversion, label: `2015 to 2025, ${pct(v.ratios.conversion, 1)}`, at: "end" }]}
 			y={{ min: 0.5, max: 1, ticks: [0.5, 0.6, 0.7, 0.8, 0.9, 1] }}
 			format={(x) => pct(x, 1)}
 			tickFormat={(x) => pct(x, 0)}

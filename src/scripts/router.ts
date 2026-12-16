@@ -45,13 +45,24 @@ async function head(next: Document) {
 		else document.head.append(document.importNode(then, true));
 	}
 	const key = (el: Element) => (el instanceof HTMLLinkElement ? new URL(el.getAttribute("href") ?? "", location.href).href : (el.getAttribute("data-vite-dev-id") ?? el.textContent ?? ""));
-	const have = new Set([...document.head.querySelectorAll('link[rel="stylesheet"], style')].map(key));
+	// Stylesheets the page lacks go in where the next page has them, after
+	// the one before them there, so that the cascade keeps the same order.
+	const have = new Map([...document.head.querySelectorAll('link[rel="stylesheet"], style')].map((el) => [key(el), el]));
 	const waits: Promise<unknown>[] = [];
+	let before: Element | null = null;
 	for (const el of next.head.querySelectorAll('link[rel="stylesheet"], style')) {
-		if (have.has(key(el))) continue;
+		const found = have.get(key(el));
+		if (found) {
+			before = found;
+			continue;
+		}
 		const copy = document.importNode(el, true);
 		if (copy instanceof HTMLLinkElement) waits.push(new Promise((r) => (copy.onload = copy.onerror = r)));
-		document.head.append(copy);
+		const first = document.head.querySelector('link[rel="stylesheet"], style');
+		if (before) before.after(copy);
+		else if (first) first.before(copy);
+		else document.head.append(copy);
+		before = copy;
 	}
 	await Promise.race([Promise.all(waits), new Promise((r) => setTimeout(r, 3000))]);
 }

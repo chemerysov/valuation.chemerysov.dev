@@ -454,6 +454,9 @@ figcaption .fig-no,
 	padding: 10px 14px;
 	border-right: 1px solid var(--grid);
 }
+.card-values div:only-child {
+	grid-column: 1 / -1;
+}
 .card-values div:last-child {
 	border-right: 0;
 }
@@ -662,6 +665,12 @@ figcaption .fig-no,
 	border: 1px solid var(--ink);
 	background: var(--paper);
 }
+/* Four figures sit two by two where four in a row do not fit. */
+@media (min-width: 600px) and (max-width: 1099px) {
+	.stats:has(> div:nth-child(4):last-child) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
 .stats div {
 	display: flex;
 	flex-direction: column;
@@ -758,6 +767,18 @@ figcaption .fig-no,
 }
 .chapter-meta div:last-child {
 	border-right: 0;
+}
+@media (max-width: 599px) {
+	.chapter-meta {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.chapter-meta div {
+		border-right: 0;
+		border-bottom: 1px solid var(--ink);
+	}
+	.chapter-meta div:last-child {
+		border-bottom: 0;
+	}
 }
 .chapter-meta dd {
 	margin: 2px 0 0;

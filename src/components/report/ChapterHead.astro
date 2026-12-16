@@ -14,7 +14,7 @@ const no = String(c.number).padStart(2, "0");
 ---
 
 <header class="chapter-head" id={slug}>
-	<p class="kicker"><span class="marker">{c.number}</span>Chapter {c.number} of {chapters.length}</p>
+	<p class="kicker"><span class="marker" aria-hidden="true"></span>Chapter {c.number} of {chapters.length}</p>
 	<h1>{c.title}</h1>
 	<p class="finding">{finding}</p>
 	<p class="print-only print-meta">Prepared by Andrii Chemerysov. Valuation date {copy.date}. No rating or price target; the author holds no position in Rightmove plc. Disclosures: valuation.chemerysov.dev/disclosures/</p>

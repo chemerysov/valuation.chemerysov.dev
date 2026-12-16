@@ -12,8 +12,9 @@ interface Point {
 }
 interface Props {
 	points: Point[];
-	x: { min: number; max: number; ticks: number[]; label: string; format: (v: number) => string };
-	y: { min: number; max: number; ticks: number[]; label: string; format: (v: number) => string };
+	// format is for the tooltips and the table, tickFormat (if other) for the axis.
+	x: { min: number; max: number; ticks: number[]; label: string; format: (v: number) => string; tickFormat?: (v: number) => string };
+	y: { min: number; max: number; ticks: number[]; label: string; format: (v: number) => string; tickFormat?: (v: number) => string };
 	line?: { slope: number; intercept: number; label: string };
 	equal?: boolean;
 	name: string;
@@ -54,13 +55,13 @@ const tip = (p: Point) => `${p.label}: ${ax.label} ${ax.format(p.x)}, ${ay.label
 			{ay.ticks.map((t) => (
 				<g>
 					<line class={t === 0 ? "gl zero" : "gl"} x1={g.L} x2={g.W - g.R} y1={r1(g.sy(t))} y2={r1(g.sy(t))} />
-					<text class="ax" x={g.L - 8} y={r1(g.sy(t)) + 4} text-anchor="end">{ay.format(t)}</text>
+					<text class="ax" x={g.L - 8} y={r1(g.sy(t)) + 4} text-anchor="end">{(ay.tickFormat ?? ay.format)(t)}</text>
 				</g>
 			))}
 			{ax.ticks.map((t) => (
 				<g>
 					<line class={t === 0 ? "gl zero" : "gl"} x1={r1(g.sx(t))} x2={r1(g.sx(t))} y1={g.T} y2={g.H - g.B} />
-					<text class="ax" x={r1(g.sx(t))} y={g.H - g.B + 16} text-anchor="middle">{ax.format(t)}</text>
+					<text class="ax" x={r1(g.sx(t))} y={g.H - g.B + 16} text-anchor="middle">{(ax.tickFormat ?? ax.format)(t)}</text>
 				</g>
 			))}
 			<text class="ax" x={g.W - g.R} y={g.H - 6} text-anchor="end">{ax.label}</text>

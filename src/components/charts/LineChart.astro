@@ -48,7 +48,8 @@ const {
 const n = x.length;
 const ok = (v: V): v is number => typeof v === "number" && Number.isFinite(v);
 
-function layout(W: number, H: number, L: number, R: number, ticksX: number[]) {
+// On a phone a label at the end of a line takes two lines, name over value.
+function layout(W: number, H: number, L: number, R: number, ticksX: number[], twoLine = false) {
 	const T = 22, B = 30;
 	const sx = linear(x[0], x[n - 1], L, W - R);
 	const sy = linear(yAxis.min, yAxis.max, H - B, T);
@@ -86,11 +87,12 @@ function layout(W: number, H: number, L: number, R: number, ticksX: number[]) {
 		return { x: r1(sx(xv) - step / 2), w: r1(Math.max(step, 2)), cx: r1(sx(xv)), tip: `${xFormat(xv)}: ${parts.join(", ")}` };
 	});
 	const ends = endLabels
-		.map((e) => ({ label: e.label, style: e.style, y: cy(e.v), x: r1(sx(x[e.i])) }))
+		.map((e) => ({ label: e.label, name: e.name, value: e.value, style: e.style, y: cy(e.v), x: r1(sx(x[e.i])) }))
 		.filter((e) => e.x >= W - R - 1)
 		.sort((a, b) => a.y - b.y);
-	for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 14) ends[k].y = ends[k - 1].y + 14;
-	return { W, H, L, R, T, B, sx, cy, path, bandPath, clipped, cols, ends, ticksX };
+	const gap = twoLine ? 28 : 14;
+	for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < gap) ends[k].y = ends[k - 1].y + gap;
+	return { W, H, L, R, T, B, sx, cy, path, bandPath, clipped, cols, ends, ticksX, twoLine };
 }
 
 const defaultTicks = (count: number) => {
@@ -116,13 +118,15 @@ const endLabels = series
 	}, [])
 	.map((g) => {
 		const n = g.names;
-		return { ...g, label: `${n.length > 2 ? `${n.slice(0, -1).join(", ")} and ${n.at(-1)}` : n.join(" and ")} ${g.value}` };
+		const name = n.length > 2 ? `${n.slice(0, -1).join(", ")} and ${n.at(-1)}` : n.join(" and ");
+		return { ...g, name, label: `${name} ${g.value}` };
 	});
-// Room at the right for those labels: about 7 units a character at the
-// computer size, 6.6 on a phone.
+// Room at the right for those labels: about 7.2 units a character of the
+// mono.
 const longest = Math.max(0, ...endLabels.map((e) => e.label.length));
 const wide = layout(width, height, 52, longest ? Math.round(longest * 7.2 + 14) : 16, xTicks ?? defaultTicks(6));
-const narrow = layout(360, 250, 42, longest ? Math.min(Math.round(longest * 6.6 + 10), 150) : 12, xTicksNarrow ?? xTicks?.filter((_, i, a) => i === 0 || i === a.length - 1 || a.length <= 3) ?? defaultTicks(3));
+const longestLine = Math.max(0, ...endLabels.flatMap((e) => [e.name.length, e.value.length]));
+const narrow = layout(360, 250, 42, longestLine ? Math.round(longestLine * 7.3 + 12) : 12, xTicksNarrow ?? xTicks?.filter((_, i, a) => i === 0 || i === a.length - 1 || a.length <= 3) ?? defaultTicks(3), true);
 // The middle drawing, for tablets and print.
 const MID = 820;
 const mid = layout(Math.min(MID, width), Math.round(height * 0.92), 52, longest ? Math.round(longest * 7.2 + 14) : 16, xTicks ?? defaultTicks(5));
@@ -148,7 +152,7 @@ const layouts = [
 			{forecastFrom !== undefined && (
 				<>
 					<line class="divider" x1={r1(g.sx(forecastFrom - 0.5))} x2={r1(g.sx(forecastFrom - 0.5))} y1={g.T - 14} y2={g.H - g.B} />
-					<text class="ax" x={r1(g.sx(forecastFrom - 0.5)) - 6} y={g.T - 8} text-anchor="end">reported</text>
+					{g.sx(forecastFrom - 0.5) - 6 >= 62 && <text class="ax" x={r1(g.sx(forecastFrom - 0.5)) - 6} y={g.T - 8} text-anchor="end">reported</text>}
 					<text class="ax" x={r1(g.sx(forecastFrom - 0.5)) + 6} y={g.T - 8}>forecast</text>
 				</>
 			)}
@@ -172,9 +176,16 @@ const layouts = [
 			{g.clipped.map((p) => (
 				<text class="vl clip" x={p.x + 7} y={p.up ? p.y + 10 : p.y - 2}>{p.text}</text>
 			))}
-			{g.ends.map((e) => (
-				<text class={`lb end end-${e.style}`} x={g.W - g.R + 8} y={e.y + 4}>{e.label}</text>
-			))}
+			{g.ends.map((e) =>
+				g.twoLine ? (
+					<text class={`lb end end-${e.style}`} x={g.W - g.R + 8} y={e.y - 2}>
+						<tspan>{e.name}</tspan>
+						<tspan x={g.W - g.R + 8} dy="13">{e.value}</tspan>
+					</text>
+				) : (
+					<text class={`lb end end-${e.style}`} x={g.W - g.R + 8} y={e.y + 4}>{e.label}</text>
+				),
+			)}
 			{g.cols.map((c) => (
 				<g class="col" data-tip={c.tip}>
 					<rect class="hit" x={c.x} y={g.T} width={c.w} height={g.H - g.T - g.B} />

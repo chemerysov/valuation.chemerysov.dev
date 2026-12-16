@@ -38,7 +38,12 @@ for (const name of engines) {
 			await page.goto(`${base}${p}`, { waitUntil: "networkidle" });
 			await page.evaluate(() => document.fonts.ready);
 			const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-			await page.screenshot({ path: `test/shots/${p.replaceAll("/", "_") || "home"}-${size}-${name}.png`, fullPage: true });
+			// Images are capped at 32,767 pixels; a longer page is shot from the top.
+			const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+			const scale = size === "computer" ? 1 : 2;
+			const shot = { path: `test/shots/${p.replaceAll("/", "_") || "home"}-${size}-${name}.png`, fullPage: true };
+			if (tall * scale > 32000) Object.assign(shot, { clip: { x: 0, y: 0, width, height: Math.floor(32000 / scale) } });
+			await page.screenshot(shot);
 			console.log(`${p} ${size} ${name}: overflow ${over}px${errors.length ? ", errors: " + errors.join(" | ") : ""}`);
 			await page.close();
 		}

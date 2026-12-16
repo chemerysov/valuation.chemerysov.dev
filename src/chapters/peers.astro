@@ -27,9 +27,9 @@ const shortMethod = [
 	"P / FCF, closest peers' median",
 	"EV / unlevered FCF, closest peers' median",
 	"P/E 2027, closest peers' median",
-	"P/E adjusted for growth (regression 1)",
-	"EV / revenue adjusted for growth and margin (regression 2)",
-	"EV / unlevered FCF adjusted for growth (regression 3)",
+	"P/E adjusted for growth (regression\u00a01)",
+	"EV / revenue adjusted for growth and margin (regression\u00a02)",
+	"EV / unlevered FCF adjusted for growth (regression\u00a03)",
 ];
 const mean = used.reduce((a, m) => a + m.value, 0) / used.length;
 const reg3 = C.regressions[2];
@@ -88,7 +88,7 @@ const sections = [
 						<tr class="group"><th scope="rowgroup" colspan="6">{g}</th></tr>
 						{peers.filter((c) => c.group === g).map((c) => (
 							<tr>
-								<th scope="row">{c.company}{c.closest ? <span class="mark" title="Closest peer"> ●</span> : null}</th>
+								<th scope="row">{c.company}{c.closest ? <span class="mark" title="Closest peer">{"\u00a0●"}</span> : null}</th>
 								<td class="n">{typeof c.pfcf === "number" ? mult(c.pfcf) : "n/m"}</td>
 								<td class="n">{typeof c.evufcf === "number" ? mult(c.evufcf) : "n/m"}</td>
 								<td class="n">{mult(c.pe as number)}</td>
@@ -119,8 +119,8 @@ const sections = [
 	<Figure no="8.1" title="Enterprise value / unlevered free cash flow against forecast revenue growth" unit="multiple; growth 2027" source="The workbook, sheet Comps, section 3, regression 3 (ordinary least squares, Rightmove left out of the fit).">
 		<Scatter
 			points={[...inReg.map((c) => ({ x: c.growth as number, y: c.evufcf as number, label: c.company, muted: c.closest !== 1 })), { x: rm.growth, y: rm.evufcf, label: "Rightmove", hl: true }]}
-			x={{ min: 0, max: 0.12, ticks: [0, 0.03, 0.06, 0.09, 0.12], label: "Revenue growth forecast for 2027", format: (g) => pct(g, 0) }}
-			y={{ min: 0, max: 40, ticks: [0, 10, 20, 30, 40], label: "EV / unlevered FCF", format: (m) => `${plain(m)}x` }}
+			x={{ min: 0, max: 0.12, ticks: [0, 0.03, 0.06, 0.09, 0.12], label: "Revenue growth forecast for 2027", format: (g) => pct(g, 1), tickFormat: (g) => pct(g, 0) }}
+			y={{ min: 0, max: 40, ticks: [0, 10, 20, 30, 40], label: "EV / unlevered FCF", format: (m) => mult(m), tickFormat: (m) => `${plain(m)}x` }}
 			line={{ ...regLine, label: `Fitted line, R² ${plain(reg3.r2, 2)}` }}
 			name="Twelve listed peers and Rightmove by forecast revenue growth and enterprise value to unlevered free cash flow, with the fitted line"
 			width={1120}
@@ -166,14 +166,16 @@ const sections = [
 			)}
 		</p>
 	</div>
-	<Figure no="8.3" title="Rightmove's price / earnings at year-ends" unit="share price / basic earnings per share" source="Year-end prices from Rightmove's annual reports (Yahoo Finance for 2007 and 2008); basic earnings per share; the workbook, Market_History section 1. 2020 earnings were cut by the fee discounts of that year.">
+	<Figure no="8.3" title="Rightmove's price / earnings at year-ends" unit="share price / basic earnings per share" source="Year-end prices from Rightmove's annual reports (Yahoo Finance for 2007 and 2008); basic earnings per share; the workbook, Market_History section 1. 4 December 2026: the closing price on the earnings of the last twelve months. 2020 earnings were cut by the fee discounts of that year.">
 		<LineChart
 			x={[...pe.map((p) => p.year), 2026]}
 			series={[
 				{ label: "Year-end", values: [...pe.map((p) => p.pe), null], style: "actual", dots: true },
-				{ label: "4 December 2026, last twelve months", values: [...pe.map(() => null), peNow], style: "accent", dots: true },
+				{ label: "4 December 2026", values: [...pe.map(() => null), peNow], style: "accent", dots: true },
 			]}
 			y={{ min: 0, max: 60, ticks: [0, 20, 40, 60] }}
+			xTicks={[2007, 2011, 2015, 2019, 2023]}
+			xTicksNarrow={[2007, 2015, 2023]}
 			format={(x) => mult(x)}
 			tickFormat={(x) => `${plain(x)}x`}
 			name="Rightmove's price to earnings ratio at each year-end from 2007 to 2025"
