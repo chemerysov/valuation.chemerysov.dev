@@ -1,5 +1,6 @@
-// Prints each chapter, and the whole report, to PDF from the built site:
-// dist/files/<number>-<slug>.pdf and dist/files/rightmove-valuation.pdf.
+// Renders files from the built site: each chapter, and the whole report, to
+// PDF (dist/files/<number>-<slug>.pdf, dist/files/rightmove-valuation.pdf),
+// and the preview image that links to the site show (dist/og-image.png).
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { serve } from "./serve.mjs";
@@ -16,6 +17,15 @@ const jobs = [
 ];
 
 try {
+	const og = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+	await og.goto(site.url + "/", { waitUntil: "networkidle" });
+	await og.evaluate(() => document.fonts.ready);
+	// The row of facts under the hero would be cut by the image's edge.
+	await og.addStyleTag({ content: ".titleblock { visibility: hidden }" });
+	await og.screenshot({ path: "dist/og-image.png" });
+	await og.close();
+	console.log("dist/og-image.png");
+
 	for (const job of jobs) {
 		await page.goto(site.url + job.path, { waitUntil: "networkidle" });
 		await page.emulateMedia({ media: "print" });

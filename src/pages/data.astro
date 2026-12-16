@@ -19,7 +19,7 @@ const sources = [
 ---
 
 <Site title="Data and licences: Rightmove plc, an equity valuation" description="Download the valuation workbook, and see where its data comes from and what may be shared." section="data">
-	<PageHead kicker="Workbook, data and licences" title="The workbook" lede="The figures on this site come from one Excel workbook: fourteen sheets of formulas on public sources. It can be downloaded in full except for the data that its licences do not allow to be shared." />
+	<PageHead kicker="Workbook, data and licences" title="The workbook" lede="The figures on this site come from one Excel workbook: fourteen sheets of formulas on public sources. It can be downloaded whole, except for the data that its licences do not allow to be passed on." />
 
 	<Section id="data-download" title="Download">
 		<div class="download">
@@ -27,11 +27,11 @@ const sources = [
 			<dl class="download-note">
 				<div>
 					<dt class="label">Left out of the download</dt>
-					<dd>The weekly and monthly series of share prices and index levels on the Price_Data sheet, and the analysts' forecasts behind the peer multiples on Comps, are replaced by their values or removed. Their licences (Yahoo Finance, FTSE Russell, Modular Finance) do not allow them to be passed on.</dd>
+					<dd>The weekly and monthly share prices and index levels behind the betas and the returns (Price_Data), the past prices behind the shareholder returns (Market_History) and the analysts' forecasts, Rightmove's and the peers' (Comps, Checks, Market_History). Their licences (Yahoo Finance, FTSE Russell, Modular Finance) do not allow them to be passed on.</dd>
 				</div>
 				<div>
 					<dt class="label">Kept</dt>
-					<dd>Every figure calculated from them stays, as a value with its source: betas, returns, sensitivities to gilt yields and the peer multiples. Every other sheet is complete, with its formulas.</dd>
+					<dd>Every figure calculated from them stays, as a value filled grey: the betas, returns, sensitivities to gilt yields, peer multiples and the results of the checks against the forecasts. Every other formula stays, so the model still recalculates when an assumption is changed.</dd>
 				</div>
 			</dl>
 		</div>
