@@ -83,7 +83,7 @@ svg {
 .viz .ref-label,
 .viz .ax {
 	paint-order: stroke;
-	stroke: var(--paper);
+	stroke: var(--halo, var(--paper));
 	stroke-width: 4px;
 	stroke-linejoin: round;
 }
@@ -119,6 +119,13 @@ svg {
 }
 .m-total {
 	fill: var(--mark-total);
+}
+.m-scenario {
+	fill: var(--mark-scenario, var(--mark));
+}
+.viz .group {
+	fill: var(--sub);
+	font-size: 12px;
 }
 .m-neg {
 	fill: var(--neg);

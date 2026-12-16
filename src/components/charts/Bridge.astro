@@ -1,5 +1,5 @@
 ---
-import { bridge, v, pence, signedPence } from "../../lib/data";
+import { bridge, v, pence, signedPence, pct } from "../../lib/data";
 import { bars, linear, r1, type Variant } from "../../lib/chart";
 
 interface Props {
@@ -10,58 +10,68 @@ interface Props {
 }
 const { variant, width = 720 } = Astro.props;
 const b = bars[variant];
-const MAX = 650;
+const MAX = 1000;
+const TICKS = [0, 200, 400, 600, 800, 1000];
 
+// Scenarios stand at their own values. The bridge runs from the weighted value:
+// a total sets the running value, a change moves it.
 let cum = 0;
 const steps = bridge.map((s, i) => {
-	const a = s.kind === "total" ? 0 : cum;
-	const end = s.kind === "total" ? s.value : cum + s.value;
-	cum = end;
-	const text = s.kind === "total" ? pence(s.value, 1) : signedPence(s.value);
-	return { ...s, i, lo: Math.min(a, end), hi: Math.max(a, end), end, text, tip: `${s.label} ${s.sub}: ${text}. ${s.note}` };
+	let lo = 0, hi = s.value;
+	if (s.kind === "delta") {
+		lo = Math.min(cum, cum + s.value);
+		hi = Math.max(cum, cum + s.value);
+		cum += s.value;
+	} else if (s.kind === "total") cum = s.value;
+	const text = s.kind === "delta" ? signedPence(s.value) : pence(s.value, 1);
+	return { ...s, i, lo, hi, end: cum, text, tip: `${s.label} ${s.sub}: ${text}. ${s.note}` };
 });
+const firstBridge = steps.findIndex((s) => s.kind !== "scenario");
 const cls = (s: (typeof steps)[number]) =>
-	["m", s.kind === "total" ? "m-total" : s.value < 0 ? "m-neg" : "m-pos", s.key === "expected" ? "m-final" : ""].join(" ");
+	["m", s.kind === "scenario" ? "m-scenario" : s.kind === "total" ? "m-total" : s.value < 0 ? "m-neg" : "m-pos", s.key === "expected" ? "m-final" : ""].join(" ");
 
-// Computer: one column per step.
-const W = width, H = 340, L = 40, R = 12, T = 34, B = 58;
+// Computer: one column per step, the scenarios set apart.
+const W = width, H = 380, L = 40, R = 12, T = 46, B = 58, SPLIT = 36;
 const y = linear(0, MAX, H - B, T);
-const cw = (W - L - R) / steps.length;
-const wide = steps.map((s) => {
-	const cx = L + cw * (s.i + 0.5);
-	return { ...s, cx: r1(cx), x: r1(cx - b.column / 2), top: r1(y(s.hi)), h: r1(y(s.lo) - y(s.hi)), next: r1(y(s.end)) };
-});
+const cw = (W - L - R - SPLIT) / steps.length;
+const cxOf = (i: number) => L + cw * (i + 0.5) + (i >= firstBridge ? SPLIT : 0);
+const wide = steps.map((s) => ({ ...s, cx: r1(cxOf(s.i)), x: r1(cxOf(s.i) - b.column / 2), top: r1(y(s.hi)), h: r1(y(s.lo) - y(s.hi)), level: r1(y(s.end)) }));
+const divider = r1(L + cw * firstBridge + SPLIT / 2);
 
-// Phone: one row per step.
-const PW = 360, RH = 46, PT = 30;
-const PH = PT + steps.length * RH + 22;
+// Phone: one row per step, the scenarios set apart.
+const PW = 360, RH = 46, PT = 48, GAP = 30;
+const PH = PT + steps.length * RH + GAP + 22;
 const x = linear(0, MAX, 0, PW);
 const narrow = steps.map((s) => {
-	const y0 = PT + s.i * RH;
+	const y0 = PT + s.i * RH + (s.i >= firstBridge ? GAP : 0);
 	return { ...s, y0, x: r1(x(s.lo)), w: r1(x(s.hi) - x(s.lo)), barY: y0 + 18 };
 });
 const price = v.price;
 const rx = b.round ? b.column / 2 : 0;
 const rxRow = b.round ? b.row / 2 : 0;
+const weights = (["bear", "base", "bull"] as const).map((k) => pct(v.scenarios[k].weight, 0)).join(", ");
 ---
 
 <div class="viz viz-bridge" data-viz>
-	<svg class="wide" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Value bridge in pence, from the three weighted scenario values to the expected value per share">
-		{[0, 200, 400, 600].map((t) => (
+	<svg class="wide" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The three scenario values, then the bridge in pence from their weighted value to the expected value per share">
+		{TICKS.map((t) => (
 			<g>
 				<line class="gl" x1={L} x2={W - R} y1={r1(y(t))} y2={r1(y(t))} />
 				<text class="ax" x={L - 8} y={r1(y(t)) + 4} text-anchor="end">{t}</text>
 			</g>
 		))}
-		{wide.slice(0, -1).map((s) => (
-			<line class="cn" x1={s.cx + b.column / 2} x2={s.cx + cw - b.column / 2} y1={s.next} y2={s.next} />
+		<line class="divider" x1={divider} x2={divider} y1={T - 30} y2={H - B} />
+		<text class="group" x={r1((L + divider) / 2)} y={T - 24} text-anchor="middle">Scenarios, weighted {weights}</text>
+		<text class="group" x={r1((divider + W - R) / 2)} y={T - 24} text-anchor="middle">From the weighted value to the expected value</text>
+		{wide.slice(firstBridge, -1).map((s) => (
+			<line class="cn" x1={s.cx + b.column / 2} x2={s.cx + cw - b.column / 2} y1={s.level} y2={s.level} />
 		))}
 		<line class="ref" x1={L} x2={W - R} y1={r1(y(price))} y2={r1(y(price))} />
-		<text class="ref-label" x={L + 4} y={r1(y(price)) - 7}>share price {pence(price, 1)}</text>
+		<text class="ref-label" x={L + 6} y={r1(y(price)) + 17}>share price {pence(price, 1)}</text>
 		{wide.map((s) => (
 			<g class="step" data-step={s.key}>
 				<rect class={cls(s) + " grow-y"} x={s.x} y={s.top} width={b.column} height={s.h} rx={Math.min(rx, s.h / 2)} tabindex="0" aria-label={s.tip} data-tip={s.tip} />
-				{variant === "drafting" && s.kind === "delta" && s.i > 3 && (
+				{variant === "drafting" && s.kind === "delta" && (
 					<g class="dim">
 						<line x1={s.cx + b.column / 2 + 8} x2={s.cx + b.column / 2 + 8} y1={s.top} y2={s.top + s.h} />
 						<line x1={s.cx + b.column / 2 + 4} x2={s.cx + b.column / 2 + 12} y1={s.top} y2={s.top} />
@@ -74,9 +84,11 @@ const rxRow = b.round ? b.row / 2 : 0;
 			</g>
 		))}
 	</svg>
-	<svg class="narrow" viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label="Value bridge in pence, from the three weighted scenario values to the expected value per share">
-		<line class="ref" x1={r1(x(price))} x2={r1(x(price))} y1={PT - 10} y2={PH - 22} />
-		<text class="ref-label" x={r1(x(price)) - 6} y={PT - 14} text-anchor="end">share price {pence(price, 1)}</text>
+	<svg class="narrow" viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label="The three scenario values, then the bridge in pence from their weighted value to the expected value per share">
+		<text class="group" x="0" y={PT - 22}>Scenarios</text>
+		<text class="group" x="0" y={PT + firstBridge * RH + GAP - 22}>From the weighted value</text>
+		<line class="ref" x1={r1(x(price))} x2={r1(x(price))} y1={PT - 38} y2={PH - 22} />
+		<text class="ref-label" x={r1(x(price)) + 6} y={PT - 22}>share price {pence(price, 1)}</text>
 		{narrow.map((s) => (
 			<g class="step" data-step={s.key}>
 				<text class="lb" x="0" y={s.y0 + 12}>{s.label} <tspan class="sub">{s.sub}</tspan></text>
@@ -84,8 +96,8 @@ const rxRow = b.round ? b.row / 2 : 0;
 				<rect class={cls(s) + " grow-x"} x={s.x} y={s.barY} width={Math.max(s.w, 1)} height={b.row} rx={Math.min(rxRow, s.w / 2)} data-tip={s.tip} />
 			</g>
 		))}
-		{[0, 200, 400, 600].map((t) => (
-			<text class="ax" x={r1(x(t))} y={PH - 4} text-anchor={t === 0 ? "start" : "middle"}>{t}p</text>
+		{[0, 250, 500, 750, 1000].map((t) => (
+			<text class="ax" x={r1(x(t))} y={PH - 4} text-anchor={t === 0 ? "start" : t === MAX ? "end" : "middle"}>{t}p</text>
 		))}
 	</svg>
 	<details class="figures">

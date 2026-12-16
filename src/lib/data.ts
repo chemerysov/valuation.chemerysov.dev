@@ -21,16 +21,26 @@ export type Step = {
 	key: string;
 	label: string;
 	sub: string;
-	kind: "delta" | "total";
+	// A scenario stands at its own value; the bridge then runs from the
+	// weighted value through each change to the expected value.
+	kind: "scenario" | "delta" | "total";
 	value: number;
 	note: string;
 };
 
 const s = v.scenarios;
+const scenario = (key: "bear" | "base" | "bull", label: string): Step => ({
+	key,
+	label,
+	sub: `weight ${pct(s[key].weight, 0)}`,
+	kind: "scenario",
+	value: s[key].value,
+	note: `${label} scenario: ${pence(s[key].value, 1)} a share, weighted ${pct(s[key].weight, 0)}, adding ${pence(s[key].value * s[key].weight, 1)} to the weighted value`,
+});
 export const bridge: Step[] = [
-	{ key: "bear", label: "Bear", sub: `× ${pct(s.bear.weight, 0)}`, kind: "delta", value: s.bear.value * s.bear.weight, note: `Bear value ${pence(s.bear.value, 1)}, weighted ${pct(s.bear.weight, 0)}` },
-	{ key: "base", label: "Base", sub: `× ${pct(s.base.weight, 0)}`, kind: "delta", value: s.base.value * s.base.weight, note: `Base value ${pence(s.base.value, 1)}, weighted ${pct(s.base.weight, 0)}` },
-	{ key: "bull", label: "Bull", sub: `× ${pct(s.bull.weight, 0)}`, kind: "delta", value: s.bull.value * s.bull.weight, note: `Bull value ${pence(s.bull.value, 1)}, weighted ${pct(s.bull.weight, 0)}` },
+	scenario("bear", "Bear"),
+	scenario("base", "Base"),
+	scenario("bull", "Bull"),
 	{ key: "weighted", label: "Weighted", sub: "DCF value", kind: "total", value: v.weighted, note: "Probability-weighted DCF value" },
 	{ key: "newman", label: "Newman", sub: "claim", kind: "delta", value: -v.newman, note: "Expected cost of the Newman claim, after tax, present value" },
 	{ key: "standalone", label: "Standalone", sub: "value", kind: "total", value: v.standalone, note: "Value of the business on its own" },

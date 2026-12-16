@@ -115,6 +115,8 @@
 }
 
 .theme-soft .card {
+	/* The card's own colour, white at 74% over the page, so label halos match it. */
+	--halo: #fbfafd;
 	background: var(--card);
 	border-radius: var(--r);
 	padding: clamp(20px, 3.4vw, 40px);
