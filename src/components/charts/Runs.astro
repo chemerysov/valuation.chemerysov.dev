@@ -40,7 +40,7 @@ const sizes = [
 				<circle class={d.value > v.price ? "dot dot-above pop" : "dot pop"} cx={d.cx} cy={d.cy} r={g.r} data-tip={`About ten runs near ${pence(d.value)}`} />
 			))}
 			<line class="ref" x1={r1(g.x(v.price))} x2={r1(g.x(v.price))} y1="8" y2={g.base + 1} />
-			<text class="ref-label" x={r1(g.x(v.price)) + 6} y="16">share price {pence(v.price, 1)}</text>
+			<text class="ref-label" x={r1(g.x(v.price)) + 6} y="16">Share price {pence(v.price, 1)}</text>
 		</svg>
 	))}
 </div>

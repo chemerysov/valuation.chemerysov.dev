@@ -4918,6 +4918,20 @@
    ]
   }
  },
+ "toDecember": {
+  "cashJune": 34.345,
+  "fcfH2": 103.532167,
+  "dividendOctober": 30,
+  "buybacksJuly": 15,
+  "buybacksAugNov": 143.103,
+  "buybacksDecember": 31.5,
+  "buybacksLateJune": 1.396,
+  "expensesRate": 0.006453,
+  "votingRights": 713.694918,
+  "trustShares": 3.17668,
+  "dilution": 2.58671,
+  "yahooShares": 710.518238
+ },
  "assumptions": {
   "advertiserGrowthHistory": 0.001122,
   "advertiserGrowthSd": 0.026878,
@@ -5359,918 +5373,1071 @@
   {
    "company": "Rightmove",
    "year": 2006,
+   "revenue": 33.626,
    "growth": null,
    "margin": 0.409118
   },
   {
    "company": "Rightmove",
    "year": 2007,
+   "revenue": 56.712,
    "growth": 0.686552,
    "margin": 0.465986
   },
   {
    "company": "Rightmove",
    "year": 2008,
+   "revenue": 74.046,
    "growth": 0.30565,
    "margin": 0.533331
   },
   {
    "company": "Rightmove",
    "year": 2009,
+   "revenue": 64.521,
    "growth": -0.128636,
    "margin": 0.579656
   },
   {
    "company": "Rightmove",
    "year": 2010,
+   "revenue": 81.556,
    "growth": 0.264023,
    "margin": 0.638408
   },
   {
    "company": "Rightmove",
    "year": 2011,
+   "revenue": 97.017,
    "growth": 0.189575,
    "margin": 0.645938
   },
   {
    "company": "Rightmove",
    "year": 2012,
+   "revenue": 119.365,
    "growth": 0.230351,
    "margin": 0.696033
   },
   {
    "company": "Rightmove",
    "year": 2013,
+   "revenue": 139.935,
    "growth": 0.172329,
    "margin": 0.693293
   },
   {
    "company": "Rightmove",
    "year": 2014,
+   "revenue": 167.012,
    "growth": 0.193497,
    "margin": 0.730834
   },
   {
    "company": "Rightmove",
    "year": 2015,
+   "revenue": 192.129,
    "growth": 0.15039,
    "margin": 0.713973
   },
   {
    "company": "Rightmove",
    "year": 2016,
+   "revenue": 219.993,
    "growth": 0.145028,
    "margin": 0.734782
   },
   {
    "company": "Rightmove",
    "year": 2017,
+   "revenue": 243.273,
    "growth": 0.105822,
    "margin": 0.732926
   },
   {
    "company": "Rightmove",
    "year": 2018,
+   "revenue": 267.821,
    "growth": 0.100907,
    "margin": 0.741503
   },
   {
    "company": "Rightmove",
    "year": 2019,
+   "revenue": 289.32,
    "growth": 0.080274,
    "margin": 0.738732
   },
   {
    "company": "Rightmove",
    "year": 2020,
+   "revenue": 205.717,
    "growth": -0.288964,
    "margin": 0.656932
   },
   {
    "company": "Rightmove",
    "year": 2021,
+   "revenue": 304.886,
    "growth": 0.482065,
    "margin": 0.741589
   },
   {
    "company": "Rightmove",
    "year": 2022,
+   "revenue": 332.622,
    "growth": 0.090972,
    "margin": 0.725577
   },
   {
    "company": "Rightmove",
    "year": 2023,
+   "revenue": 364.316,
    "growth": 0.095285,
    "margin": 0.708267
   },
   {
    "company": "Rightmove",
    "year": 2024,
+   "revenue": 389.882,
    "growth": 0.070175,
    "margin": 0.657455
   },
   {
    "company": "Rightmove",
    "year": 2025,
+   "revenue": 425.129,
    "growth": 0.090404,
    "margin": 0.677145
   },
   {
    "company": "Auto Trader",
    "year": 2015,
+   "revenue": 255.9,
    "growth": null,
    "margin": 0.520125
   },
   {
    "company": "Auto Trader",
    "year": 2016,
+   "revenue": 281.6,
    "growth": 0.10043,
    "margin": 0.602273
   },
   {
    "company": "Auto Trader",
    "year": 2017,
+   "revenue": 311.4,
    "growth": 0.105824,
    "margin": 0.652216
   },
   {
    "company": "Auto Trader",
    "year": 2018,
+   "revenue": 330.1,
    "growth": 0.060051,
    "margin": 0.668282
   },
   {
    "company": "Auto Trader",
    "year": 2019,
+   "revenue": 355.1,
    "growth": 0.075735,
    "margin": 0.686286
   },
   {
    "company": "Auto Trader",
    "year": 2020,
+   "revenue": 368.9,
    "growth": 0.038862,
    "margin": 0.701816
   },
   {
    "company": "Auto Trader",
    "year": 2021,
+   "revenue": 262.8,
    "growth": -0.287612,
    "margin": 0.613394
   },
   {
    "company": "Auto Trader",
    "year": 2022,
+   "revenue": 432.7,
    "growth": 0.646499,
    "margin": 0.701641
   },
   {
    "company": "Auto Trader",
    "year": 2023,
+   "revenue": 500.2,
    "growth": 0.155997,
    "margin": 0.554978
   },
   {
    "company": "Auto Trader",
    "year": 2024,
+   "revenue": 570.9,
    "growth": 0.141343,
    "margin": 0.61079
   },
   {
    "company": "Auto Trader",
    "year": 2025,
+   "revenue": 601.1,
    "growth": 0.052899,
    "margin": 0.626851
   },
   {
    "company": "Auto Trader",
    "year": 2026,
+   "revenue": 624.3,
    "growth": 0.038596,
    "margin": 0.629025
   },
   {
    "company": "REA Group",
    "year": 2007,
+   "revenue": 89.402,
    "growth": null,
    "margin": null
   },
   {
    "company": "REA Group",
    "year": 2008,
+   "revenue": 133.562,
    "growth": 0.493949,
    "margin": null
   },
   {
    "company": "REA Group",
    "year": 2009,
+   "revenue": 167.795,
    "growth": 0.256308,
    "margin": 0.280986
   },
   {
    "company": "REA Group",
    "year": 2010,
+   "revenue": 194.335,
    "growth": 0.158169,
    "margin": 0.364829
   },
   {
    "company": "REA Group",
    "year": 2011,
+   "revenue": 238.401,
    "growth": 0.226753,
    "margin": 0.388807
   },
   {
    "company": "REA Group",
    "year": 2012,
+   "revenue": 277.613,
    "growth": 0.164479,
    "margin": 0.39911
   },
   {
    "company": "REA Group",
    "year": 2013,
+   "revenue": 336.46,
    "growth": 0.211975,
    "margin": null
   },
   {
    "company": "REA Group",
    "year": 2014,
+   "revenue": 437.459,
    "growth": 0.300181,
    "margin": null
   },
   {
    "company": "REA Group",
    "year": 2015,
+   "revenue": 522.92,
    "growth": 0.195358,
    "margin": 0.541331
   },
   {
    "company": "REA Group",
    "year": 2016,
+   "revenue": 629.803,
    "growth": 0.204396,
    "margin": 0.556095
   },
   {
    "company": "REA Group",
    "year": 2017,
+   "revenue": 671.206,
    "growth": 0.159132,
    "margin": 0.232982
   },
   {
    "company": "REA Group",
    "year": 2018,
+   "revenue": 807.678,
    "growth": 0.203324,
    "margin": 0.483453
   },
   {
    "company": "REA Group",
    "year": 2019,
+   "revenue": 874.949,
    "growth": 0.083289,
    "margin": 0.288669
   },
   {
    "company": "REA Group",
    "year": 2020,
+   "revenue": 820.269,
    "growth": -0.062495,
    "margin": 0.29168
   },
   {
    "company": "REA Group",
    "year": 2021,
+   "revenue": 927.811,
    "growth": 0.131106,
    "margin": 0.509802
   },
   {
    "company": "REA Group",
    "year": 2022,
+   "revenue": 1160.2,
    "growth": 0.250485,
    "margin": 0.478193
   },
   {
    "company": "REA Group",
    "year": 2023,
+   "revenue": 1183.2,
    "growth": 0.019824,
    "margin": 0.442191
   },
   {
    "company": "REA Group",
    "year": 2024,
+   "revenue": 1452.8,
    "growth": 0.227857,
    "margin": 0.361991
   },
   {
    "company": "REA Group",
    "year": 2025,
+   "revenue": 1672.8,
    "growth": 0.151432,
    "margin": 0.56797
   },
   {
    "company": "REA Group",
    "year": 2026,
+   "revenue": 1730.4,
    "growth": 0.121016,
    "margin": 0.55334
   },
   {
    "company": "CAR Group (carsales)",
    "year": 2009,
+   "revenue": 96.307,
    "growth": null,
    "margin": null
   },
   {
    "company": "CAR Group (carsales)",
    "year": 2010,
+   "revenue": 123.614,
    "growth": 0.283541,
    "margin": null
   },
   {
    "company": "CAR Group (carsales)",
    "year": 2011,
+   "revenue": 153.497,
    "growth": 0.267596,
    "margin": null
   },
   {
    "company": "CAR Group (carsales)",
    "year": 2012,
+   "revenue": 185.528,
    "growth": 0.208675,
    "margin": null
   },
   {
    "company": "CAR Group (carsales)",
    "year": 2013,
+   "revenue": 216.461,
    "growth": 0.16673,
    "margin": null
   },
   {
    "company": "CAR Group (carsales)",
    "year": 2014,
+   "revenue": 236.076,
    "growth": 0.090617,
    "margin": null
   },
   {
    "company": "CAR Group (carsales)",
    "year": 2015,
+   "revenue": 311.756,
    "growth": 0.323226,
    "margin": 0.48002
   },
   {
    "company": "CAR Group (carsales)",
    "year": 2016,
+   "revenue": 344.01,
    "growth": 0.103459,
    "margin": 0.473193
   },
   {
    "company": "CAR Group (carsales)",
    "year": 2017,
+   "revenue": 372.114,
    "growth": 0.081695,
    "margin": 0.447527
   },
   {
    "company": "CAR Group (carsales)",
    "year": 2018,
+   "revenue": 444.009,
    "growth": 0.193207,
    "margin": 0.421708
   },
   {
    "company": "CAR Group (carsales)",
    "year": 2019,
+   "revenue": 417.494,
    "growth": 0.107814,
    "margin": null
   },
   {
    "company": "CAR Group (carsales)",
    "year": 2020,
+   "revenue": 395.585,
    "growth": -0.052477,
    "margin": null
   },
   {
    "company": "CAR Group (carsales)",
    "year": 2021,
+   "revenue": 427.164,
    "growth": 0.083856,
    "margin": null
   },
   {
    "company": "CAR Group (carsales)",
    "year": 2022,
+   "revenue": 509.077,
    "growth": 0.19176,
    "margin": 0.438535
   },
   {
    "company": "CAR Group (carsales)",
    "year": 2023,
+   "revenue": 781.236,
    "growth": 0.534613,
    "margin": 0.375488
   },
   {
    "company": "CAR Group (carsales)",
    "year": 2024,
+   "revenue": 1098.724,
    "growth": 0.406392,
    "margin": 0.375965
   },
   {
    "company": "CAR Group (carsales)",
    "year": 2025,
+   "revenue": 1183.856,
    "growth": 0.077483,
    "margin": 0.379223
   },
   {
    "company": "CAR Group (carsales)",
    "year": 2026,
+   "revenue": 1253.427,
    "growth": 0.058766,
    "margin": 0.38448
   },
   {
    "company": "Scout24",
    "year": 2015,
+   "revenue": 393.58,
    "growth": null,
    "margin": 0.257427
   },
   {
    "company": "Scout24",
    "year": 2016,
+   "revenue": 442.11,
    "growth": 0.123304,
    "margin": 0.319606
   },
   {
    "company": "Scout24",
    "year": 2017,
+   "revenue": 479.755,
    "growth": 0.085148,
    "margin": 0.366746
   },
   {
    "company": "Scout24",
    "year": 2018,
+   "revenue": 318.248,
    "growth": null,
    "margin": 0.349303
   },
   {
    "company": "Scout24",
    "year": 2019,
+   "revenue": 349.737,
    "growth": 0.098945,
    "margin": 0.312947
   },
   {
    "company": "Scout24",
    "year": 2020,
+   "revenue": 353.822,
    "growth": 0.01168,
    "margin": 0.414771
   },
   {
    "company": "Scout24",
    "year": 2021,
+   "revenue": 389.042,
    "growth": 0.099542,
    "margin": 0.354041
   },
   {
    "company": "Scout24",
    "year": 2022,
+   "revenue": 447.539,
    "growth": 0.150362,
    "margin": 0.420732
   },
   {
    "company": "Scout24",
    "year": 2023,
+   "revenue": 509.114,
    "growth": 0.137586,
    "margin": 0.476123
   },
   {
    "company": "Scout24",
    "year": 2024,
+   "revenue": 566.34,
    "growth": 0.112403,
    "margin": 0.44879
   },
   {
    "company": "Scout24",
    "year": 2025,
+   "revenue": 649.561,
    "growth": 0.146945,
    "margin": 0.449086
   },
   {
    "company": "Hemnet",
    "year": 2017,
+   "revenue": 317.155,
    "growth": null,
    "margin": 0.040838
   },
   {
    "company": "Hemnet",
    "year": 2018,
+   "revenue": 373.084,
    "growth": 0.176346,
    "margin": 0.196412
   },
   {
    "company": "Hemnet",
    "year": 2019,
+   "revenue": 444.394,
    "growth": 0.191137,
    "margin": 0.222089
   },
   {
    "company": "Hemnet",
    "year": 2020,
+   "revenue": 544.079,
    "growth": 0.224317,
    "margin": 0.203125
   },
   {
    "company": "Hemnet",
    "year": 2021,
+   "revenue": 728.1,
    "growth": 0.338173,
    "margin": 0.307513
   },
   {
    "company": "Hemnet",
    "year": 2022,
+   "revenue": 889.2,
    "growth": 0.221261,
    "margin": 0.424539
   },
   {
    "company": "Hemnet",
    "year": 2023,
+   "revenue": 1004.7,
    "growth": 0.129892,
    "margin": 0.446103
   },
   {
    "company": "Hemnet",
    "year": 2024,
+   "revenue": 1394.6,
    "growth": 0.388076,
    "margin": 0.454467
   },
   {
    "company": "Hemnet",
    "year": 2025,
+   "revenue": 1526.8,
    "growth": 0.094794,
    "margin": 0.441315
   },
   {
    "company": "Baltic Classifieds Group",
    "year": 2021,
+   "revenue": 42.268,
    "growth": null,
    "margin": 0.371676
   },
   {
    "company": "Baltic Classifieds Group",
    "year": 2022,
+   "revenue": 50.959,
    "growth": 0.205617,
    "margin": 0.267195
   },
   {
    "company": "Baltic Classifieds Group",
    "year": 2023,
+   "revenue": 60.814,
    "growth": 0.193391,
    "margin": 0.477785
   },
   {
    "company": "Baltic Classifieds Group",
    "year": 2024,
+   "revenue": 72.067,
    "growth": 0.18504,
    "margin": 0.531963
   },
   {
    "company": "Baltic Classifieds Group",
    "year": 2025,
+   "revenue": 82.811,
    "growth": 0.149083,
    "margin": 0.645977
   },
   {
    "company": "Baltic Classifieds Group",
    "year": 2026,
+   "revenue": 88.485,
    "growth": 0.068517,
    "margin": 0.682229
   },
   {
    "company": "Swiss Marketplace Group",
    "year": 2024,
+   "revenue": 290.879,
    "growth": null,
    "margin": 0.244212
   },
   {
    "company": "Swiss Marketplace Group",
    "year": 2025,
+   "revenue": 331.989,
    "growth": 0.14133,
    "margin": 0.269033
   },
   {
    "company": "CoStar Group",
    "year": 2009,
+   "revenue": 209.659,
    "growth": null,
    "margin": 0.151842
   },
   {
    "company": "CoStar Group",
    "year": 2010,
+   "revenue": 226.26,
    "growth": 0.079181,
    "margin": 0.100659
   },
   {
    "company": "CoStar Group",
    "year": 2011,
+   "revenue": 251.738,
    "growth": 0.112605,
    "margin": 0.086483
   },
   {
    "company": "CoStar Group",
    "year": 2012,
+   "revenue": 349.936,
    "growth": 0.39008,
    "margin": 0.078414
   },
   {
    "company": "CoStar Group",
    "year": 2013,
+   "revenue": 440.943,
    "growth": 0.260068,
    "margin": 0.122814
   },
   {
    "company": "CoStar Group",
    "year": 2014,
+   "revenue": 575.936,
    "growth": 0.306146,
    "margin": 0.140429
   },
   {
    "company": "CoStar Group",
    "year": 2015,
+   "revenue": 711.764,
    "growth": 0.235839,
    "margin": 0.016094
   },
   {
    "company": "CoStar Group",
    "year": 2016,
+   "revenue": 837.63,
    "growth": 0.176837,
    "margin": 0.172994
   },
   {
    "company": "CoStar Group",
    "year": 2017,
+   "revenue": 965.23,
    "growth": 0.152335,
    "margin": 0.180077
   },
   {
    "company": "CoStar Group",
    "year": 2018,
+   "revenue": 1191.832,
    "growth": 0.234765,
    "margin": 0.229532
   },
   {
    "company": "CoStar Group",
    "year": 2019,
+   "revenue": 1399.719,
    "growth": 0.174426,
    "margin": 0.259729
   },
   {
    "company": "CoStar Group",
    "year": 2020,
+   "revenue": 1659.019,
    "growth": 0.185251,
    "margin": 0.174321
   },
   {
    "company": "CoStar Group",
    "year": 2021,
+   "revenue": 1944.1,
    "growth": 0.171858,
    "margin": 0.222365
   },
   {
    "company": "CoStar Group",
    "year": 2022,
+   "revenue": 2182.4,
    "growth": 0.122555,
    "margin": 0.206653
   },
   {
    "company": "CoStar Group",
    "year": 2023,
+   "revenue": 2455,
    "growth": 0.124908,
    "margin": 0.114868
   },
   {
    "company": "CoStar Group",
    "year": 2024,
+   "revenue": 2736,
    "growth": 0.114542,
    "margin": 0.001827
   },
   {
    "company": "CoStar Group",
    "year": 2025,
+   "revenue": 3247,
    "growth": 0.186769,
    "margin": -0.022174
   },
   {
    "company": "Zillow Group",
    "year": 2010,
+   "revenue": 30.467,
    "growth": null,
    "margin": -0.224407
   },
   {
    "company": "Zillow Group",
    "year": 2011,
+   "revenue": 66.053,
    "growth": 1.168018,
    "margin": 0.015094
   },
   {
    "company": "Zillow Group",
    "year": 2012,
+   "revenue": 116.85,
    "growth": 0.769034,
    "margin": 0.049611
   },
   {
    "company": "Zillow Group",
    "year": 2013,
+   "revenue": 197.545,
    "growth": 0.690586,
    "margin": -0.085798
   },
   {
    "company": "Zillow Group",
    "year": 2014,
+   "revenue": 325.893,
    "growth": 0.649715,
    "margin": -0.137146
   },
   {
    "company": "Zillow Group",
    "year": 2015,
+   "revenue": 644.677,
    "growth": 0.978186,
    "margin": -0.231947
   },
   {
    "company": "Zillow Group",
    "year": 2016,
+   "revenue": 846.589,
    "growth": 0.313199,
    "margin": -0.227801
   },
   {
    "company": "Zillow Group",
    "year": 2017,
+   "revenue": 1076.794,
    "growth": 0.271921,
    "margin": -0.15033
   },
   {
    "company": "Zillow Group",
    "year": 2018,
+   "revenue": 1333.554,
    "growth": 0.238449,
    "margin": -0.096715
   },
   {
    "company": "Zillow Group",
    "year": 2019,
+   "revenue": 2742.837,
    "growth": 1.056787,
    "margin": -0.09023
   },
   {
    "company": "Zillow Group",
    "year": 2020,
+   "revenue": 1624,
    "growth": 0.217651,
    "margin": 0.067118
   },
   {
    "company": "Zillow Group",
    "year": 2021,
+   "revenue": 2132,
    "growth": 1.439468,
    "margin": 0.112101
   },
   {
    "company": "Zillow Group",
    "year": 2022,
+   "revenue": 1958,
    "growth": -0.081614,
    "margin": -0.047497
   },
   {
    "company": "Zillow Group",
    "year": 2023,
+   "revenue": 1945,
    "growth": -0.006639,
    "margin": -0.138817
   },
   {
    "company": "Zillow Group",
    "year": 2024,
+   "revenue": 2236,
    "growth": 0.149614,
    "margin": -0.088104
   },
   {
    "company": "Zillow Group",
    "year": 2025,
+   "revenue": 2583,
    "growth": 0.155188,
    "margin": -0.013163
   },
   {
    "company": "CarGurus",
    "year": 2015,
+   "revenue": 98.588,
    "growth": null,
    "margin": -0.025642
   },
   {
    "company": "CarGurus",
    "year": 2016,
+   "revenue": 198.141,
    "growth": 1.009788,
    "margin": 0.043257
   },
   {
    "company": "CarGurus",
    "year": 2017,
+   "revenue": 316.861,
    "growth": 0.599169,
    "margin": 0.048204
   },
   {
    "company": "CarGurus",
    "year": 2018,
+   "revenue": 454.086,
    "growth": 0.433076,
    "margin": 0.051072
   },
   {
    "company": "CarGurus",
    "year": 2019,
+   "revenue": 588.916,
    "growth": 0.296926,
    "margin": 0.05828
   },
   {
    "company": "CarGurus",
    "year": 2020,
+   "revenue": 551.451,
    "growth": -0.063617,
    "margin": 0.177271
   },
   {
    "company": "CarGurus",
    "year": 2021,
+   "revenue": 951.373,
    "growth": 0.725218,
    "margin": 0.155846
   },
   {
    "company": "CarGurus",
    "year": 2022,
+   "revenue": 1655.035,
    "growth": 0.739628,
    "margin": 0.065544
   },
   {
    "company": "CarGurus",
    "year": 2023,
+   "revenue": 698.421,
    "growth": -0.447599,
    "margin": 0.172287
   },
   {
    "company": "CarGurus",
    "year": 2024,
+   "revenue": 798.044,
    "growth": -0.021721,
    "margin": 0.196915
   },
   {
    "company": "CarGurus",
    "year": 2025,
+   "revenue": 906.98,
    "growth": 0.136504,
    "margin": 0.269515
   },
   {
    "company": "Cars.com",
    "year": 2015,
+   "revenue": 596.51,
    "growth": null,
    "margin": 0.264426
   },
   {
    "company": "Cars.com",
    "year": 2016,
+   "revenue": 633.106,
    "growth": 0.06135,
    "margin": 0.279021
   },
   {
    "company": "Cars.com",
    "year": 2017,
+   "revenue": 626.262,
    "growth": -0.01081,
    "margin": 0.214377
   },
   {
    "company": "Cars.com",
    "year": 2018,
+   "revenue": 662.127,
    "growth": 0.057268,
    "margin": 0.126749
   },
   {
    "company": "Cars.com",
    "year": 2019,
+   "revenue": 606.682,
    "growth": -0.083738,
    "margin": -0.735245
   },
   {
    "company": "Cars.com",
    "year": 2020,
+   "revenue": 547.503,
    "growth": -0.097545,
    "margin": -1.62068
   },
   {
    "company": "Cars.com",
    "year": 2021,
+   "revenue": 623.683,
    "growth": 0.139141,
    "margin": 0.077504
   },
   {
    "company": "Cars.com",
    "year": 2022,
+   "revenue": 653.876,
    "growth": 0.048411,
    "margin": 0.100992
   },
   {
    "company": "Cars.com",
    "year": 2023,
+   "revenue": 689.183,
    "growth": 0.053996,
    "margin": 0.078522
   },
   {
    "company": "Cars.com",
    "year": 2024,
+   "revenue": 719.152,
    "growth": 0.043485,
    "margin": 0.07439
   },
   {
    "company": "Cars.com",
    "year": 2025,
+   "revenue": 723.239,
    "growth": 0.005683,
    "margin": 0.083306
   }
@@ -6932,7 +7099,8 @@
     "value": 1064.5,
     "use": "cross-check"
    }
-  ]
+  ],
+  "epsLtm": 28.8
  },
  "market": {
   "pe": [
@@ -7444,7 +7612,9 @@
   "homesCorrelation": 0.227487,
   "homesCorrelationExCovid": -0.11386,
   "giltSensitivity": -0.056831,
-  "duration": 0.157708
+  "duration": 0.157708,
+  "giltMean": 0.0534,
+  "giltAbove": 0.34127
  },
  "takeover": {
   "deals": [

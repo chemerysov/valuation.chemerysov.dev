@@ -1,0 +1,36 @@
+---
+// Every chapter on one page: the source of the whole report as a PDF.
+import "../styles/home.css";
+import Site from "../layouts/Site.astro";
+import { chapters } from "../lib/chapters";
+import { copy as c } from "../lib/copy";
+
+const bodies = import.meta.glob<{ default: any }>("../chapters/*.astro", { eager: true });
+const present = chapters.filter((ch) => bodies[`../chapters/${ch.slug}.astro`]);
+---
+
+<Site title={`The whole report: ${c.company}, ${c.title.toLowerCase()}`} description="Every chapter of the valuation on one page." section="report">
+	<section class="sec report-cover">
+		<p class="kicker">The whole report</p>
+		<h1 class="report-title">{c.company}: {c.title.toLowerCase()}</h1>
+		<p class="finding">{c.hero.verdict}</p>
+		<dl class="titleblock">
+			<div><dt>Prepared by</dt><dd>Andrii Chemerysov</dd></div>
+			<div><dt>Valuation date</dt><dd>{c.date}</dd></div>
+			<div><dt>Value per share on its own</dt><dd>{c.hero.value}</dd></div>
+			<div><dt>Share price</dt><dd>{c.hero.price}</dd></div>
+		</dl>
+		<p class="no-print report-pdf"><a class="button" href="/files/rightmove-valuation.pdf" download>Download the whole report (PDF)</a></p>
+		<ol class="contents">
+			{present.map((ch, i) => <li><a href={`#${ch.slug}`}><span>{i + 1}</span><span>{ch.title}</span></a></li>)}
+		</ol>
+	</section>
+	{present.map((ch) => {
+		const Body = bodies[`../chapters/${ch.slug}.astro`].default;
+		return (
+			<div class="print-break report-chapter">
+				<Body />
+			</div>
+		);
+	})}
+</Site>

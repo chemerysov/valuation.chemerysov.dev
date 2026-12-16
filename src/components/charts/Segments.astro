@@ -1,0 +1,44 @@
+---
+// One whole split into its parts: a tall bar, each part's share printed on
+// it where it fits, and a legend of names with their amounts.
+import { r1 } from "../../lib/chart";
+import { pct } from "../../lib/data";
+
+interface Props {
+	parts: { name: string; value: number }[];
+	format: (v: number) => string;
+	name: string;
+}
+const { parts, format, name } = Astro.props;
+const total = parts.reduce((a, p) => a + p.value, 0);
+function layout(W: number) {
+	const gap = 2;
+	let x0 = 0;
+	return parts.map((p, i) => {
+		const w = (W - gap * (parts.length - 1)) * (p.value / total);
+		const out = { ...p, i, x: r1(x0), w: r1(w), share: p.value / total, fits: w > 46 };
+		x0 += w + gap;
+		return out;
+	});
+}
+const H = 28;
+const tip = (p: { name: string; value: number; share: number }) => `${p.name}: ${format(p.value)}, ${pct(p.share)}`;
+---
+
+<div class="viz viz-share" data-viz>
+	{[{ cls: "wide", W: 720 }, { cls: "narrow", W: 360 }].map(({ cls, W }) => (
+		<svg class={cls} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={name}>
+			{layout(W).map((p) => (
+				<g>
+					<rect class={`m share-${Math.min(p.i, 4)} grow-x`} x={p.x} y="0" width={p.w} height={H} tabindex={cls === "wide" ? "0" : undefined} aria-label={tip(p)} data-tip={tip(p)} />
+					{p.fits && <text class={`in share-in-${Math.min(p.i, 4)}`} x={p.x + 8} y={H / 2 + 4}>{pct(p.share, 0)}</text>}
+				</g>
+			))}
+		</svg>
+	))}
+	<ul class="legend">
+		{parts.map((p, i) => (
+			<li><span class={`key share-${Math.min(i, 4)}`} aria-hidden="true"></span>{p.name} <span class="legend-value">{format(p.value)}</span></li>
+		))}
+	</ul>
+</div>

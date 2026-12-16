@@ -15,11 +15,12 @@ interface Props {
 	domain: [number, number];
 	ticks: number[];
 	format: (v: number) => string;
+	tickFormat?: (v: number) => string;
 	signed: (v: number) => string;
 	name: string;
 	width?: number;
 }
-const { steps, domain, ticks, format, signed, name, width = 720 } = Astro.props;
+const { steps, domain, ticks, format, tickFormat = format, signed, name, width = 720 } = Astro.props;
 let cum = 0;
 const s = steps.map((st, i) => {
 	const a = st.kind === "total" ? 0 : cum;
@@ -47,7 +48,7 @@ const narrow = s.map((st) => ({ ...st, y0: PT + st.i * RH, x: r1(x(st.lo)), w: r
 		{ticks.map((t) => (
 			<g>
 				<line class={t === 0 ? "gl zero" : "gl"} x1={L} x2={W - R} y1={r1(y(t))} y2={r1(y(t))} />
-				<text class="ax" x={L - 8} y={r1(y(t)) + 4} text-anchor="end">{format(t)}</text>
+				<text class="ax" x={L - 8} y={r1(y(t)) + 4} text-anchor="end">{tickFormat(t)}</text>
 			</g>
 		))}
 		{wide.slice(0, -1).map((st) => <line class="cn" x1={st.cx + bw / 2} x2={st.cx + cw - bw / 2} y1={st.level} y2={st.level} />)}

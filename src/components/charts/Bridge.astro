@@ -67,7 +67,7 @@ const weights = (["bear", "base", "bull"] as const).map((k) => pct(v.scenarios[k
 			<line class="cn" x1={s.cx + b.column / 2} x2={s.cx + cw - b.column / 2} y1={s.level} y2={s.level} />
 		))}
 		<line class="ref" x1={L} x2={W - R} y1={r1(y(price))} y2={r1(y(price))} />
-		<text class="ref-label" x={L + 6} y={r1(y(price)) + 17}>share price {pence(price, 1)}</text>
+		<text class="ref-label" x={L + 6} y={r1(y(price)) + 17}>Share price {pence(price, 1)}</text>
 		{wide.map((s) => (
 			<g class="step" data-step={s.key}>
 				<rect class={cls(s) + " grow-y"} x={s.x} y={s.top} width={b.column} height={s.h} rx={Math.min(rx, s.h / 2)} tabindex="0" aria-label={s.tip} data-tip={s.tip} />
@@ -88,7 +88,7 @@ const weights = (["bear", "base", "bull"] as const).map((k) => pct(v.scenarios[k
 		<text class="group" x="0" y={PT - 22}>Scenarios</text>
 		<text class="group" x="0" y={PT + firstBridge * RH + GAP - 22}>From the weighted value</text>
 		<line class="ref" x1={r1(x(price))} x2={r1(x(price))} y1={PT - 38} y2={PH - 22} />
-		<text class="ref-label" x={r1(x(price)) + 6} y={PT - 22}>share price {pence(price, 1)}</text>
+		<text class="ref-label" x={r1(x(price)) + 6} y={PT - 22}>Share price {pence(price, 1)}</text>
 		{narrow.map((s) => (
 			<g class="step" data-step={s.key}>
 				<text class="lb" x="0" y={s.y0 + 12}>{s.label} <tspan class="sub">{s.sub}</tspan></text>

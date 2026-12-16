@@ -1,0 +1,188 @@
+---
+import ChapterHead from "../components/report/ChapterHead.astro";
+import Section from "../components/report/Section.astro";
+import Figure from "../components/report/Figure.astro";
+import Card from "../components/report/Card.astro";
+import How from "../components/report/How.astro";
+import LineChart from "../components/charts/LineChart.astro";
+import BarChart from "../components/charts/BarChart.astro";
+import { v, pct, plain } from "../lib/data";
+import { claim } from "../lib/copy";
+
+const A = v.assumptions;
+const m = v.market;
+const gilts = m.gilts;
+const decades = gilts.map((_, i) => i);
+const rolling = A.rollingBetas;
+const sorted = rolling.map((r) => r.beta).sort((a, b) => a - b);
+const rollingMedian = (sorted[(sorted.length - 1) >> 1] + sorted[sorted.length >> 1]) / 2;
+const coe = A.riskFree + v.beta * A.erp;
+const wacc = (1 - A.debtShare) * coe + A.debtShare * A.costOfDebtAfterTax;
+const x = (b: number) => plain(b, 2);
+const alternatives = [
+	{ label: "With the 20-year gilt yield", value: A.wacc20 },
+	{ label: "With the Blume-adjusted beta", value: A.waccBlume },
+	{ label: "Zoopla's owner, its rate before tax × (1 − 25%)", value: A.zooplaRate * 0.75 },
+	{ label: "Damodaran, European internet software (in US dollars)", value: A.damodaranWacc },
+];
+const sections = [
+	{ id: "coc-rf", title: "The risk-free rate" },
+	{ id: "coc-erp", title: "The equity risk premium" },
+	{ id: "coc-beta", title: "Beta" },
+	{ id: "coc-wacc", title: "The weighted average cost of capital" },
+];
+---
+
+<ChapterHead
+	slug="cost-of-capital"
+	sheets="Assumptions section 10, Price_Data, Market_History"
+	finding={claim(
+		Math.abs(wacc - v.wacc) < 0.0001,
+		`The cash flows are discounted at ${pct(v.wacc, 2)}: a cost of equity of ${pct(v.costOfEquity, 2)} from the 10-year gilt yield, Damodaran's equity risk premium for the UK and a beta of ${x(v.beta)}, and a small amount of debt. Four other estimates give between ${pct(Math.min(...alternatives.map((a) => a.value)), 1)} and ${pct(Math.max(...alternatives.map((a) => a.value)), 1)}.`,
+	)}
+	sections={sections}
+/>
+
+<Section id="coc-rf" no="5.1" title={sections[0].title}>
+	<div class="prose">
+		<p>
+			The risk-free rate is the par yield of 10-year gilts, UK government bonds, on 27 November 2026: {pct(A.riskFree, 2)}, the usual choice (Koller, Goedhart and Wessels, Valuation; Damodaran). The 20-year yield was {pct(A.gilt20, 2)}.
+		</p>
+		<p>
+			{claim(
+				m.giltAbove < 0.5,
+				`Against history the yield is ordinary: long gilts yielded ${pct(m.giltMean, 1)} on average from 1900 to 2025, and more than today's rate in ${pct(m.giltAbove, 0)} of those years. The rate used is the market's, not the history's; the history only shows that it is not an outlier.`,
+			)}
+		</p>
+	</div>
+	<Figure no="5.1" title="Yield of long gilts and Bank Rate, by decade" unit="% a year, mean of the decade" source="Bank of England, A Millennium of Macroeconomic Data (the yield of consols, perpetual government bonds, to 1928; 10-year gilts from 1929), and series IUDMNPY and IUDBEDR from 2017; the workbook, Market_History section 9. The 2020s are 2020 to 2026.">
+		<LineChart
+			x={decades}
+			series={[
+				{ label: "Long gilts", values: gilts.map((g) => g.longGilt), style: "actual", dots: true },
+				{ label: "Bank Rate", values: gilts.map((g) => g.bankRate), style: "second", dots: true },
+			]}
+			refs={[{ value: A.riskFree, label: `10-year gilts, 27 November 2026, ${pct(A.riskFree, 2)}`, at: "start" }]}
+			y={{ min: 0, max: 0.14, ticks: [0, 0.04, 0.08, 0.12] }}
+			format={(v) => pct(v, 1)}
+			tickFormat={(v) => pct(v, 0)}
+			xFormat={(i) => gilts[i].decade}
+			xTicks={decades.filter((i) => i % 2 === 0)}
+			name="Mean yield of long gilts and mean Bank Rate in each decade from the 1900s to the 2020s"
+			width={1120}
+			height={320}
+		/>
+	</Figure>
+</Section>
+
+<Section id="coc-erp" no="5.2" title={sections[1].title}>
+	<div class="prose">
+		<p>
+			The equity risk premium is Damodaran's for the UK, January 2026: the premium for a mature stock market implied by share prices at the start of 2026, {pct(A.erpMature, 2)}, plus {pct(A.erpCountry, 2)} for the UK from its credit rating (Moody's Aa3), {pct(A.erp, 2)} in all. Measured from credit default swap prices instead, the UK's extra premium would be 0.35%.
+		</p>
+	</div>
+</Section>
+
+<Section id="coc-beta" no="5.3" title={sections[2].title}>
+	<div class="prose">
+		<p>
+			Rightmove's beta against the FTSE All-Share, from weekly returns over five years, is {x(A.betaOwn)}, with a standard error of {x(A.betaSe)}. Other windows and indices give between {x(Math.min(...A.betaWindows.map((b) => b.beta)))} and {x(Math.max(...A.betaWindows.map((b) => b.beta)))}; monthly returns give the highest figures, from fewer observations.
+		</p>
+	</div>
+	<Figure no="5.2" title="Rightmove's beta by index, return interval and period" unit="beta" source="Weekly and monthly returns from prices on Price_Data (Yahoo Finance; FTSE Russell indices); the workbook, Assumptions section 10.">
+		<BarChart
+			items={A.betaWindows.map((b) => ({ label: b.name, value: b.beta, style: (b.name === "FTSE All-Share, weekly, 5 years" ? "accent" : "plain") as "accent" | "plain" }))}
+			domain={[0, 1.4]}
+			ticks={[0, 0.5, 1]}
+			ref={{ value: 1, label: "Market" }}
+			format={(b) => plain(b, 2)}
+			name="Rightmove's beta against UK indices over different periods and return intervals"
+			width={1120}
+		/>
+	</Figure>
+	<div class="prose">
+		<p>
+			{claim(
+				rolling.length === 16,
+				`Measured the same way over the five years to each year-end since 2011, the beta has stayed between ${x(Math.min(...rolling.map((r) => r.beta)))} and ${x(Math.max(...rolling.map((r) => r.beta)))}, with a median of ${x(rollingMedian)}.`,
+			)}
+		</p>
+	</div>
+	<Figure no="5.3" title="Rolling five-year beta against the FTSE All-Share" unit="beta, weekly returns" source="The workbook, Assumptions section 10.">
+		<LineChart
+			x={rolling.map((_, i) => i)}
+			series={[{ label: "Beta", values: rolling.map((r) => r.beta), style: "actual", dots: true }]}
+			refs={[{ value: 1, label: "Market", at: "end" }]}
+			y={{ min: 0.6, max: 1.1, ticks: [0.6, 0.8, 1] }}
+			format={(b) => plain(b, 2)}
+			xFormat={(i) => rolling[i].to.slice(-4)}
+			xTicks={[0, 5, 10, 15]}
+			name="Rightmove's five-year beta measured at each year-end from 2011 to 2026"
+			width={1120}
+			height={280}
+		/>
+	</Figure>
+	<div class="prose">
+		<p>
+			A beta measured on one company is noisy, so it is moved towards the mean of its closest listed peers, each measured against its home index. The Vasicek adjustment weights the two by their precision: the less certain the company's own beta, the more the peers count. Rightmove's own figure keeps {pct(A.vasicekWeight, 0)} of the weight.
+		</p>
+	</div>
+	<Figure no="5.4" title="Betas of the closest listed peers" unit="beta, weekly returns over 5 years" source="Prices on Price_Data, each company against its home index; the workbook, Assumptions section 10. Swiss Marketplace Group, the seventh of the closest peers, has not been listed for five years.">
+		<BarChart
+			items={[...A.peerBetas.map((p) => ({ label: p.company, value: p.beta, style: "plain" as const })), { label: "Rightmove", value: A.betaOwn, style: "accent" as const, group: "own" }]}
+			domain={[0, 1.6]}
+			ticks={[0, 0.5, 1, 1.5]}
+			ref={{ value: A.peerBetaMean, label: `Peers' mean ${plain(A.peerBetaMean, 2)}` }}
+			format={(b) => plain(b, 2)}
+			name="Five-year betas of six listed classifieds companies and Rightmove"
+			width={1120}
+		/>
+	</Figure>
+	<Card title="Beta used" tag="5a" all={x(v.beta)}>
+		<p>{pct(A.vasicekWeight, 1)} × {x(A.betaOwn)} + {pct(1 - A.vasicekWeight, 1)} × {x(A.peerBetaMean)} = {x(v.beta)}. The Blume adjustment, a fixed third of the way to 1, would give {x(A.blumeBeta)}.</p>
+		<p class="source">Vasicek, Journal of Finance, 1973; Blume, Journal of Finance, 1971 and 1975.</p>
+	</Card>
+	<How>
+		<p>The weight of Rightmove's own beta is the variance of the peers' betas divided by that variance plus the squared standard error of Rightmove's beta:</p>
+		<span class="formula">w = σ²(peers) / (σ²(peers) + SE²(Rightmove)) = {plain(A.vasicekWeight, 3)}</span>
+	</How>
+</Section>
+
+<Section id="coc-wacc" no="5.4" title={sections[3].title}>
+	<div class="prose">
+		<p>
+			The cost of equity follows the capital asset pricing model: {pct(A.riskFree, 2)} + {x(v.beta)} × {pct(A.erp, 2)} = {pct(coe, 2)}. Debt is the borrowing that the middle of the company's guidance of £6-10m of net interest in 2027 implies at the cost of its credit facility, the Sterling Overnight Index Average plus 1%, or {pct(A.costOfDebt, 2)}: about {pct(A.debtShare, 1)} of debt and equity together. After tax relief at 25%, the debt costs {pct(A.costOfDebtAfterTax, 2)}.
+		</p>
+	</div>
+	<div class="schedule-wrap">
+		<table class="schedule">
+			<caption class="sr-only">Build of the weighted average cost of capital</caption>
+			<thead>
+				<tr><th scope="col">Weighted average cost of capital</th><th scope="col" class="n">Rate</th><th scope="col" class="n">Weight</th><th scope="col" class="n">Contribution</th></tr>
+			</thead>
+			<tbody>
+				<tr><th scope="row">Cost of equity</th><td class="n">{pct(coe, 2)}</td><td class="n">{pct(1 - A.debtShare, 1)}</td><td class="n">{pct((1 - A.debtShare) * coe, 2)}</td></tr>
+				<tr><th scope="row">Cost of debt after tax</th><td class="n">{pct(A.costOfDebtAfterTax, 2)}</td><td class="n">{pct(A.debtShare, 1)}</td><td class="n">{pct(A.debtShare * A.costOfDebtAfterTax, 2)}</td></tr>
+				<tr class="total"><th scope="row">Weighted average cost of capital</th><td class="n"></td><td class="n">{pct(1, 0)}</td><td class="n">{pct(v.wacc, 2)}</td></tr>
+			</tbody>
+		</table>
+	</div>
+	<p class="fig-source"><b>Source</b>The workbook, Assumptions section 10.</p>
+	<div class="prose">
+		<p>
+			A rise of 1 percentage point in the discount rate lowers the Base value per share by about {pct(m.duration, 0)}. The share price has moved far less with gilt yields: over the last five years it fell about {pct(-m.giltSensitivity, 1)} for each percentage point by which the 10-year yield rose, other things in the market held equal. Rising yields often come with higher expected growth in prices and incomes, which a change in the discount rate alone leaves out.
+		</p>
+	</div>
+	<Figure no="5.5" title="The rate used against other estimates" unit="% a year" source="The workbook, Assumptions section 10. Zoopla: the pre-tax discount rate in the 2025 accounts of Zephyr Midco 2 Ltd, its owner's holding company (Companies House), taken after tax at 25% as an approximation. Damodaran: January 2026, calculated with US government bond yields, about 0.7 percentage points below the gilt yield.">
+		<BarChart
+			items={alternatives.map((a) => ({ label: a.label, value: a.value, style: "plain" as const }))}
+			domain={[0, 0.12]}
+			ticks={[0, 0.04, 0.08, 0.12]}
+			ref={{ value: v.wacc, label: `Used ${pct(v.wacc, 2)}` }}
+			format={(r) => pct(r, 2)}
+			tickFormat={(r) => pct(r, 0)}
+			name="The weighted average cost of capital used against four other estimates"
+			width={1120}
+		/>
+	</Figure>
+</Section>

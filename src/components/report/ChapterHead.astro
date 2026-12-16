@@ -1,0 +1,29 @@
+---
+import { chapterBySlug, chapters } from "../../lib/chapters";
+
+interface Props {
+	slug: string;
+	finding: string;
+	sections: { id: string; title: string }[];
+	sheets: string;
+}
+const { slug, finding, sections, sheets } = Astro.props;
+const c = chapterBySlug(slug);
+const no = String(c.number).padStart(2, "0");
+---
+
+<header class="chapter-head" id={slug}>
+	<p class="kicker"><span class="marker">{c.number}</span>Chapter {c.number} of {chapters.length}</p>
+	<h1>{c.title}</h1>
+	<p class="finding">{finding}</p>
+	<dl class="chapter-meta">
+		<div><dt class="label">Chapter</dt><dd>{no}</dd></div>
+		<div><dt class="label">Sheets of the workbook</dt><dd>{sheets}</dd></div>
+		<div class="no-print"><dt class="label">This chapter as a PDF</dt><dd><a href={`/files/${no}-${slug}.pdf`} download>Download, PDF</a></dd></div>
+	</dl>
+	<ol class="contents" aria-label={`Contents of chapter ${c.number}`}>
+		{sections.map((s, i) => (
+			<li><a href={`#${s.id}`}><span>{c.number}.{i + 1}</span><span>{s.title}</span></a></li>
+		))}
+	</ol>
+</header>

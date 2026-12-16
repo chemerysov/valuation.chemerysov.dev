@@ -18,9 +18,10 @@ interface Props {
 	equal?: boolean;
 	name: string;
 	width?: number;
+	height?: number;
 	labels?: boolean;
 }
-const { points, x: ax, y: ay, line, equal, name, width = 720, labels = true } = Astro.props;
+const { points, x: ax, y: ay, line, equal, name, width = 720, height = Math.min(Math.round(width * 0.6), 420), labels = true } = Astro.props;
 const inside = points.filter((p) => p.x >= ax.min && p.x <= ax.max && p.y >= ay.min && p.y <= ay.max);
 const outside = points.length - inside.length;
 
@@ -41,7 +42,7 @@ function layout(W: number, H: number) {
 	const eq = equal ? { x1: r1(sx(lo)), y1: r1(sy(lo)), x2: r1(sx(hi)), y2: r1(sy(hi)) } : null;
 	return { W, H, L, R, T, B, sx, sy, fit, eq };
 }
-const wide = layout(width, Math.round(width * 0.6));
+const wide = layout(width, height);
 const narrow = layout(360, 300);
 const tip = (p: Point) => `${p.label}: ${ax.label} ${ax.format(p.x)}, ${ay.label} ${ay.format(p.y)}`;
 ---
@@ -67,7 +68,7 @@ const tip = (p: Point) => `${p.label}: ${ax.label} ${ax.format(p.x)}, ${ay.label
 			{g.fit && (
 				<>
 					<line class="ln ln-accent draw" x1={g.fit.x1} y1={g.fit.y1} x2={g.fit.x2} y2={g.fit.y2} pathLength="1" />
-					<text class="ref-label" x={g.fit.x2 - 4} y={g.fit.y2 - 8} text-anchor="end">{line!.label}</text>
+					<text class="ref-label" x={g.fit.x1 + 10} y={g.fit.y1 + 18}>{line!.label}</text>
 				</>
 			)}
 			{inside.map((p) => (

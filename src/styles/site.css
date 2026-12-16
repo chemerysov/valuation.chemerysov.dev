@@ -424,6 +424,15 @@ figcaption .fig-no,
 	background: var(--paper);
 	max-width: 880px;
 }
+/* Two assumptions side by side where there is room. */
+.cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+	gap: 0 24px;
+}
+.cards .card {
+	max-width: none;
+}
 .card-head {
 	display: flex;
 	align-items: center;
@@ -500,6 +509,10 @@ figcaption .fig-no,
 	vertical-align: top;
 	font-weight: 400;
 }
+.schedule td.note {
+	color: var(--sub);
+	min-width: 26ch;
+}
 .schedule thead th {
 	font-family: var(--font-data);
 	font-size: 11px;
@@ -531,6 +544,20 @@ figcaption .fig-no,
 .schedule .est {
 	background: var(--tint);
 }
+.schedule tr.group th {
+	padding-top: 16px;
+	font-family: var(--font-data);
+	font-size: 11px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--sub);
+}
+.schedule .mark {
+	font-size: 0.7em;
+	vertical-align: 0.15em;
+	color: var(--ink);
+}
 .schedule.years th:first-child,
 .schedule.years td:first-child {
 	position: sticky;
@@ -547,6 +574,30 @@ figcaption .fig-no,
 	color: var(--neg);
 }
 
+/* Terms and their meanings, two columns where there is room. */
+.terms {
+	margin-top: 20px;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+	gap: 0 32px;
+	max-width: 1000px;
+}
+.terms div {
+	display: grid;
+	grid-template-columns: 5.5em 1fr;
+	gap: 12px;
+	padding: 8px 0;
+	border-bottom: 1px solid var(--grid);
+}
+.terms dt {
+	font-family: var(--font-data);
+	font-size: 13px;
+	font-weight: 500;
+}
+.terms dd {
+	color: var(--sub);
+}
+
 /* Figures in a row: a stat, its label. */
 .stats {
 	display: grid;
@@ -556,6 +607,9 @@ figcaption .fig-no,
 	background: var(--paper);
 }
 .stats div {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
 	padding: 14px 16px;
 	border-right: 1px solid var(--grid);
 	border-bottom: 1px solid var(--grid);
@@ -605,6 +659,9 @@ figcaption .fig-no,
 }
 .legend {
 	margin-top: 14px;
+}
+.legend .key {
+	border: 1px solid var(--ink);
 }
 
 /* Chapter pages. */
@@ -694,6 +751,9 @@ figcaption .fig-no,
 }
 .chapter-section > .prose:first-of-type {
 	margin-top: 20px;
+}
+.chapter-section > * + .prose {
+	margin-top: 36px;
 }
 .chapter-section .prose + .prose {
 	margin-top: 0.85em;
@@ -913,4 +973,28 @@ figcaption .fig-no,
 		-webkit-print-color-adjust: exact;
 		print-color-adjust: exact;
 	}
+}
+
+/* The whole report. */
+.report-title {
+	margin-top: 14px;
+	font-family: var(--font-head);
+	font-weight: 300;
+	font-size: clamp(40px, 6vw, 84px);
+	line-height: 1;
+	letter-spacing: -0.02em;
+	text-wrap: balance;
+}
+.report-cover .finding {
+	margin-top: 22px;
+	max-width: 46ch;
+	font-size: clamp(19px, 1.8vw, 23px);
+	line-height: 1.42;
+}
+.report-cover .titleblock {
+	margin-top: 32px;
+}
+.report-chapter {
+	margin-top: clamp(56px, 7vw, 96px);
+	border-top: 1.5px solid var(--ink);
 }

@@ -1,0 +1,30 @@
+---
+// One assumption: its value in each scenario, then the evidence and source.
+// "all" stands for one value used in every scenario, under "label".
+interface Props {
+	title: string;
+	tag: string;
+	bear?: string;
+	base?: string;
+	bull?: string;
+	all?: string;
+	label?: string;
+}
+const { title, tag, bear, base, bull, all, label = "Every scenario" } = Astro.props;
+---
+
+<article class="card" data-reveal>
+	<div class="card-head"><span class="tag">{tag}</span><h4>{title}</h4></div>
+	<dl class="card-values">
+		{all !== undefined ? (
+			<div class="base"><dt>{label}</dt><dd>{all}</dd></div>
+		) : (
+			<>
+				<div><dt>Bear</dt><dd>{bear}</dd></div>
+				<div class="base"><dt>Base</dt><dd>{base}</dd></div>
+				<div><dt>Bull</dt><dd>{bull}</dd></div>
+			</>
+		)}
+	</dl>
+	<div class="card-body"><slot /></div>
+</article>

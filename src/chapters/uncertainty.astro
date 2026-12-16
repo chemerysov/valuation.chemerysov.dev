@@ -1,0 +1,122 @@
+---
+import ChapterHead from "../components/report/ChapterHead.astro";
+import Section from "../components/report/Section.astro";
+import Figure from "../components/report/Figure.astro";
+import How from "../components/report/How.astro";
+import BarChart from "../components/charts/BarChart.astro";
+import Runs from "../components/charts/Runs.astro";
+import { v, pct, pence, plain } from "../lib/data";
+import { claim } from "../lib/copy";
+
+const S = v.scenarios;
+const weighted = S.bear.weight * S.bear.value + S.base.weight * S.base.value + S.bull.weight * S.bull.value;
+const R = v.runStats;
+const inputs = v.monteCarloInputs;
+const shortName: Record<string, string> = {
+	"Average revenue per advertiser (ARPA) growth 2027E": "Growth of agency revenue per advertiser, 2027",
+	"Decay rate k of average revenue per advertiser (ARPA) growth": "Decay rate of that growth",
+	"Terminal growth rate": "Terminal growth rate",
+	"Growth of Agency advertisers a year": "Growth of agency advertisers, a year",
+	"Other operating costs as % of revenue": "Other operating costs as % of revenue",
+	"Weighted average cost of capital (WACC)": "Weighted average cost of capital",
+	"Fade of the excess operating margin a year": "Fade of the excess operating margin, a year",
+};
+const basis: Record<string, string> = {
+	"Average revenue per advertiser (ARPA) growth 2027E": "standard error of the regression of each year's growth on the year before (chapter 2)",
+	"Decay rate k of average revenue per advertiser (ARPA) growth": "half the difference between the rates of Rightmove and Auto Trader",
+	"Terminal growth rate": "(Bull − Bear) / (2 × 1.28), since Bear and Bull are the 10th and 90th percentiles",
+	"Growth of Agency advertisers a year": "standard error of a ten-year mean",
+	"Other operating costs as % of revenue": "(Bear − Bull) / (2 × 1.28)",
+	"Weighted average cost of capital (WACC)": "standard deviation of the adjusted beta × equity risk premium × equity's share of the capital",
+	"Fade of the excess operating margin a year": "(Bear − Bull) / (2 × 1.28); a draw below zero counts as no fade",
+};
+const sections = [
+	{ id: "uncertainty-scenarios", title: "Three scenarios and their weights" },
+	{ id: "uncertainty-runs", title: "A thousand runs" },
+	{ id: "uncertainty-compare", title: "Why the two ranges differ" },
+];
+---
+
+<ChapterHead
+	slug="uncertainty"
+	sheets="Assumptions section 1, Bear_and_Bull, Monte_Carlo"
+	finding={claim(
+		Math.abs(weighted - v.weighted) < 0.01 && R.p10 > S.bear.value && R.p90 < S.bull.value,
+		`Weighted 30%, 40% and 30%, the three scenarios give ${pence(v.weighted, 1)} a share, above Base because Bull is further from Base than Bear. A simulation of 1,000 runs with seven inputs drawn at random puts 80% of the values between ${pence(R.p10, 0)} and ${pence(R.p90, 0)}, a narrower range than Bear to Bull.`,
+	)}
+	sections={sections}
+/>
+
+<Section id="uncertainty-scenarios" no="7.1" title={sections[0].title}>
+	<div class="prose">
+		<p>
+			Bear, Base and Bull stand for the 10th, 50th and 90th percentiles of the outcomes. Swanson's rule weights such points 30%, 40% and 30%, which gives the mean of a normal distribution exactly and 98.5% of its variance (Keefer and Bodily, Management Science, 1983). The weighted value is the expected value of the forecast; the Newman claim and a possible bid are added to it in chapter 9.
+		</p>
+	</div>
+	<Figure no="7.1" title="Value per share by scenario" unit="pence, before the Newman claim" source="The workbook, sheets Valuation and Bear_and_Bull; weights from Assumptions section 1.">
+		<BarChart
+			items={[
+				{ label: `Bear, weight ${pct(S.bear.weight, 0)}`, value: S.bear.value, style: "plain" },
+				{ label: `Base, weight ${pct(S.base.weight, 0)}`, value: S.base.value, style: "plain" },
+				{ label: `Bull, weight ${pct(S.bull.weight, 0)}`, value: S.bull.value, style: "plain" },
+				{ label: "Weighted", value: v.weighted, style: "accent", group: "weighted" },
+			]}
+			domain={[0, 1000]}
+			ticks={[0, 250, 500, 750, 1000]}
+			ref={{ value: v.price, label: `Share price ${pence(v.price, 1)}` }}
+			format={(x) => pence(x, 1)}
+			tickFormat={(x) => plain(x)}
+			name="Value per share in the Bear, Base and Bull scenarios and weighted"
+			width={1120}
+		/>
+	</Figure>
+	<How>
+		<span class="formula">{pct(S.bear.weight, 0)} × {pence(S.bear.value, 1)} + {pct(S.base.weight, 0)} × {pence(S.base.value, 1)} + {pct(S.bull.weight, 0)} × {pence(S.bull.value, 1)} = {pence(v.weighted, 1)}</span>
+		<p>Where an input has a measured spread, Bear and Bull sit 1.28 standard deviations below and above Base, the 10th and 90th percentiles of a normal distribution. Elsewhere they take the ends of a range: the two ends of a confidence interval, the higher and lower of two estimates or, for the New Growth initiatives, none and all of REA Group's share.</p>
+	</How>
+</Section>
+
+<Section id="uncertainty-runs" no="7.2" title={sections[1].title}>
+	<div class="prose">
+		<p>
+			The simulation revalues the Base scenario 1,000 times. In each run seven inputs are drawn from normal distributions around their Base values, with spreads measured from the same evidence as Bear and Bull, and revenue, free cash flow and the terminal value to 2056 are recalculated from them. With every draw at zero, a run gives exactly the Base value.
+		</p>
+	</div>
+	<div class="schedule-wrap">
+		<table class="schedule">
+			<caption class="sr-only">The seven inputs drawn at random</caption>
+			<thead>
+				<tr><th scope="col">Input</th><th scope="col" class="n">Base</th><th scope="col" class="n">Standard deviation</th><th scope="col">Spread taken from</th></tr>
+			</thead>
+			<tbody>
+				{inputs.map((i) => (
+					<tr><th scope="row">{shortName[i.name] ?? i.name}</th><td class="n">{pct(i.base, 2)}</td><td class="n">{pct(i.sd, 2)}</td><td class="note">{basis[i.name] ?? i.basis}</td></tr>
+				))}
+			</tbody>
+		</table>
+	</div>
+	<p class="fig-source"><b>Source</b>The workbook, sheet Monte_Carlo. Draws were generated once with a fixed seed, so the results do not change when the workbook recalculates.</p>
+	<Figure no="7.2" title="Values of 1,000 runs, before the Newman claim and without a bid" unit="pence per share; each dot is ten runs" source="The workbook, sheet Monte_Carlo.">
+		<Runs variant="drafting" width={1120} />
+	</Figure>
+	<dl class="stats">
+		<div><dt>Median</dt><dd>{pence(R.median, 0)}</dd></div>
+		<div><dt>Mean</dt><dd>{pence(R.mean, 0)}</dd></div>
+		<div><dt>10th to 90th percentile</dt><dd>{pence(R.p10, 0)} to {pence(R.p90, 0)}</dd></div>
+		<div><dt>Runs above the share price</dt><dd>{pct(R.above, 1)}</dd></div>
+	</dl>
+</Section>
+
+<Section id="uncertainty-compare" no="7.3" title={sections[2].title}>
+	<div class="prose">
+		<p>
+			{claim(
+				R.p90 - R.p10 < S.bull.value - S.bear.value,
+				`Bear and Bull put every driver at its 10th or 90th percentile at once. In the simulation the seven inputs are drawn independently, so a high draw of one is often offset by a low draw of another, and the spread of the result is narrower: ${pence(R.p10, 0)} to ${pence(R.p90, 0)} against ${pence(S.bear.value, 0)} to ${pence(S.bull.value, 0)}. The scenarios answer how far the value moves if the forecast is wrong in one direction throughout; the simulation, how much the value varies if the errors are unrelated. The valuation uses the scenarios, the wider of the two.`,
+			)}
+		</p>
+		<p>
+			Both distributions lean the same way. The mean of the runs is above their median, as the weighted value is above Base, because a value built on compounding growth gains more from high draws than it loses from low ones.
+		</p>
+	</div>
+</Section>

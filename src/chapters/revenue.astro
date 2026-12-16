@@ -1,0 +1,289 @@
+---
+import ChapterHead from "../components/report/ChapterHead.astro";
+import Section from "../components/report/Section.astro";
+import Figure from "../components/report/Figure.astro";
+import Card from "../components/report/Card.astro";
+import How from "../components/report/How.astro";
+import LineChart from "../components/charts/LineChart.astro";
+import { v, at, gbp, pct, plain, span, A0, Y0 } from "../lib/data";
+import { claim } from "../lib/copy";
+
+const L = v.lines;
+const D = v.drivers;
+const A = v.assumptions;
+const dk = A.decay;
+const yearsAll = span(2016, 2056);
+// Revenue per advertiser by segment is reported from 2023, so its growth from 2024.
+const recent = span(2022, 2056);
+const cut = (arr: (number | null)[]) => recent.map((yr) => arr[yearsAll.indexOf(yr)] ?? null);
+const fromA = (arr: (number | null)[]) => yearsAll.map((y) => arr[y - A0] ?? null);
+const fromV = (arr: (number | null)[]) => yearsAll.map((y) => arr[y - Y0] ?? null);
+const actualOnly = (arr: (number | null)[], last = 2025) => yearsAll.map((y, i) => (y <= last ? arr[i] : null));
+const forecastOnly = (arr: (number | null)[], first = 2025) => yearsAll.map((y, i) => (y >= first ? arr[i] : null));
+const driverSeries = (d: { bear?: (number | null)[]; base: (number | null)[]; bull?: (number | null)[] }) => {
+	const base = fromA(d.base);
+	return {
+		actual: actualOnly(base),
+		base: forecastOnly(base),
+		bear: forecastOnly(fromA(d.bear ?? d.base)),
+		bull: forecastOnly(fromA(d.bull ?? d.base)),
+	};
+};
+const recentOf = (d: ReturnType<typeof driverSeries>) => ({ actual: cut(d.actual), base: cut(d.base), bear: cut(d.bear), bull: cut(d.bull) });
+const adv = recentOf(driverSeries(D.advertiserGrowth));
+const arpa = recentOf(driverSeries(D.agencyArpaGrowth));
+const y = (arr: (number | null)[], yr: number) => arr[yr - A0] as number;
+const scen = (d: { bear?: (number | null)[]; base: (number | null)[]; bull?: (number | null)[] }, yr: number, f = (x: number) => pct(x, 1)) => ({
+	bear: f(y(d.bear ?? d.base, yr)),
+	base: f(y(d.base, yr)),
+	bull: f(y(d.bull ?? d.base, yr)),
+});
+const hist = v.arpaHistory;
+const rm0 = hist[0].rightmove as number, at0 = hist[0].autoTrader as number;
+const rmCagr = ((hist.at(-1)!.rightmove as number) / rm0) ** (1 / (hist.length - 1)) - 1;
+const atCagr = ((hist.at(-1)!.autoTrader as number) / at0) ** (1 / (hist.length - 1)) - 1;
+const halfLife = (k: number) => Math.log(2) / k;
+const tableYears = [2024, 2025, 2026, 2027, 2030, 2036, 2046, 2056];
+const rows: { label: string; arr: (number | null)[]; f: (x: number) => string; cls?: string }[] = [
+	{ label: "Agency advertisers, average over the year", arr: L.agencyAdvertisers, f: (x) => plain(x) },
+	{ label: "Agency revenue per advertiser a month, without Rental Services (£)", arr: L.agencyArpa, f: (x) => plain(x) },
+	{ label: "Rental Services revenue", arr: L.rentalRevenue, f: (x) => gbp(x) },
+	{ label: "Agency revenue", arr: L.agencyRevenue, f: (x) => gbp(x), cls: "total" },
+	{ label: "New Homes developments, average over the year", arr: L.developments, f: (x) => plain(x) },
+	{ label: "New Homes revenue per development a month (£)", arr: L.newHomesArpa, f: (x) => plain(x) },
+	{ label: "New Homes revenue", arr: L.newHomesRevenue, f: (x) => gbp(x), cls: "total" },
+	{ label: "Commercial Property", arr: L.commercialRevenue, f: (x) => gbp(x), cls: "sub" },
+	{ label: "Mortgages", arr: L.mortgagesRevenue, f: (x) => gbp(x), cls: "sub" },
+	{ label: "Property data, homes abroad and advertising", arr: L.dataRevenue, f: (x) => gbp(x), cls: "sub" },
+	{ label: "New Growth initiatives", arr: L.newGrowthRevenue, f: (x) => gbp(x), cls: "sub" },
+	{ label: "Total revenue", arr: v.base.revenue, f: (x) => gbp(x), cls: "total" },
+	{ label: "Growth of total revenue", arr: v.base.revenueGrowth, f: (x) => pct(x, 1) },
+];
+const g26 = at(v.base.revenueGrowth, 2026);
+const sections = [
+	{ id: "revenue-build", title: "How revenue is built" },
+	{ id: "revenue-advertisers", title: "Advertisers" },
+	{ id: "revenue-arpa", title: "Revenue per advertiser" },
+	{ id: "revenue-newer", title: "The newer lines" },
+	{ id: "revenue-total", title: "Revenue in total" },
+];
+---
+
+<ChapterHead
+	slug="revenue"
+	sheets="Valuation, Assumptions sections 3 to 6, Peer_History"
+	finding={claim(
+		at(v.base.revenueGrowth, 2056) < at(v.base.revenueGrowth, 2027),
+		`Growth comes from the price per advertiser, not from more advertisers: Rightmove has added almost no branches since 2013. The forecast lets the growth of revenue per advertiser slow at the rate that Rightmove's and Auto Trader's own histories show, so Base revenue grows ${pct(at(v.base.revenueGrowth, 2027), 1)} in 2027 and ${pct(v.baseGrowth, 1)} a year over 2025 to 2056.`,
+	)}
+	sections={sections}
+/>
+
+<Section id="revenue-build" no="2.1" title={sections[0].title}>
+	<div class="prose">
+		<p>
+			Agency and New Homes revenue are each the average number of advertisers in the year, times the average revenue per advertiser (ARPA) a month, times twelve. The Agency revenue per advertiser that Rightmove reports already includes nearly all of Rental Services, which it sells mainly to letting agents, so the forecast takes Rental Services out of it and forecasts that line on its own. Commercial Property, Mortgages and the smaller lines are forecast as revenue, and the New Growth initiatives the company plans to announce in 2027 and 2028 are added from 2028.
+		</p>
+		<p>
+			Each driver runs as one line from its reported years to 2056. The rules drawn from the evidence run to 2036; from 2037 every driver moves in a straight line to the steady state of the terminal value, so that in 2056 revenue grows at the terminal growth rate.
+		</p>
+	</div>
+	<div class="schedule-wrap">
+		<table class="schedule years">
+			<caption class="sr-only">Revenue build of the Base scenario, selected years</caption>
+			<thead>
+				<tr>
+					<th scope="col">Base scenario (£m unless stated)</th>
+					{tableYears.map((yr) => <th scope="col" class:list={["n", { est: yr > 2025 }]}>{yr}{yr > 2025 ? "E" : "A"}</th>)}
+				</tr>
+			</thead>
+			<tbody>
+				{rows.map((r) => (
+					<tr class={r.cls ?? ""}>
+						<th scope="row">{r.label}</th>
+						{tableYears.map((yr) => {
+							const val = r.arr[yr - Y0];
+							return <td class:list={["n", { est: yr > 2025 }]}>{typeof val === "number" ? r.f(val) : ""}</td>;
+						})}
+					</tr>
+				))}
+			</tbody>
+		</table>
+	</div>
+	<p class="fig-source"><b>Source</b>The workbook, sheet Valuation. Reported years from the annual results; shaded columns are estimates. Revenue per advertiser by segment is published from 2023.</p>
+</Section>
+
+<Section id="revenue-advertisers" no="2.2" title={sections[1].title}>
+	<div class="prose">
+		<p>
+			Rightmove's agency branches grew {pct(A.advertiserGrowthHistory, 1)} a year from 2013 to 2025. The official count of all offices of estate and letting agents in the UK grew {pct(A.agentOfficesGrowth, 1)} a year, but it also counts agencies that deal only in business premises and agencies that do not advertise on Rightmove. For 2026 the company guides to growth in agency membership of about 1-2%, which gives the average number of agency advertisers over the year growth of {pct(y(D.advertiserGrowth.base, 2026), 1)}. From 2027 Base keeps Rightmove's own rate since 2013, in line with the "broadly flat" membership guided for 2027.
+		</p>
+	</div>
+	<Card title="Growth of agency advertisers, a year, 2027 to 2036" tag="2a" {...scen(D.advertiserGrowth, 2030)}>
+		<p>Base: Rightmove's own growth of branches over 2013 to 2025. Bear and Bull: Base less and plus 1.28 standard errors of that ten-year mean, the 10th and 90th percentiles of a normal distribution (standard deviation of the yearly changes {pct(A.advertiserGrowthSd, 1)}, divided by the square root of ten).</p>
+		<p class="source">Rightmove annual results; NOMIS, UK business counts. The workbook, Assumptions section 3.</p>
+	</Card>
+	<Figure no="2.1" title="Growth of agency advertisers, average number over the year" unit="% a year" source="The workbook, Assumptions section 3. Reported years: Agency revenue divided by Agency revenue per advertiser times twelve.">
+		<LineChart
+			x={recent}
+			series={[
+				{ label: "Reported", values: adv.actual, style: "actual", dots: true, end: false },
+				{ label: "Bull", values: adv.bull, style: "bull" },
+				{ label: "Base", values: adv.base, style: "base" },
+				{ label: "Bear", values: adv.bear, style: "bear" },
+			]}
+			band={{ lower: adv.bear, upper: adv.bull, label: "Bear to Bull" }}
+			y={{ min: -0.06, max: 0.06, ticks: [-0.06, -0.03, 0, 0.03, 0.06] }}
+			format={(x) => pct(x, 1)}
+			tickFormat={(x) => pct(x, 0)}
+			forecastFrom={2026}
+			xTicks={[2022, 2025, 2036, 2046, 2056]}
+			name="Growth of the average number of agency advertisers, reported to 2025 and forecast to 2056 in three scenarios"
+			width={1120}
+			height={340}
+		/>
+	</Figure>
+	<div class="prose">
+		<p>
+			New Homes developments are forecast the same way from their own history: {pct(A.developmentGrowthHistory, 1)} a year over 2013 to 2025 in Base. In 2026 the company expects 6-10% fewer developments, so the average falls {pct(-y(D.developmentGrowth.base, 2026), 1)} that year and 2027 is the mean of the 2026 rate and the long-run one.
+		</p>
+	</div>
+	<Card title="Growth of New Homes developments, a year, 2028 to 2036" tag="2b" {...scen(D.developmentGrowth, 2030)}>
+		<p>Calculated as for agency advertisers, from the history of developments since 2013.</p>
+		<p class="source">Rightmove annual results and the trading update of 6 November 2026. The workbook, Assumptions section 3.</p>
+	</Card>
+</Section>
+
+<Section id="revenue-arpa" no="2.3" title={sections[2].title}>
+	<div class="prose">
+		<p>
+			Revenue per advertiser has done the growing, through price rises and the sale of more prominent packages and extra products. Rightmove's grew {pct(rmCagr, 1)} a year from {hist[0].year} to {hist.at(-1)!.year}. Auto Trader, the UK's largest online car marketplace, charges car dealers a monthly subscription for each forecourt as Rightmove charges agents for each branch, and its revenue per dealer grew {pct(atCagr, 1)} a year over the same eleven years (its years end in March). Growth well above that of the economy cannot last indefinitely; the question is how fast it slows.
+		</p>
+	</div>
+	<Figure no="2.2" title="Revenue per advertiser of Rightmove and Auto Trader" unit={`index, ${hist[0].year} = 100`} source="Rightmove annual results (agents and housebuilders together); Auto Trader annual results, average revenue per retailer, years to March. The workbook, Peer_History section 3.">
+		<LineChart
+			x={hist.map((h) => h.year)}
+			series={[
+				{ label: "Rightmove", values: hist.map((h) => ((h.rightmove as number) / rm0) * 100), style: "actual", dots: true },
+				{ label: "Auto Trader", values: hist.map((h) => ((h.autoTrader as number) / at0) * 100), style: "second" },
+			]}
+			y={{ min: 0, max: 260, ticks: [0, 50, 100, 150, 200, 250] }}
+			format={(x) => plain(x, 0)}
+			name="Revenue per advertiser of Rightmove and Auto Trader, indexed"
+			width={1120}
+			height={340}
+		/>
+		<Fragment slot="how">
+			<p>Both fell in their 2020 years, when each cut its fees during the pandemic, and recovered the next year. Auto Trader's year ends in March, so its year to March 2015 is set against Rightmove's calendar year 2014.</p>
+		</Fragment>
+	</Figure>
+	<div class="prose">
+		<p>
+			The forecast lets the part of growth above the terminal growth rate shrink by the same share every year, which is how Fama and French describe the way unusual profitability and growth return to the norm. The speed of that return, the decay rate, is measured on the two histories above. On Rightmove's alone the growth above the terminal rate halves every {plain(halfLife(dk.rightmove[1]), 1)} years, on Auto Trader's every {plain(halfLife(dk.autoTrader[1]), 1)}; Base takes the mean of the two rates.
+		</p>
+	</div>
+	<Card title="Decay rate of revenue per advertiser growth" tag="2c" bear={plain(dk.used[0], 3)} base={plain(dk.used[1], 3)} bull={plain(dk.used[2], 3)}>
+		<p>Half-life of the growth above the terminal growth rate: {plain(dk.halfLife[0], 1)}, {plain(dk.halfLife[1], 1)} and {plain(dk.halfLife[2], 1)} years. Bear takes the faster of the two companies' rates, Base their mean, Bull the slower, each measured against that scenario's terminal growth rate.</p>
+		<p class="source">Fama and French, "Forecasting profitability and earnings", Journal of Business, 2000, for the exponential decay; Rogoff, "The purchasing power parity puzzle", Journal of Economic Literature, 1996, for the half-life as its measure. The workbook, Assumptions section 5.</p>
+	</Card>
+	<How>
+		<p>Growth in year t is the terminal growth rate g plus the gap left in 2027, shrunk by the decay rate k for each year since:</p>
+		<span class="formula">growth(t) = g + (growth(2027) − g) × e^(−k × (t − 2027))</span>
+		<p>Taking logarithms, ln(growth − g) falls in a straight line over time with slope −k, so k is minus the slope of the least-squares line through each company's yearly ln(growth − g). The half-life is ln(2) / k.</p>
+	</How>
+	<div class="prose">
+		<p>
+			For both 2026 and 2027 the company guides to a rise of £100-110 a month in the revenue per advertiser of agents and housebuilders together. The midpoint, £105, sets 2026, which is the same in every scenario, and Base in 2027. Bear and Bull for 2027 sit 1.28 standard errors either side of Base, from a regression of each year's growth on the year before over {dk.pairs} pairs of consecutive years of the two companies.
+		</p>
+	</div>
+	<Card title="Growth of agency revenue per advertiser, without Rental Services, 2027" tag="2d" {...scen(D.agencyArpaGrowth, 2027)}>
+		<p>Base: the growth at which the guided rise for 2027 comes out at its midpoint. Bear and Bull: Base less and plus 1.28 times the standard error of the regression ({pct(dk.se, 1)}; slope {plain(dk.slope, 2)}).</p>
+		<p class="source">Rightmove trading update, 6 November 2026, outlook and guidance. The workbook, Assumptions section 5.</p>
+	</Card>
+	<Figure no="2.3" title="Growth of agency revenue per advertiser, without Rental Services" unit="% a year" source="The workbook, Assumptions section 5. Revenue per advertiser by segment is reported from 2023; earlier years are not shown.">
+		<LineChart
+			x={recent}
+			series={[
+				{ label: "Reported", values: arpa.actual, style: "actual", dots: true, end: false },
+				{ label: "Bull", values: arpa.bull, style: "bull" },
+				{ label: "Base", values: arpa.base, style: "base" },
+				{ label: "Bear", values: arpa.bear, style: "bear" },
+			]}
+			band={{ lower: arpa.bear, upper: arpa.bull, label: "Bear to Bull" }}
+			y={{ min: 0, max: 0.1, ticks: [0, 0.02, 0.04, 0.06, 0.08, 0.1] }}
+			format={(x) => pct(x, 1)}
+			tickFormat={(x) => pct(x, 0)}
+			forecastFrom={2026}
+			xTicks={[2022, 2025, 2036, 2046, 2056]}
+			name="Growth of agency revenue per advertiser without Rental Services, reported and forecast in three scenarios"
+			width={1120}
+			height={340}
+		/>
+	</Figure>
+</Section>
+
+<Section id="revenue-newer" no="2.4" title={sections[3].title}>
+	<div class="prose">
+		<p>
+			Rental Services, Commercial Property and Mortgages, which the company calls its Strategic Growth Areas, are forecast from the first half of 2026 and the guidance for the second: Rental Services {pct(y(D.rentalGrowth.base, 2026), 0)} in 2026, Commercial Property {pct(y(D.commercialGrowth.base, 2026), 0)} and Mortgages {pct(y(D.mortgagesGrowth.base, 2026), 0)}. They keep that rate in 2027, in line with guidance of 20-30% growth for the three together, and then slow as the revenue growth of similar listed companies has: across Rightmove and 11 of them (153 company-years), each year kept {pct(A.sgaSlope, 0)} of the year before's growth above the long-run rate.
+		</p>
+		<p>
+			Rightmove plans to announce New Growth initiatives in 2027 and 2028 and has not said what they will earn. Their size follows REA Group, the Australian property portal, whose financial services (mortgage broking) reached {pct(A.reaShare, 1)} of its revenue {A.reaYears} years after it entered that business in December 2017. Bear assumes no revenue, Bull all of REA's share and Base half, each reached in a straight line over nine years from 2028.
+		</p>
+	</div>
+	<Card title="New Growth initiatives: part of REA Group's share reached" tag="2e" bear={pct(A.newGrowthPart[0], 0)} base={pct(A.newGrowthPart[1], 0)} bull={pct(A.newGrowthPart[2], 0)}>
+		<p>A judgement: nothing has been disclosed about what the initiatives will earn. With half of REA's share, Base revenue from them is {gbp(at(L.newGrowthRevenue, 2036))} in 2036.</p>
+		<p class="source">REA Group annual report 2026, page 88. The workbook, Assumptions section 6.</p>
+	</Card>
+	<Figure no="2.4" title="Revenue outside Agency and New Homes, Base scenario" unit="£m" source="The workbook, sheet Valuation and Assumptions sections 4 and 6.">
+		<LineChart
+			x={span(2024, 2040)}
+			series={[
+				{ label: "Data, abroad, advertising", values: span(2024, 2040).map((yr) => at(L.dataRevenue, yr)), style: "muted" },
+				{ label: "Rental Services", values: span(2024, 2040).map((yr) => at(L.rentalRevenue, yr)), style: "actual", dots: true },
+				{ label: "Commercial Property", values: span(2024, 2040).map((yr) => at(L.commercialRevenue, yr)), style: "second" },
+				{ label: "New Growth", values: span(2024, 2040).map((yr) => at(L.newGrowthRevenue, yr) || null), style: "accent" },
+				{ label: "Mortgages", values: span(2024, 2040).map((yr) => at(L.mortgagesRevenue, yr)), style: "bear" },
+			]}
+			y={{ min: 0, max: 60, ticks: [0, 20, 40, 60] }}
+			format={(x) => gbp(x)}
+			tickFormat={(x) => plain(x)}
+			forecastFrom={2026}
+			xTicks={[2024, 2026, 2030, 2035, 2040]}
+			name="Revenue of the lines outside Agency and New Homes, Base scenario, 2024 to 2040"
+			width={1120}
+			height={340}
+		/>
+	</Figure>
+</Section>
+
+<Section id="revenue-total" no="2.5" title={sections[4].title}>
+	<div class="prose">
+		<p>
+			{claim(
+				g26 >= 0.06 && g26 <= 0.07,
+				`Base revenue grows ${pct(g26, 1)} in 2026, within the company's guidance of 6-7%, and ${pct(at(v.base.revenueGrowth, 2027), 1)} in 2027. Growth then slows towards the terminal growth rate, reached in 2056: ${pct(v.bear.terminalGrowth, 1)} in Bear, ${pct(v.base.terminalGrowth, 1)} in Base and ${pct(v.bull.terminalGrowth, 1)} in Bull.`,
+			)}
+		</p>
+	</div>
+	<Figure no="2.5" title="Growth of total revenue" unit="% a year" source="The workbook, sheets Valuation and Bear_and_Bull.">
+		<LineChart
+			x={yearsAll}
+			series={[
+				{ label: "Reported", values: actualOnly(fromV(v.base.revenueGrowth)), style: "actual", dots: true, end: false },
+				{ label: "Bull", values: forecastOnly(fromV(v.bull.revenueGrowth)), style: "bull" },
+				{ label: "Base", values: forecastOnly(fromV(v.base.revenueGrowth)), style: "base" },
+				{ label: "Bear", values: forecastOnly(fromV(v.bear.revenueGrowth)), style: "bear" },
+			]}
+			band={{ lower: forecastOnly(fromV(v.bear.revenueGrowth)), upper: forecastOnly(fromV(v.bull.revenueGrowth)), label: "Bear to Bull" }}
+			y={{ min: -0.05, max: 0.2, ticks: [0, 0.05, 0.1, 0.15, 0.2] }}
+			format={(x) => pct(x, 1)}
+			tickFormat={(x) => pct(x, 0)}
+			forecastFrom={2026}
+			xTicks={[2016, 2025, 2036, 2056]}
+			name="Growth of total revenue, reported and forecast in three scenarios"
+			width={1120}
+			height={360}
+		/>
+	</Figure>
+</Section>

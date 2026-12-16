@@ -17,7 +17,8 @@ interface Props {
 	xFormat?: (x: number) => string;
 	xTicks?: number[];
 	xTicksNarrow?: number[];
-	refs?: { value: number; label: string }[];
+	// Reference lines; a label sits at the start of its line unless placed at the end.
+	refs?: { value: number; label: string; at?: "start" | "end" }[];
 	// The first forecast value on the x axis; a dotted line marks it.
 	forecastFrom?: number;
 	name: string;
@@ -84,13 +85,9 @@ function layout(W: number, H: number, L: number, R: number, ticksX: number[]) {
 		if (band && ok(band.lower[i]) && ok(band.upper[i]) && !series.some((s) => s.style === "bear")) parts.push(`${band.label} ${format(band.lower[i] as number)} to ${format(band.upper[i] as number)}`);
 		return { x: r1(sx(xv) - step / 2), w: r1(Math.max(step, 2)), cx: r1(sx(xv)), tip: `${xFormat(xv)}: ${parts.join(", ")}` };
 	});
-	const ends = series
-		.filter((s) => s.end !== false)
-		.map((s) => {
-			const last = s.values.map((v, i) => ({ v, i })).filter((p) => ok(p.v)).at(-1);
-			return last ? { label: `${s.label} ${format(last.v as number)}`, style: s.style, y: cy(last.v as number), x: r1(sx(x[last.i])) } : null;
-		})
-		.filter((e): e is NonNullable<typeof e> => e !== null && e.x >= W - R - 1)
+	const ends = endLabels
+		.map((e) => ({ label: e.label, style: e.style, y: cy(e.v), x: r1(sx(x[e.i])) }))
+		.filter((e) => e.x >= W - R - 1)
 		.sort((a, b) => a.y - b.y);
 	for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 14) ends[k].y = ends[k - 1].y + 14;
 	return { W, H, L, R, T, B, sx, cy, path, bandPath, clipped, cols, ends, ticksX };
@@ -102,9 +99,30 @@ const defaultTicks = (count: number) => {
 	if (out.at(-1) !== x[n - 1]) out.push(x[n - 1]);
 	return out;
 };
-const hasEnds = series.some((s) => s.end !== false);
-const wide = layout(width, height, 52, hasEnds ? 96 : 16, xTicks ?? defaultTicks(6));
-const narrow = layout(360, 250, 42, hasEnds ? 82 : 12, xTicksNarrow ?? xTicks?.filter((_, i, a) => i === 0 || i === a.length - 1 || a.length <= 3) ?? defaultTicks(3));
+// Labels at the ends of the lines; lines that end on the same value at the
+// same place share one.
+const endLabels = series
+	.filter((s) => s.end !== false)
+	.map((s) => {
+		const i = s.values.findLastIndex(ok);
+		return i < 0 ? null : { name: s.label, style: s.style, i, v: s.values[i] as number, value: format(s.values[i] as number) };
+	})
+	.filter((e): e is NonNullable<typeof e> => e !== null)
+	.reduce<{ names: string[]; style: LineStyle; i: number; v: number; value: string; label: string }[]>((acc, e) => {
+		const same = acc.find((a) => a.value === e.value && a.i === e.i);
+		if (same) same.names.push(e.name);
+		else acc.push({ names: [e.name], style: e.style, i: e.i, v: e.v, value: e.value, label: "" });
+		return acc;
+	}, [])
+	.map((g) => {
+		const n = g.names;
+		return { ...g, label: `${n.length > 2 ? `${n.slice(0, -1).join(", ")} and ${n.at(-1)}` : n.join(" and ")} ${g.value}` };
+	});
+// Room at the right for those labels: about 7 units a character at the
+// computer size, 6.6 on a phone.
+const longest = Math.max(0, ...endLabels.map((e) => e.label.length));
+const wide = layout(width, height, 52, longest ? Math.round(longest * 7.2 + 14) : 16, xTicks ?? defaultTicks(6));
+const narrow = layout(360, 250, 42, longest ? Math.min(Math.round(longest * 6.6 + 10), 150) : 12, xTicksNarrow ?? xTicks?.filter((_, i, a) => i === 0 || i === a.length - 1 || a.length <= 3) ?? defaultTicks(3));
 const layouts = [
 	{ cls: "wide", g: wide },
 	{ cls: "narrow", g: narrow },
@@ -133,7 +151,7 @@ const layouts = [
 			{refs.map((r) => (
 				<g>
 					<line class="ref" x1={g.L} x2={g.W - g.R} y1={g.cy(r.value)} y2={g.cy(r.value)} />
-					<text class="ref-label" x={g.L + 6} y={g.cy(r.value) - 6}>{r.label}</text>
+					<text class="ref-label" x={r.at === "end" ? g.W - g.R - 6 : g.L + 6} y={g.cy(r.value) - 6} text-anchor={r.at === "end" ? "end" : "start"}>{r.label}</text>
 				</g>
 			))}
 			{g.bandPath && <path class="band reveal-fade" d={g.bandPath} />}

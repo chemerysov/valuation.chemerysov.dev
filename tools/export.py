@@ -175,7 +175,7 @@ def main(path):
     panel = []
     r = p2 + 1
     while isinstance(peers.cell(r, 1), str) and peers.cell(r, 4) is not None:
-        panel.append({"company": peers.cell(r, 1), "year": int(peers.cell(r, 4)), "growth": num(peers.cell(r, 7)), "margin": num(peers.cell(r, 9))})
+        panel.append({"company": peers.cell(r, 1), "year": int(peers.cell(r, 4)), "revenue": num(peers.cell(r, 5)), "growth": num(peers.cell(r, 7)), "margin": num(peers.cell(r, 9))})
         r += 1
     persistence = peers.find("A. Persistence of revenue growth")
     medians_top = peers.find("Company", peers.find("B. Medians by company"))
@@ -446,6 +446,20 @@ def main(path):
                 "sbp": "Share-based payments as % of revenue",
             }.items()
         },
+        "toDecember": {
+            "cashJune": ass.value("Cash at 30 June 2026 (the company reports", 3),
+            "fcfH2": ass.value("Second half (H2) 2026E free cash flow", 3),
+            "dividendOctober": ass.value("Dividend paid in October 2026", 3),
+            "buybacksJuly": ass.value("Share buybacks in July 2026", 3),
+            "buybacksAugNov": ass.value("Share buybacks in August-November 2026", 3),
+            "buybacksDecember": ass.value("Share buybacks still to be made in December 2026", 3),
+            "buybacksLateJune": ass.value("Share buybacks of late June 2026, paid for in July", 3),
+            "expensesRate": ass.value("Stamp duty and broker expenses as % of the cost of buybacks", 3),
+            "votingRights": ass.value("Total voting rights at 30 November 2026", 3),
+            "trustShares": ass.value("Shares held by the two employee benefit trusts", 3),
+            "dilution": ass.value("Dilutive effect of employee share awards", 3),
+            "yahooShares": ass.value("For comparison: number of shares that Yahoo shows", 3),
+        },
         "assumptions": {
             "advertiserGrowthHistory": ass.value("Agency branches: growth a year, 2013-2025", 3),
             "advertiserGrowthSd": ass.value("  standard deviation of the yearly changes", 3, ass.find("Agency branches: growth a year, 2013-2025")),
@@ -543,12 +557,15 @@ def main(path):
             "high": peers.value("  higher end", 5, peers.find("4. Leaders of online property")),
             "rateIfDisputed": peers.value("For comparison: the rate if each dispu", 5),
         },
-        "comps": {"companies": company_rows, "regressions": regs, "values": comp_values},
+        "comps": {"companies": company_rows, "regressions": regs, "values": comp_values,
+                  "epsLtm": comps.value("Rightmove earnings per share (EPS) as reported, last twelve months", 4)},
         "market": {"pe": pe_hist, "vsAutoTrader": vs_at, "tsr": tsr, "homes": homes, "gilts": gilts,
                    "homesCorrelation": mh.value("Correlation of the growth of r", 7),
                    "homesCorrelationExCovid": mh.value("The same without 2020 and 2021", 7),
                    "giltSensitivity": mh.value("Rightmove: change in share pri", 7),
-                   "duration": mh.value("Duration: fall in the value pe", 7)},
+                   "duration": mh.value("Duration: fall in the value pe", 7),
+                   "giltMean": mh.value("Yield of long gilts, mean of 1900-2025", 7),
+                   "giltAbove": mh.value("Part of the years 1900-2025 in which long gilts", 7)},
         "takeover": {
             "deals": deals,
             "medianMultiple": tk.value("Enterprise value (EV) / unleve", 6),

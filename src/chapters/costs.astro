@@ -1,0 +1,182 @@
+---
+import ChapterHead from "../components/report/ChapterHead.astro";
+import Section from "../components/report/Section.astro";
+import Figure from "../components/report/Figure.astro";
+import Card from "../components/report/Card.astro";
+import How from "../components/report/How.astro";
+import LineChart from "../components/charts/LineChart.astro";
+import Leaders from "../components/charts/Leaders.astro";
+import { v, at, gbp, pct, plain, span, A0 } from "../lib/data";
+import { claim } from "../lib/copy";
+
+const L = v.lines;
+const A = v.assumptions;
+const D = v.drivers;
+const years = span(2015, 2056);
+const share = (line: (number | null)[]) => years.map((y) => {
+	const a = at(line, y), r = at(v.base.revenue, y);
+	return typeof a === "number" && typeof r === "number" ? a / r : null;
+});
+const reported = (arr: (number | null)[]) => arr.map((x, i) => (years[i] <= 2025 ? x : null));
+const forecast = (arr: (number | null)[]) => arr.map((x, i) => (years[i] >= 2025 ? x : null));
+const y = (arr: (number | null)[], yr: number) => arr[yr - A0] as number;
+const scen = (d: { bear: (number | null)[]; base: (number | null)[]; bull: (number | null)[] }, yr: number, f = (x: number) => pct(x, 1)) => ({
+	bear: f(y(d.bear, yr)),
+	base: f(y(d.base, yr)),
+	bull: f(y(d.bull, yr)),
+});
+// The three evidence rows of Assumptions section 8, in the sheet's order:
+// 2007-2025, 2014-2025 and the regression. Bear uses the second, Base the
+// first, Bull the third.
+const [el0725, el1425, elReg] = A.employeeElasticity;
+const firstDst = span(2026, 2056).find((yr) => at(L.dst, yr) > 0)!;
+const halfLife = (f: number) => Math.log(2) / -Math.log(1 - f);
+const fades = { bear: v.fadeRange.high, base: v.fade, bull: v.fadeRange.low };
+const und27 = at(v.base.underlyingMargin, 2027);
+const growthOf = (line: (number | null)[], yr: number) => at(line, yr) / at(line, yr - 1) - 1;
+const sections = [
+	{ id: "costs-lines", title: "What the costs are" },
+	{ id: "costs-people", title: "Employees and pay" },
+	{ id: "costs-other", title: "Other costs, share awards and a digital tax" },
+	{ id: "costs-fade", title: "How long the margin lasts" },
+];
+---
+
+<ChapterHead
+	slug="costs"
+	sheets="Valuation, Assumptions sections 8 and 11, Peer_History section 4"
+	finding={claim(
+		und27 >= 0.67,
+		`Costs are mostly people. The forecast keeps the company's underlying operating margin at ${pct(und27, 0)} in 2027, within its guidance of at least 67%, and then lets the part of the margin above an ordinary company's shrink by ${pct(v.fade, 2)} a year, the rate at which leaders of online property and car classifieds have lost their lead.`,
+	)}
+	sections={sections}
+/>
+
+<Section id="costs-lines" no="3.1" title={sections[0].title}>
+	<div class="prose">
+		<p>
+			In 2025 Rightmove's underlying operating costs were {gbp(at(v.base.revenue, 2025) - at(L.underlyingProfit, 2025))}, against revenue of {gbp(at(v.base.revenue, 2025))}. Payroll, without share-based payments, was {gbp(at(L.payroll, 2025))}, or {pct(at(L.payroll, 2025) / at(v.base.revenue, 2025), 0)} of revenue; other operating costs (marketing, cloud and technology, offices, professional fees) were {pct(at(L.otherCosts, 2025) / at(v.base.revenue, 2025), 0)}. Underlying operating profit, the company's headline measure, comes before share-based payments, the Digital Services Tax and one-off costs; operating profit is after them.
+		</p>
+		<p>
+			{claim(
+				growthOf(L.payroll, 2024) > 2 * growthOf(v.base.revenue, 2024),
+				`Payroll grew about twice as fast as revenue in 2022 to 2024, while the number of employees rose from ${plain(at(L.employees, 2021))} to ${plain(at(L.employees, 2024))}. For 2026 the company announced extra spending of about £12m on cloud and artificial intelligence (investor update, 7 November 2025), which takes other operating costs to ${pct(y(D.otherCosts.base, 2026), 1)} of revenue.`,
+			)}
+		</p>
+	</div>
+	<Figure no="3.1" title="Costs as a share of revenue, Base scenario" unit="% of revenue" source="Rightmove annual reports; the workbook, sheet Valuation. Depreciation and amortisation are left out of the drawing.">
+		<LineChart
+			x={years}
+			series={[
+				{ label: "Payroll", values: share(L.payroll), style: "actual", dots: false },
+				{ label: "Other costs", values: share(L.otherCosts), style: "second" },
+				{ label: "Share-based payments", values: share(L.sbp), style: "muted" },
+				{ label: "Digital Services Tax", values: share(L.dst).map((x, i) => (years[i] >= 2026 ? x : null)), style: "accent" },
+			]}
+			y={{ min: 0, max: 0.3, ticks: [0, 0.1, 0.2, 0.3] }}
+			format={(x) => pct(x, 1)}
+			tickFormat={(x) => pct(x, 0)}
+			forecastFrom={2026}
+			xTicks={[2015, 2025, 2036, 2046, 2056]}
+			name="Payroll, other operating costs, share-based payments and the Digital Services Tax as a share of revenue, Base scenario"
+			width={1120}
+			height={340}
+		/>
+	</Figure>
+</Section>
+
+<Section id="costs-people" no="3.2" title={sections[1].title}>
+	<div class="prose">
+		<p>
+			Rightmove had {plain(at(L.employees, 2025))} employees on average in 2025, and {pct(y(D.employeeGrowth.base, 2026), 1)} more in the first half of 2026 than a year before. From 2027 the number of employees grows by a fixed part of each scenario's revenue growth: from 2007 to 2025 it grew {plain(el0725, 2)}% for each 1% of revenue growth, and from 2014 to 2025 {plain(el1425, 2)}%.
+		</p>
+	</div>
+	<Card title="Growth of employees for each 1% of revenue growth, from 2027" tag="3a" bear={plain(el1425, 2)} base={plain(el0725, 2)} bull={plain(elReg, 2)}>
+		<p>Bear: 2014 to 2025. Base: 2007 to 2025. Each is the change in the logarithm of the number of employees over the period, divided by that of revenue. Bull: a regression through the origin of the yearly changes of 2011 to 2025, without the years of the pandemic.</p>
+		<p class="source">Rightmove annual reports, note on employees. The workbook, Assumptions section 8.</p>
+	</Card>
+	<div class="prose">
+		<p>
+			Payroll per employee rises {pct(y(D.payGrowth.base, 2026), 1)} in 2026, the rise from the first half of 2025 to the first half of 2026, which the company puts down to higher pay and higher employer national insurance (the UK payroll tax). From 2027 it grows with UK earnings or with Rightmove's own record.
+		</p>
+	</div>
+	<Card title="Growth of payroll per employee, a year, from 2027" tag="3b" {...scen(D.payGrowth, 2030)}>
+		<p>Bear: UK average weekly earnings, 2015 to 2025. Base: the same, 2000 to 2025. Bull: Rightmove's payroll per employee, 2008 to 2025 ({pct(A.payGrowthHistory, 1)} a year). From 2037 each moves in a straight line to the terminal growth rate, so that payroll grows with revenue once the number of employees stops growing.</p>
+		<p class="source">Office for National Statistics, average weekly earnings (KAB9); Rightmove annual reports. The workbook, Assumptions sections 2 and 8.</p>
+	</Card>
+</Section>
+
+<Section id="costs-other" no="3.3" title={sections[2].title}>
+	<div class="prose">
+		<p>
+			Other operating costs in 2026 are set where underlying operating profit and underlying earnings per share both grow as guided (at least 3% and at least 7%), which gives {pct(y(D.otherCosts.base, 2026), 1)} of revenue. From 2029 they return to a percentage of past years, a third of the way in 2027 and two thirds in 2028. Share-based payments, the cost of shares awarded to staff, are deducted as if paid in cash, since they dilute shareholders.
+		</p>
+	</div>
+	<div class="cards">
+		<Card title="Other operating costs as % of revenue, from 2029" tag="3c" {...scen(D.otherCosts, 2030)}>
+			<p>Bear: the 2026 percentage. Base: the mean of 2023 to 2025. Bull: the median of 2015 to 2025, without 2020.</p>
+			<p class="source">Rightmove annual reports and the trading update of 6 November 2026. The workbook, Assumptions section 8.</p>
+		</Card>
+		<Card title="Share-based payments as % of revenue, from 2027" tag="3d" {...scen(D.sbp, 2030, (x) => pct(x, 2))}>
+			<p>Bear: the highest year of 2015 to 2025. Base: the mean of 2023 to 2025. Bull: the mean of 2015 to 2025, without 2020.</p>
+			<p class="source">Rightmove annual reports. Treatment: Damodaran; Koller, Goedhart and Wessels, Valuation.</p>
+		</Card>
+	</div>
+	<div class="prose">
+		<p>
+			The Digital Services Tax is a UK tax of 2% on the UK revenue of large online marketplaces, search engines and social media above an allowance of £25m. Rightmove expects to pay it once its eligible revenue, the fees for listing property, passes £500m. In Base that happens in {firstDst}, and the tax is {gbp(at(L.dst, 2036))} in 2036.
+		</p>
+	</div>
+</Section>
+
+<Section id="costs-fade" no="3.4" title={sections[3].title}>
+	<div class="prose">
+		<p>
+			An underlying operating margin of {pct(at(v.base.underlyingMargin, 2025), 0)} is far above the {pct(v.ordinaryMargin, 1)} of an ordinary listed company. Rightmove keeps it while it keeps the lead: agents pay because buyers look there. The question for a 30-year forecast is how likely the lead is to go, and the evidence is how often the leaders of comparable markets have lost theirs.
+		</p>
+		<p>
+			{claim(
+				v.leaders.overtakes === 3,
+				`Across ${v.leaders.markets.length} national markets for online property and car classifieds in thirteen countries, the leader lost the lead ${v.leaders.overtakes} times in ${v.leaders.marketYears} market-years from 2010 to 2025: about once in every ${plain(1 / v.leaders.rate, 0)}. Each loss went to a company with a larger audience: Zillow, CarGurus and leboncoin, a general classifieds site.`,
+			)}
+		</p>
+	</div>
+	<Figure no="3.2" title="Leaders of online property and car classifieds, 2010 to 2025" source="Peer_History section 4 of the workbook, with a source for the leader at the start and the end of each market; Spain, Italy, the Netherlands and Switzerland are left out for cars, where no source names the leader.">
+		<Leaders />
+	</Figure>
+	<div class="prose">
+		<p>
+			A yearly chance f of losing the whole margin above an ordinary company's gives, on average, the same margin as shrinking that excess by f every year, so the forecast does the second from 2028. Base uses the observed rate, Bear and Bull the ends of its 80% confidence interval.
+		</p>
+	</div>
+	<Card title="Fade of the excess operating margin, a year, from 2028" tag="3e" bear={pct(fades.bear, 2)} base={pct(fades.base, 2)} bull={pct(fades.bull, 2)}>
+		<p>The excess halves in {plain(halfLife(fades.bear), 0)}, {plain(halfLife(fades.base), 0)} and {plain(halfLife(fades.bull), 0)} years. If each of the disputed markets counted as an overtake, the rate would be {pct(v.leaders.rateIfDisputed, 1)}.</p>
+		<p class="source">Mauboussin and Johnson, Financial Management, 1997, on the competitive advantage period; Mueller, Profits in the Long Run, 1986. Ordinary margin: Damodaran, margins by sector (US), January 2026, all non-financial companies. The workbook, Assumptions section 11.</p>
+	</Card>
+	<How>
+		<p>The excess is the operating margin before the fade, after share-based payments and the tax, less the ordinary company's {pct(v.ordinaryMargin, 1)}. In year t a share (1 − f)<sup>t − 2027</sup> of it is left:</p>
+		<span class="formula">margin lost(t) = revenue(t) × excess(t) × (1 − (1 − f)^(t − 2027))</span>
+		<p>After 2056 the part of free cash flow that comes from the excess still left grows at (1 + g)(1 − f) − 1 in the terminal value, so the fade carries on beyond the forecast.</p>
+	</How>
+	<Figure no="3.3" title="Operating margin, after share-based payments, the tax and the fade" unit="% of revenue" source="The workbook, sheets Valuation and Bear_and_Bull.">
+		<LineChart
+			x={years}
+			series={[
+				{ label: "Reported", values: reported(v.base.operatingMargin), style: "actual", dots: true, end: false },
+				{ label: "Bull", values: forecast(v.bull.operatingMargin), style: "bull" },
+				{ label: "Base", values: forecast(v.base.operatingMargin), style: "base" },
+				{ label: "Bear", values: forecast(v.bear.operatingMargin), style: "bear" },
+			]}
+			band={{ lower: forecast(v.bear.operatingMargin), upper: forecast(v.bull.operatingMargin), label: "Bear to Bull" }}
+			refs={[{ value: v.ordinaryMargin, label: `Ordinary listed company ${pct(v.ordinaryMargin, 1)}` }]}
+			y={{ min: 0, max: 0.8, ticks: [0, 0.2, 0.4, 0.6, 0.8] }}
+			format={(x) => pct(x, 1)}
+			tickFormat={(x) => pct(x, 0)}
+			forecastFrom={2026}
+			xTicks={[2015, 2025, 2036, 2046, 2056]}
+			name="Operating margin, reported to 2025 and forecast to 2056 in three scenarios, against an ordinary listed company's"
+			width={1120}
+			height={360}
+		/>
+	</Figure>
+</Section>

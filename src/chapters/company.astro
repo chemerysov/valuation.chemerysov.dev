@@ -1,0 +1,168 @@
+---
+import ChapterHead from "../components/report/ChapterHead.astro";
+import Section from "../components/report/Section.astro";
+import Figure from "../components/report/Figure.astro";
+import Segments from "../components/charts/Segments.astro";
+import BarChart from "../components/charts/BarChart.astro";
+import LineChart from "../components/charts/LineChart.astro";
+import { v, at, gbp, pct, plain, pence } from "../lib/data";
+import { claim } from "../lib/copy";
+
+const L = v.lines;
+const rev25 = at(v.base.revenue, 2025);
+const parts = [
+	{ name: "Agency (estate and letting agents)", value: at(L.agencyRevenue, 2025) },
+	{ name: "New Homes (housebuilders)", value: at(L.newHomesRevenue, 2025) },
+	{ name: "Property data, homes abroad and advertising", value: at(L.dataRevenue, 2025) },
+	{ name: "Commercial Property", value: at(L.commercialRevenue, 2025) },
+	{ name: "Mortgages", value: at(L.mortgagesRevenue, 2025) },
+];
+const history = v.panel.filter((p) => p.company === "Rightmove");
+const revenueByYear = v.portals.map((p) => p.year);
+const p = (y: number) => v.portals.find((r) => r.year === y)!;
+const share15 = p(2015).rightmoveShare as number;
+const otm = v.portals.filter((r) => typeof r.onTheMarketMargin === "number");
+const otmLow = otm.reduce((a, b) => ((b.onTheMarketMargin as number) < (a.onTheMarketMargin as number) ? b : a));
+const otmHigh = otm.reduce((a, b) => ((b.onTheMarketMargin as number) > (a.onTheMarketMargin as number) ? b : a));
+const share25 = p(2025).rightmoveShare as number;
+const multiple25 = (p(2025).rightmove as number) / (p(2025).zoopla as number);
+const homes = v.market.homes;
+const fellRevenue = homes.filter((h) => (h.revenueGrowth as number) < 0).map((h) => h.year);
+const fellHomes = homes.filter((h) => (h.homesGrowth as number) < 0).length;
+const sections = [
+	{ id: "company-sells", title: "What Rightmove sells" },
+	{ id: "company-lead", title: "Its lead over the other portals" },
+	{ id: "company-cycle", title: "Revenue through the housing cycle" },
+	{ id: "company-events", title: "Three events that bear on the value" },
+];
+---
+
+<ChapterHead
+	slug="company"
+	sheets="Background, Peer_History, Market_History"
+	finding={claim(
+		share25 > 0.75,
+		`Rightmove runs the UK's largest property portal and took ${pct(share25, 0)} of the revenue of the country's three portals in 2025, at an underlying operating margin of ${pct(at(v.base.underlyingMargin, 2025), 0)}. Its revenue has fallen in only two years since 2007: in 2009, after the financial crisis, and in 2020, when it cut agents' fees by 75% for four months of the pandemic.`,
+	)}
+	sections={sections}
+/>
+
+<Section id="company-sells" no="1.1" title={sections[0].title}>
+	<div class="prose">
+		<p>
+			Home buyers and renters search Rightmove's listings free of charge. Estate agents, letting agents and housebuilders pay to advertise on it: agents a monthly subscription for each branch, housebuilders one for each development, however many homes they list. Subscriptions come in packages that differ in how prominently listings appear, in branding and in tools. At the end of 2025, 35% of agency advertisers were on the top package, Optimiser Edge, and 52% of agents had also bought products above their package during the year.
+		</p>
+		<p>
+			At the end of 2025 there were 16,385 agency branches and 2,887 developments advertising, and the average revenue per advertiser (ARPA) was £1,530 a month for agents and £2,135 for housebuilders (2025 annual report). Revenue was {gbp(rev25)}. Agency, which includes the checks on prospective tenants and the rent guarantee insurance sold to letting agents, brought {pct(parts[0].value / rev25)} of it.
+		</p>
+	</div>
+	<Figure no="1.1" title="Revenue by line, 2025" unit="£m" source="Rightmove annual report 2025, revenue by segment; the workbook, sheet Valuation.">
+		<Segments parts={parts} format={(x) => gbp(x)} name={`Revenue of ${gbp(rev25)} in 2025 by line`} />
+	</Figure>
+	<Figure no="1.2" title="Revenue, 2006 to 2025" unit="£m" source="Rightmove annual results; the workbook, sheet Peer_History, section 2.">
+		<BarChart
+			orientation="v"
+			items={history.map((h) => ({ label: String(h.year), value: h.revenue, style: (h.growth !== null && h.growth < 0 ? "neg" : "total") as "neg" | "total" }))}
+			domain={[0, 450]}
+			ticks={[0, 100, 200, 300, 400]}
+			format={(x) => gbp(x)}
+			tickFormat={(x) => plain(x)}
+			name="Rightmove revenue in each year from 2006 to 2025"
+			every={2}
+			width={1120}
+		/>
+		<Fragment slot="how">
+			<p>Revenue as reported in each year's annual results. The years marked in red are the two in which revenue fell: 2009, after the financial crisis, and 2020, when Rightmove cut its fees by 75% from April to July during the pandemic.</p>
+		</Fragment>
+	</Figure>
+</Section>
+
+<Section id="company-lead" no="1.2" title={sections[1].title}>
+	<div class="prose">
+		<p>
+			The UK has three property portals. Zoopla has been owned by Silver Lake since 2018 and OnTheMarket by CoStar Group since December 2023. Rightmove's share of their combined revenue rose from {pct(share15, 0)} in 2015 to {pct(share25, 0)} in 2025, and its revenue was {plain(multiple25, 1)} times Zoopla's. OnTheMarket lost money in each year from 2023 to 2025 while its owner spent heavily on advertising it.
+		</p>
+		<p>
+			The lead matters for the forecast because a portal's value to an agent depends on where buyers look, and buyers look where the listings are. That loop is why the margin is assumed to fade only slowly (chapter 3).
+		</p>
+	</div>
+	<Figure no="1.3" title="Revenue of the three UK property portals" unit="£m" source="Rightmove annual reports; accounts filed at Companies House by the owners of Zoopla and OnTheMarket; the workbook, sheet Peer_History, section 1.">
+		<LineChart
+			x={revenueByYear}
+			series={[
+				{ label: "Rightmove", values: v.portals.map((r) => r.rightmove), style: "actual", dots: true },
+				{ label: "Zoopla", values: v.portals.map((r) => r.zoopla), style: "second" },
+				{ label: "OnTheMarket", values: v.portals.map((r) => r.onTheMarket), style: "muted" },
+			]}
+			y={{ min: 0, max: 450, ticks: [0, 100, 200, 300, 400] }}
+			format={(x) => gbp(x)}
+			tickFormat={(x) => plain(x)}
+			name="Revenue of Rightmove, Zoopla and OnTheMarket by year"
+			width={1120}
+			height={380}
+		/>
+	</Figure>
+	<Figure no="1.4" title="Operating margin of Rightmove and Zoopla" unit="% of revenue" source={`As figure 1.3. OnTheMarket is left out: its operating margin ranged from ${pct(otmLow.onTheMarketMargin as number, 0)} (${otmLow.year}) to ${pct(otmHigh.onTheMarketMargin as number, 0)} (${otmHigh.year}).`}>
+		<LineChart
+			x={revenueByYear}
+			series={[
+				{ label: "Rightmove", values: v.portals.map((r) => r.rightmoveMargin), style: "actual", dots: true },
+				{ label: "Zoopla", values: v.portals.map((r) => r.zooplaMargin), style: "second" },
+			]}
+			y={{ min: -0.1, max: 0.8, ticks: [0, 0.2, 0.4, 0.6, 0.8] }}
+			format={(x) => pct(x, 1)}
+			tickFormat={(x) => pct(x, 0)}
+			name="Operating margin of Rightmove and Zoopla by year"
+			width={1120}
+			height={340}
+		/>
+	</Figure>
+</Section>
+
+<Section id="company-cycle" no="1.3" title={sections[2].title}>
+	<div class="prose">
+		<p>
+			{claim(
+				fellRevenue.length === 2,
+				`Rightmove's revenue fell in ${fellRevenue.length} of the ${homes.length} years from ${homes[0].year} to ${homes.at(-1)!.year} (${fellRevenue.join(" and ")}), while the number of homes sold in the UK fell in ${fellHomes}. Agents keep paying through slow markets because they still have homes to sell and let, so revenue follows the number of agents and the price per agent more than the number of transactions.`,
+			)}
+		</p>
+		<p>
+			The correlation between the growth of revenue and the growth of homes sold was {plain(v.market.homesCorrelation, 2)} over the whole period and {plain(v.market.homesCorrelationExCovid, 2)} without 2020 and 2021, the two years of the pandemic.
+		</p>
+	</div>
+	<Figure no="1.5" title="Growth of revenue and of homes sold in the UK" unit="% a year" source="Rightmove annual reports; His Majesty's Revenue and Customs, UK property transactions; the workbook, sheet Market_History, section 7.">
+		<LineChart
+			x={homes.map((h) => h.year)}
+			series={[
+				{ label: "Rightmove revenue", values: homes.map((h) => h.revenueGrowth), style: "actual", dots: true },
+				{ label: "Homes sold", values: homes.map((h) => h.homesGrowth), style: "second" },
+			]}
+			y={{ min: -0.5, max: 0.5, ticks: [-0.4, -0.2, 0, 0.2, 0.4] }}
+			format={(x) => pct(x, 1)}
+			tickFormat={(x) => pct(x, 0)}
+			name="Growth of Rightmove's revenue and of the number of homes sold in the UK, by year"
+			width={1120}
+			height={360}
+		/>
+	</Figure>
+</Section>
+
+<Section id="company-events" no="1.4" title={sections[3].title}>
+	<div class="prose">
+		<ul>
+			<li>
+				<strong>A takeover attempt.</strong> REA Group, which runs Australia's largest property portal, made four proposals to buy Rightmove in September 2024, the last worth about 781p a share. The board rejected all four and REA withdrew.
+			</li>
+			<li>
+				<strong>An activist investor.</strong> Sachem Head Capital Management, a US hedge fund, disclosed a 5.96% interest on 11 September 2026. On 13 November 2026 Reuters reported that it held about 9% and was pressing for a sale.
+			</li>
+			<li>
+				<strong>A collective claim.</strong> Jeremy Newman filed a claim of about £1.6bn at the Competition Appeal Tribunal in April 2026 on behalf of the agents and housebuilders that paid Rightmove's fees, alleging that Rightmove abused a dominant position through excessive fees and the exclusion of rivals. The tribunal had not decided at the valuation date whether the claim may go ahead.
+			</li>
+		</ul>
+		<p>
+			The claim and a possible bid are valued apart from the forecast, from the record of comparable cases, in chapter 9. The expected cost of the claim lowers the value per share by {pence(v.newman, 1)}, and the chance of a bid raises it by {pence(v.expected - v.standalone, 1)}.
+		</p>
+	</div>
+</Section>

@@ -1,0 +1,25 @@
+---
+// A figure with a title block: its number, title and unit above, its source
+// below, and its workings folded away beneath.
+interface Props {
+	no: string;
+	title: string;
+	unit?: string;
+	source: string;
+	narrow?: boolean;
+}
+const { no, title, unit, source, narrow } = Astro.props;
+const id = `fig-${no.replace(".", "-")}`;
+---
+
+<figure class:list={["fig", { half: narrow }]} id={id} aria-labelledby={`${id}-title`}>
+	<div class="fig-head"><span class="fig-no">Fig. {no}</span><h3 id={`${id}-title`}>{title}</h3>{unit && <span class="unit">{unit}</span>}</div>
+	<slot />
+	<p class="fig-source"><b>Source</b><Fragment set:html={source} /></p>
+	{Astro.slots.has("how") && (
+		<details class="how">
+			<summary>How it is calculated</summary>
+			<div><slot name="how" /></div>
+		</details>
+	)}
+</figure>

@@ -1,5 +1,5 @@
 // The chapters of the report, in reading order. Each has a page at
-// /chapters/<slug>/, a PDF at /files/<slug>.pdf, and its body in
+// /chapters/<slug>/, a PDF at /files/<number>-<slug>.pdf, and its body in
 // src/chapters/, which the page and the whole report share.
 export type Chapter = { slug: string; title: string; short: string; summary: string };
 

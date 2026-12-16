@@ -459,3 +459,17 @@ svg {
 .viz-bars .lb {
 	font-size: 12px;
 }
+.share-3 {
+	fill: var(--mark-alt);
+	background: var(--mark-alt);
+}
+.share-4 {
+	fill: #aebdcc;
+	background: #aebdcc;
+}
+.viz .share-in-1,
+.viz .share-in-2,
+.viz .share-in-3,
+.viz .share-in-4 {
+	fill: var(--ink);
+}

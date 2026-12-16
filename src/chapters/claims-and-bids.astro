@@ -1,0 +1,179 @@
+---
+import ChapterHead from "../components/report/ChapterHead.astro";
+import Section from "../components/report/Section.astro";
+import Figure from "../components/report/Figure.astro";
+import Card from "../components/report/Card.astro";
+import How from "../components/report/How.astro";
+import BarChart from "../components/charts/BarChart.astro";
+import Bridge from "../components/charts/Bridge.astro";
+import { v, gbp, gbpbn, pct, pence, plain, mult } from "../lib/data";
+import { claim } from "../lib/copy";
+
+const Lt = v.litigation;
+const C = v.claim;
+const T = v.takeover;
+const B = v.bid;
+const outcomes = Lt.outcomes;
+const total = outcomes.reduce((a, o) => a + o.weighted, 0);
+const fromLosing = outcomes.filter((o) => o.outcome.includes("loses")).reduce((a, o) => a + o.weighted, 0);
+const probSum = outcomes.reduce((a, o) => a + o.probability, 0);
+const expected = v.standalone + v.bidProbability * Math.max(v.bidPrice - v.standalone, 0);
+const sections = [
+	{ id: "claim-what", title: "The Newman claim" },
+	{ id: "claim-outcomes", title: "Ten ways it could end" },
+	{ id: "claim-cost", title: "The expected cost" },
+	{ id: "bid-chance", title: "The chance of a bid" },
+	{ id: "bid-price", title: "The price of a bid" },
+	{ id: "bid-value", title: "From the weighted value to the expected value" },
+];
+---
+
+<ChapterHead
+	slug="claims-and-bids"
+	sheets="Litigation, Takeover"
+	finding={claim(
+		Math.abs(total - Lt.expected) < 0.01 && Math.abs(probSum - 1) < 1e-6 && Math.abs(expected - v.expected) < 0.01,
+		`The claim's expected cost is ${gbp(Lt.expected, 0)} after tax, ${pence(Lt.perShare, 1)} a share, most of it from the small chance that Rightmove loses at trial and has to lower its fees. A bid within two years is put at ${pct(v.bidProbability, 1)}, at about ${pence(v.bidPrice, 0)} a share; it adds ${pence(v.expected - v.standalone, 1)}, for an expected value of ${pence(v.expected, 1)}.`,
+	)}
+	sections={sections}
+/>
+
+<Section id="claim-what" no="9.1" title={sections[0].title}>
+	<div class="prose">
+		<p>
+			Jeremy Newman filed a collective claim at the Competition Appeal Tribunal on 1 April 2026 on behalf of the estate agents, letting agents and housebuilders that paid Rightmove's fees, about 13,400 businesses. It claims about £1.6bn with interest, alleging that Rightmove abused a dominant position by charging too much and weakening rival portals. Innsworth, a company that finances lawsuits, pays for it. About 200 large companies hold roughly {pct(C.largeShare, 0)} of the amount claimed.
+		</p>
+		<p>
+			The case has two stages. First the tribunal decides whether the claim may go ahead for the whole group (certification) and in what form: everyone who paid unless they leave (opt-out), only those who sign up (opt-in), or a mix (hybrid), in which small businesses are in unless they leave and large companies must sign up. The hearing was on 2-3 November 2026; there was no decision at the valuation date. Then the two sides settle, or a trial decides.
+		</p>
+	</div>
+	<div class="cards">
+		<Card title="Stage 1: the claim goes ahead, in any form" tag="9a" label="Probability" all={pct(Lt.certification, 0)}>
+			<p>All 15 decided claims most like this one went ahead, and 80% of all decided claims about abuse of a dominant position. Rightmove conceded that the claim suits a collective action. If it goes ahead: opt-out {pct(C.optOut, 0)}, hybrid {pct(C.hybrid, 0)}, opt-in {pct(C.optIn, 0)}. A hybrid keeps {pct(C.leftHybrid, 0)} of the amount claimed, opt-in {pct(C.leftOptIn, 1)}.</p>
+			<p class="source">Competition Appeal Tribunal records; hearing transcript, 2-3 November 2026. The workbook, Litigation.</p>
+		</Card>
+		<Card title="Stage 2: settlement, or a trial" tag="9b" label="Probability of a settlement" all={pct(Lt.settlement, 0)}>
+			<p>A settlement pays {pct(Lt.settlementShare, 0)} of the amount left in the claim. At trial Rightmove loses with a probability of {pct(Lt.lose, 0)}, those who brought claims having won 1 of 6 trials at the tribunal, and then pays {pct(Lt.damagesShare, 0)} of the amount left, plus {gbp(C.opposingCosts, 0)} of the other side's costs.</p>
+			<p class="source">Of 11 claims that went ahead and have ended, 4 settled and 6 were decided at trial. Settlements: Merricks v Mastercard 1.4%, Rodger v Google 17.5% of the top of its range, McLaren v MOL 65%. The workbook, Litigation.</p>
+		</Card>
+	</div>
+</Section>
+
+<Section id="claim-outcomes" no="9.2" title={sections[1].title}>
+	<div class="prose">
+		<p>
+			{claim(
+				fromLosing / total > 0.75,
+				`Combining the two stages gives ten outcomes. Each has a cost after tax, discounted to the valuation date: damages or a settlement, both sides' legal costs and, if Rightmove loses at trial, the lower fees it would have to charge from then on. Those lower fees, worth ${gbpbn(C.lowerFeesPv, 1)} today (${pct(C.lowerFeesShareOfEv, 0)} of the Base enterprise value), make the three outcomes in which Rightmove loses ${pct(fromLosing / total, 0)} of the expected cost, though together they have a probability of only ${pct(C.trialAndLose, 1)}.`,
+			)}
+		</p>
+	</div>
+	<div class="schedule-wrap">
+		<table class="schedule">
+			<caption class="sr-only">Possible outcomes of the Newman claim</caption>
+			<thead><tr><th scope="col">Outcome</th><th scope="col" class="n">Probability</th><th scope="col" class="n">Ends in (years)</th><th scope="col" class="n">Cost after tax, present value</th><th scope="col" class="n">Probability × cost</th></tr></thead>
+			<tbody>
+				{outcomes.map((o) => (
+					<tr class={o.outcome.includes("loses") ? "hl" : ""}>
+						<th scope="row">{o.outcome}</th>
+						<td class="n">{pct(o.probability, 1)}</td>
+						<td class="n">{plain(o.years, 1)}</td>
+						<td class="n">{gbp(o.cost, 1)}</td>
+						<td class="n">{gbp(o.weighted, 1)}</td>
+					</tr>
+				))}
+				<tr class="total"><th scope="row">Expected cost</th><td class="n">{pct(probSum, 0)}</td><td class="n"></td><td class="n"></td><td class="n">{gbp(total, 1)}</td></tr>
+			</tbody>
+		</table>
+	</div>
+	<p class="fig-source"><b>Source</b>The workbook, Litigation. Payments are deductible for tax at 25% (HMRC Business Income Manual BIM38510) and discounted at the cost of debt before tax; the lower fees at the cost of capital.</p>
+	<How summary="The lower fees after a loss at trial">
+		<p>The claim counts {pct(C.claimedShareOfFees, 0)} of the {gbp(C.feesInPeriod, 0)} of fees paid in its years as too much. If Rightmove loses, the tribunal is assumed to find {pct(Lt.damagesShare, 0)} of that, and Rightmove must lower its fees by the same share from the decision on, or the same damages would arise again every year.</p>
+	</How>
+</Section>
+
+<Section id="claim-cost" no="9.3" title={sections[2].title}>
+	<dl class="stats">
+		<div><dt>Expected cost, after tax, present value</dt><dd>{gbp(Lt.expected, 0)}</dd></div>
+		<div><dt>For each share</dt><dd>{pence(Lt.perShare, 1)}</dd></div>
+		<div><dt>As % of the amount claimed</dt><dd>{pct(C.shareOfClaim, 1)}</dd></div>
+		<div><dt>Chance it costs more than £100m</dt><dd>{pct(C.over100m, 1)}</dd></div>
+	</dl>
+	<div class="prose">
+		<p>
+			The distribution is lopsided. The worst outcome, an opt-out claim lost at trial, would cost {gbpbn(Lt.worst, 2)} after tax, {pence(Lt.worstPerShare, 0)} a share and {plain(C.worstMultiple, 1)} times the expected cost. For comparison, the whole £1.6bn claimed is {pence(C.wholePerShare, 0)} a share before tax. The expected cost is {pct(C.shareOfMarketCap, 1)} of the market value of the shares at the valuation date.
+		</p>
+	</div>
+</Section>
+
+<Section id="bid-chance" no="9.4" title={sections[3].title}>
+	<div class="prose">
+		<p>
+			A firm offer is one that binds the buyer, announced under Rule 2.7 of the UK Takeover Code. The estimate starts from how often UK-listed companies receive one, about one in twenty a year, raises it because an activist investor is pressing for a sale, and lowers it because few companies could buy Rightmove.
+		</p>
+	</div>
+	<span class="formula">(1 − (1 − {pct(T.baseRate, 0)})²) × {plain(T.activism, 0)} × {plain(T.buyers, 1)} = {pct(T.twoYearRate, 2)} × {plain(T.activism, 0)} × {plain(T.buyers, 1)} = {pct(T.probability, 2)}</span>
+	<div class="cards">
+		<Card title="Factor for the activist investor" tag="9c" label="Factor" all={plain(T.activism, 0)}>
+			<p>An offer within two years is 3 to 6 times more likely with an activist investor; the lower end is used. Sachem Head disclosed 5.96% on 11 September 2026, through contracts for difference, which carry no votes.</p>
+			<p class="source">Boyson, Gantchev and Shivdasani, Journal of Financial Economics, 2017.</p>
+		</Card>
+		<Card title="Factor for the few possible buyers" tag="9d" label="Factor" all={plain(T.buyers, 1)}>
+			<p>The owners of the other two UK portals, CoStar and Silver Lake, would be unlikely to be allowed to buy a rival; REA Group withdrew in 2024; a buyer paying mostly with borrowed money would need {gbpbn(B.totalPrice, 1)}, fees included.</p>
+			<p class="source">Judgement. Base rate: Travers Smith, Public M&amp;A Trends 2024.</p>
+		</Card>
+	</div>
+</Section>
+
+<Section id="bid-price" no="9.5" title={sections[4].title}>
+	<div class="prose">
+		<p>
+			The assumed bid price is the mean of two estimates. The first is the undisturbed price, {pence(T.undisturbed, 1)} on 10 September 2026, the last trading day before Sachem Head's stake was disclosed, plus the median premium of {B.premiumDeals} comparable takeovers, {pct(T.medianPremium, 0)}: {pence(T.firstEstimate, 1)}. The second is what REA Group's last proposal of 2024, 346p in cash plus 0.0417 REA shares and a 6p dividend, would be worth at REA's share price on the valuation date: {pence(T.reaProposal, 1)}. In September 2024 it was worth about 781p.
+		</p>
+	</div>
+	<Figure no="9.1" title="The assumed bid price and what it is built from" unit="pence per share" source="Rightmove and REA Group announcements; Yahoo Finance; Bank of England exchange rate. The workbook, Takeover sections 3 and 5.">
+		<BarChart
+			items={[
+				{ label: "Undisturbed price, 10 September 2026", value: T.undisturbed, style: "plain" },
+				{ label: `With the median premium of ${pct(T.medianPremium, 0)}`, value: T.firstEstimate, style: "plain", group: "estimates" },
+				{ label: "REA Group's last proposal, at today's REA price", value: T.reaProposal, style: "plain", group: "estimates" },
+				{ label: "Assumed bid price, the mean", value: v.bidPrice, style: "accent", group: "price" },
+				{ label: "Standalone value", value: v.standalone, style: "outline", group: "standalone" },
+			]}
+			domain={[0, 800]}
+			ticks={[0, 200, 400, 600, 800]}
+			ref={{ value: v.price, label: `Share price ${pence(v.price, 1)}` }}
+			format={(x) => pence(x, 1)}
+			tickFormat={(x) => plain(x)}
+			name="The undisturbed price, two estimates of a bid price, their mean and the standalone value"
+			width={1120}
+		/>
+	</Figure>
+	<div class="prose">
+		<p>
+			{claim(
+				T.lbo.irr < 0.15,
+				`Could a private-equity buyer pay it? At ${pence(v.bidPrice, 0)} the entry price is ${mult(T.lbo.entryMultiple)} the 2026 free cash flow. With debt of ${mult(T.lbo.leverage, 0)} free cash flow at ${pct(T.lbo.interest, 2)}, Base cash flows and an exit after five years at the same multiple, the buyer's equity grows ${mult(T.lbo.moneyMultiple, 2)}, a return of ${pct(T.lbo.irr, 1)} a year, below the 15-20% that buyout funds usually aim for.`,
+			)}
+		</p>
+	</div>
+</Section>
+
+<Section id="bid-value" no="9.6" title={sections[5].title}>
+	<div class="prose">
+		<p>
+			A bid counts only above the standalone value, since the board and shareholders would turn down a lower one. The expected value is the standalone value raised by the chance of a bid above it: {pence(v.standalone, 1)} + {pct(v.bidProbability, 2)} × ({pence(v.bidPrice, 1)} − {pence(v.standalone, 1)}) = {pence(v.expected, 1)}.
+		</p>
+	</div>
+	<Figure no="9.2" title="From the three scenarios to the expected value" unit="pence per share" source="The workbook, sheets Valuation, Litigation and Takeover.">
+		<Bridge variant="drafting" width={1120} />
+	</Figure>
+	<div class="prose">
+		<p>
+			{claim(
+				T.breakEven < v.bidProbability,
+				`Read the other way, the share price of ${pence(v.price, 1)} would equal the expected value at a bid probability of only ${pct(T.breakEven, 1)}. The share price has risen ${pct(B.priceVsUndisturbed, 1)} since the undisturbed date; if all of that rise were the expectation of a bid, the market would be pricing a probability of about ${pct(B.impliedIfUndisturbed, 0)}. That overstates it: the FTSE All-Share also rose over the period, and Rightmove published a trading statement on 6 November 2026.`,
+			)}
+		</p>
+	</div>
+</Section>

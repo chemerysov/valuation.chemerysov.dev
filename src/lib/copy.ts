@@ -3,7 +3,7 @@
 // the build stops instead of publishing a claim the figures no longer support.
 import { v, field, portals, runStats, growth, margin, years, lastReported, pence, pct } from "./data";
 
-function claim(holds: boolean, sentence: string) {
+export function claim(holds: boolean, sentence: string) {
 	if (!holds) throw new Error(`The figures no longer support: "${sentence}"`);
 	return sentence;
 }

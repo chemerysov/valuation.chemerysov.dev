@@ -1,0 +1,138 @@
+---
+import ChapterHead from "../components/report/ChapterHead.astro";
+import Section from "../components/report/Section.astro";
+import { v } from "../lib/data";
+import { claim } from "../lib/copy";
+
+const checks = v.checks;
+const groups = [...new Set(checks.list.map((c) => c.group))];
+const sheets = [
+	["Background", "the company, its market, the method in brief, terms and notation"],
+	["Results", "the value per share by each method and the range of each method"],
+	["Valuation", "the main sheet: financials 2015 to 2056, free cash flow, the discounted cash flow, the reverse discounted cash flow and cross-checks (Base)"],
+	["Assumptions", "every forecast driver with its sources and calculations, the share count and net debt at 31 December 2026, and the cost of capital"],
+	["Bear_and_Bull", "the Valuation sheet for the Bear and Bull scenarios"],
+	["Monte_Carlo", "1,000 runs of the Base value over seven uncertain inputs"],
+	["Comps", "multiples of 14 listed peers, three regressions and the values they imply"],
+	["Market_History", "Rightmove's price / earnings since 2007 and against Auto Trader, shareholder returns, sensitivity to gilt yields, gilt yields since 1900"],
+	["Peer_History", "Rightmove against its UK rivals, long-run growth and cash conversion of 11 peers, leaders of classifieds markets, revenue per advertiser against Auto Trader"],
+	["Takeover", "14 takeovers of similar companies, the probability and price of a bid, a buyout test"],
+	["Litigation", "the Newman claim: outcomes, probabilities and the expected cost"],
+	["Price_Data", "share prices, indices and interest rates since 2006, and peer betas"],
+	["Line_Items", "each company's reported line names against the model's"],
+	["Checks", "the 66 checks of this chapter"],
+];
+const abbreviations = [
+	["A, E", "after a year: actual (reported) or estimated"],
+	["ARPA", "average revenue per advertiser, a month"],
+	["DCF", "discounted cash flow"],
+	["EPS", "earnings per share"],
+	["EV", "enterprise value: the value of the business to all who finance it, equity plus net debt"],
+	["FCF", "free cash flow"],
+	["g", "terminal growth rate of free cash flow after 2056"],
+	["k", "decay rate: the yearly rate at which growth above g shrinks"],
+	["P/E", "price / earnings"],
+	["p", "pence"],
+	["pp", "percentage points"],
+	["WACC", "weighted average cost of capital"],
+	["x", "a multiple, such as 18.0x"],
+];
+const sections = [
+	{ id: "method-workbook", title: "The workbook" },
+	{ id: "method-checks", title: "Sixty-six checks" },
+	{ id: "method-sources", title: "Sources" },
+	{ id: "method-terms", title: "Abbreviations in charts and tables" },
+];
+---
+
+<ChapterHead
+	slug="method"
+	sheets="Background, Checks, Line_Items"
+	finding={claim(
+		checks.fail === 0 && checks.pass === checks.list.length,
+		`Every figure in this report is read from one workbook, in which every typed figure names its source and everything else is a formula. It passes all ${checks.pass} of its checks: against reported figures, between its own sheets, against the company's guidance and against the range of analysts' forecasts.`,
+	)}
+	sections={sections}
+/>
+
+<Section id="method-workbook" no="10.1" title={sections[0].title}>
+	<div class="prose">
+		<p>
+			The workbook has {sheets.length} sheets. A colour marks where each figure comes from: green for a figure typed in from a source, named beside it; yellow for a figure set by judgement; orange for a formula that takes figures from another sheet; no fill for a formula on its own sheet. A figure typed from a source is typed, with its source, on every sheet that uses it, so a formula refers to another sheet only for something calculated there. Within a sheet, a formula takes its figures from rows above it wherever it can.
+		</p>
+		<p>
+			Each forecast driver is one line from its reported years to 2056, so that the forecast can be read against the history it continues. A free download of the workbook, abridged where a data licence requires it, is on the <a href="/data/">data and licences</a> page.
+		</p>
+	</div>
+	<div class="schedule-wrap">
+		<table class="schedule">
+			<caption class="sr-only">The sheets of the workbook</caption>
+			<thead><tr><th scope="col">Sheet</th><th scope="col">What it holds</th></tr></thead>
+			<tbody>
+				{sheets.map(([name, what]) => <tr><th scope="row">{name}</th><td>{what}</td></tr>)}
+			</tbody>
+		</table>
+	</div>
+</Section>
+
+<Section id="method-checks" no="10.2" title={sections[1].title}>
+	<div class="prose">
+		<p>
+			The Checks sheet tests the model every time it recalculates. Reported figures must add up as the company's statements do; every free cash flow must agree between its two calculations; the forecast for 2026 and 2027 must sit within the company's guidance and, for 2026 to 2028, within the range of the analysts' forecasts; and the other methods must land near the discounted cash flow.
+		</p>
+	</div>
+	<dl class="stats">
+		{groups.map((g) => (
+			<div><dt>{g.replace(" (DCF)", "")}</dt><dd>{checks.list.filter((c) => c.group === g).length}</dd></div>
+		))}
+	</dl>
+	<details class="how">
+		<summary>All {checks.pass} checks</summary>
+		<div>
+			<div class="schedule-wrap">
+				<table class="schedule">
+					<caption class="sr-only">Every check of the workbook and its result</caption>
+					<thead><tr><th scope="col">Check</th><th scope="col" class="n">Result</th></tr></thead>
+					<tbody>
+						{groups.map((g) => (
+							<>
+								<tr class="group"><th scope="rowgroup" colspan="2">{g.replace(" (DCF)", "")}</th></tr>
+								{checks.list.filter((c) => c.group === g).map((c) => (
+									<tr><th scope="row">{c.test}</th><td class="n">{c.result === "OK" ? "Pass" : c.result}</td></tr>
+								))}
+							</>
+						))}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</details>
+</Section>
+
+<Section id="method-sources" no="10.3" title={sections[2].title}>
+	<div class="prose">
+		<p>
+			Everything comes from public sources, collected on 1 December 2026 and updated to the valuation date:
+		</p>
+		<ul>
+			<li>Rightmove's annual reports, half-year results, trading updates and announcements, 2006 to 2026, and the accounts of Zoopla's and OnTheMarket's owners at Companies House.</li>
+			<li>The reports and filings of the 14 listed peers, and the analysts' consensus that Modular Finance collects for Rightmove's investor site.</li>
+			<li>The Bank of England (gilt yields, Bank Rate, exchange rates), the Office for National Statistics (economy, earnings, business counts) and the Office for Budget Responsibility.</li>
+			<li>Damodaran's equity risk premiums, betas and margins (January 2026); share prices and index levels from Yahoo Finance and FTSE Russell.</li>
+			<li>The records of the Competition Appeal Tribunal, with all 78 of its collective actions coded, and Takeover Code announcements.</li>
+			<li>Academic studies, named where they are used: Fama and French; Vasicek; Blume; Keefer and Bodily; Boyson, Gantchev and Shivdasani; Mauboussin and Johnson; Mueller; Myers.</li>
+		</ul>
+		<p>
+			What may be shared of each source, and what the download leaves out because of it, is on the <a href="/data/">data and licences</a> page.
+		</p>
+	</div>
+</Section>
+
+<Section id="method-terms" no="10.4" title={sections[3].title}>
+	<div class="prose">
+		<p>The text writes every term out. Charts and tables, where space is short, use these:</p>
+	</div>
+	<dl class="terms">
+		{abbreviations.map(([a, d]) => <div><dt>{a}</dt><dd>{d}</dd></div>)}
+	</dl>
+</Section>

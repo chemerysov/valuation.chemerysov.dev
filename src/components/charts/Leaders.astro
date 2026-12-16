@@ -7,10 +7,20 @@
 import { v } from "../../lib/data";
 import { r1 } from "../../lib/chart";
 
+interface Props {
+	// Width of the computer layout's drawing: about the width it is shown at.
+	width?: number;
+}
+const { width = 1120 } = Astro.props;
 const L = v.leaders;
 const first = 2010;
 const years = L.markets[0]?.years ?? 16;
-const W = 720, LW = 190, CELL = (W - LW - 170) / years, ROW = 22;
+const end = (m: (typeof L.markets)[number]) => (m.overtakes ? `${m.then} to ${m.now}` : m.disputed ? `${m.now.split(" or ")[0]}, disputed` : m.now);
+// Market names in the sans at about 7.4 units a character, leaders in the
+// mono at about 7.3.
+const LW = Math.round(Math.max(...L.markets.map((m) => m.market.length)) * 7.4 + 24);
+const RW = Math.round(Math.max(...L.markets.map((m) => end(m).length)) * 7.3 + 24);
+const W = width, CELL = Math.min(30, (W - LW - RW) / years), ROW = 24;
 const H = L.markets.length * ROW + 34;
 const tip = (m: (typeof L.markets)[number]) =>
 	`${m.market}: ${m.then} around 2010, ${m.now} in 2025${m.overtakes ? `; overtaken ${m.overtakes === 1 ? "once" : `${m.overtakes} times`}` : ""}${m.disputed ? "; the leader in 2025 is disputed, counted as no overtake" : ""}`;
@@ -28,9 +38,9 @@ const PCELL = (PW - 4) / years;
 			<g class={m.overtakes ? "market lost" : m.disputed ? "market disputed" : "market"} data-tip={tip(m)}>
 				<text class="lb" x="0" y={24 + i * ROW + 12}>{m.market}</text>
 				{Array.from({ length: m.years }, (_, k) => (
-					<rect class="cell pop" x={r1(LW + k * CELL + 1)} y={24 + i * ROW + 3} width={r1(CELL - 2)} height={ROW - 8} />
+					<rect class="cell pop" x={r1(LW + k * CELL + 1)} y={24 + i * ROW + 3} width={r1(CELL - 3)} height={ROW - 9} />
 				))}
-				<text class="ax" x={W - 160} y={24 + i * ROW + 12}>{m.overtakes ? `${m.then} to ${m.now}` : m.disputed ? `${m.now.split(" or ")[0]}, disputed` : m.now}</text>
+				<text class="ax" x={r1(LW + years * CELL + 16)} y={24 + i * ROW + 12}>{end(m)}</text>
 			</g>
 		))}
 	</svg>

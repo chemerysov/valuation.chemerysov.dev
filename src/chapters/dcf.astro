@@ -1,0 +1,183 @@
+---
+import ChapterHead from "../components/report/ChapterHead.astro";
+import Section from "../components/report/Section.astro";
+import Figure from "../components/report/Figure.astro";
+import How from "../components/report/How.astro";
+import LineChart from "../components/charts/LineChart.astro";
+import BarChart from "../components/charts/BarChart.astro";
+import Steps from "../components/charts/Steps.astro";
+import { v, at, gbp, pct, plain, pence, mult, span } from "../lib/data";
+import { claim } from "../lib/copy";
+
+const B = v.base;
+const d = v.dcf;
+const years = span(2027, 2056);
+const signedGbp = (x: number) => `${x < 0 ? "−" : "+"}${gbp(Math.abs(x))}`;
+const evSteps = [
+	{ label: "Cash flows", sub: "2027 to 2056", value: B.pvExplicit, kind: "total" as const },
+	{ label: "Terminal", sub: "value", value: B.pvTerminal, kind: "delta" as const },
+	{ label: "Enterprise", sub: "value", value: B.ev, kind: "total" as const },
+	{ label: "Net debt", sub: "31 December 2026", value: v.netCash, kind: "delta" as const },
+	{ label: "Equity", sub: "value", value: B.equity, kind: "total" as const, final: true },
+];
+const checksum = Math.abs(B.pvExplicit + B.pvTerminal - B.ev) < 0.01 && Math.abs(B.ev + v.netCash - B.equity) < 0.01 && Math.abs((B.equity / v.dilutedShares) * 100 - B.perShare) < 0.01;
+const scenarios = [
+	{ name: "Bear", s: v.bear },
+	{ name: "Base", s: v.base },
+	{ name: "Bull", s: v.bull },
+];
+const rows: { label: string; f: (s: typeof v.base) => string; cls?: string }[] = [
+	{ label: "Revenue growth a year, 2025 to 2056", f: (s) => pct((at(s.revenue, 2056) / at(s.revenue, 2025)) ** (1 / 31) - 1, 1) },
+	{ label: "Free cash flow margin, 2036", f: (s) => pct(at(s.fcfMargin, 2036), 1) },
+	{ label: "Terminal growth rate (g)", f: (s) => pct(s.terminalGrowth, 1) },
+	{ label: "Present value of the cash flows of 2027 to 2056", f: (s) => gbp(s.pvExplicit, 0) },
+	{ label: "Present value of the terminal value", f: (s) => gbp(s.pvTerminal, 0) },
+	{ label: "Enterprise value", f: (s) => gbp(s.ev, 0), cls: "total" },
+	{ label: "Terminal value as % of enterprise value", f: (s) => pct(s.terminalShare, 1) },
+	{ label: "Equity value", f: (s) => gbp(s.equity, 0) },
+	{ label: "Value per share", f: (s) => pence(s.perShare, 1), cls: "total" },
+];
+const crossChecks = [
+	{ label: "Discounted cash flow", value: B.perShare, style: "accent" as const },
+	{ label: "Adjusted present value", value: v.crossChecks.apv, style: "plain" as const },
+	{ label: "Free cash flow to equity", value: v.crossChecks.fcfe, style: "plain" as const },
+	{ label: "New investment earning only the cost of capital after 2056", value: v.crossChecks.ronic, style: "plain" as const },
+];
+const sections = [
+	{ id: "dcf-pv", title: "Present values by year" },
+	{ id: "dcf-terminal", title: "The terminal value" },
+	{ id: "dcf-per-share", title: "From enterprise value to value per share" },
+	{ id: "dcf-scenarios", title: "Three scenarios" },
+	{ id: "dcf-reverse", title: "What the share price assumes" },
+	{ id: "dcf-checks", title: "Other ways to the same value" },
+];
+---
+
+<ChapterHead
+	slug="dcf"
+	sheets="Valuation, Bear_and_Bull"
+	finding={claim(
+		checksum && v.base.perShare < v.price,
+		`Base free cash flow, discounted at ${pct(v.wacc, 2)}, is worth ${pence(B.perShare, 1)} a share, ${pct(1 - B.perShare / v.price, 1)} below the share price of ${pence(v.price, 1)}. Thirty years of explicit forecast leave the terminal value only ${pct(B.terminalShare, 0)} of the enterprise value, and the share price asks for revenue growth only ${plain(B.reverseChange, 2)} percentage points a year higher than Base.`,
+	)}
+	sections={sections}
+/>
+
+<Section id="dcf-pv" no="6.1" title={sections[0].title}>
+	<div class="prose">
+		<p>
+			Cash flows from 2027 are taken to arrive in the middle of each year, on 1 July, and are discounted from the valuation date, 4 December 2026. The cash flow of 2026 is not discounted: it is already in the net debt at 31 December 2026. The forecast runs 30 years so that most of the value rests on years that are forecast one by one, not on a formula for what comes after.
+		</p>
+	</div>
+	<Figure no="6.1" title="Free cash flow and its present value, Base scenario" unit="£m" source="The workbook, sheet Valuation, discounted cash flow.">
+		<LineChart
+			x={years}
+			series={[
+				{ label: "Free cash flow", values: years.map((y) => at(B.fcf, y)), style: "actual" },
+				{ label: "Present value", values: years.map((y) => at(B.pv, y)), style: "accent" },
+			]}
+			y={{ min: 0, max: 600, ticks: [0, 200, 400, 600] }}
+			format={(x) => gbp(x)}
+			tickFormat={(x) => plain(x)}
+			xTicks={[2027, 2036, 2046, 2056]}
+			name="Base free cash flow and its present value in each year from 2027 to 2056"
+			width={1120}
+			height={320}
+		/>
+		<Fragment slot="how">
+			<span class="formula">present value = free cash flow / (1 + {pct(v.wacc, 2)})^t, t = years from 4 December 2026 to 1 July of the year</span>
+			<p>The present value of {years[0]} is {gbp(at(B.pv, years[0]))}; of 2056, {gbp(at(B.pv, 2056))}. Added up, the 30 years are worth {gbp(B.pvExplicit)}.</p>
+		</Fragment>
+	</Figure>
+</Section>
+
+<Section id="dcf-terminal" no="6.2" title={sections[1].title}>
+	<div class="prose">
+		<p>
+			After 2056 free cash flow grows at the terminal growth rate g, {pct(v.terminalGrowth, 1)} in Base: the Bank of England's 2% inflation target and the 1.4% productivity growth the Office for Budget Responsibility expects. Bear takes inflation alone, {pct(v.bear.terminalGrowth, 1)}; Bull adds the growth of UK real gross domestic product a year from 1997 to 2025, {pct(v.bull.terminalGrowth, 2)}. By 2056 every driver has reached the steady state that this growth assumes.
+		</p>
+		<p>
+			The part of the margin above an ordinary company's that is left in 2056 keeps fading in the terminal value (chapter 3), so the terminal value is two growing perpetuities: the ordinary part of 2056 free cash flow grows at g, the excess part, {gbp(d.excessLeft2056)}, at (1 + g)(1 − fade) − 1.
+		</p>
+	</div>
+	<dl class="stats">
+		<div><dt>Terminal value at 31 December 2056</dt><dd>{gbp(d.terminalValue, 0)}</dd></div>
+		<div><dt>Its present value</dt><dd>{gbp(B.pvTerminal, 0)}</dd></div>
+		<div><dt>As % of enterprise value</dt><dd>{pct(B.terminalShare, 1)}</dd></div>
+		<div><dt>As a multiple of 2057 free cash flow</dt><dd>{mult(d.terminalMultiple)}</dd></div>
+	</dl>
+	<How summary="Is the growth after 2056 earned?">
+		<p>Growth needs investment. In 2056 net investment, operating profit after tax less free cash flow, is {gbp(d.nopat2056 - (at(B.fcf, 2056)))}, or {pct((d.nopat2056 - at(B.fcf, 2056)) / d.nopat2056, 1)} of operating profit after tax. Growth of {pct(v.terminalGrowth, 1)} on so little investment implies a return on new invested capital of {pct(d.ronic, 0)}.</p>
+		<p>If new investment after 2056 earned only the cost of capital, the value per share would be {pence(v.crossChecks.ronic, 1)}, {pence(B.perShare - v.crossChecks.ronic, 1)} less.</p>
+	</How>
+</Section>
+
+<Section id="dcf-per-share" no="6.3" title={sections[2].title}>
+	<Figure no="6.2" title="From present values to equity value, Base scenario" unit="£m" source="The workbook, sheet Valuation; net debt from Assumptions (chapter 4).">
+		<Steps steps={evSteps} domain={[0, 4200]} ticks={[0, 1000, 2000, 3000, 4000]} format={(x) => gbp(x, 0)} tickFormat={(x) => plain(x)} signed={(x) => signedGbp(x)} name={`From present values to an equity value of ${gbp(B.equity, 0)}`} width={1120} />
+	</Figure>
+	<div class="prose">
+		<p>
+			{claim(
+				checksum,
+				`An equity value of ${gbp(B.equity, 1)} over ${plain(v.dilutedShares, 1)}m diluted shares is ${pence(B.perShare, 1)} a share, before the Newman claim. That is ${mult(v.multiples.evToFcf)} the 2027 free cash flow to the firm, and ${mult(v.multiples.valueToEps)} the underlying earnings per share of 2027.`,
+			)}
+		</p>
+	</div>
+</Section>
+
+<Section id="dcf-scenarios" no="6.4" title={sections[3].title}>
+	<div class="prose">
+		<p>
+			Bear and Bull run the same model with every driver at its 10th and 90th percentile (chapters 2 and 3), each with its own terminal growth rate. The value is far from symmetric: Bull is {pence(v.bull.perShare - B.perShare, 0)} above Base and Bear {pence(B.perShare - v.bear.perShare, 0)} below, because growth compounds over 30 years. Chapter 7 weights the three.
+		</p>
+	</div>
+	<div class="schedule-wrap">
+		<table class="schedule">
+			<caption class="sr-only">The three scenarios of the discounted cash flow</caption>
+			<thead>
+				<tr><th scope="col">Scenario</th>{scenarios.map((s) => <th scope="col" class="n">{s.name}</th>)}</tr>
+			</thead>
+			<tbody>
+				{rows.map((r) => (
+					<tr class={r.cls ?? ""}><th scope="row">{r.label}</th>{scenarios.map((s) => <td class="n">{r.f(s.s)}</td>)}</tr>
+				))}
+			</tbody>
+		</table>
+	</div>
+	<p class="fig-source"><b>Source</b>The workbook, sheets Valuation and Bear_and_Bull. Net debt differs a little between scenarios with the legal costs of 2026.</p>
+</Section>
+
+<Section id="dcf-reverse" no="6.5" title={sections[4].title}>
+	<div class="prose">
+		<p>
+			{claim(
+				B.reverseChange > 0 && B.reverseChange < 1,
+				`A reverse discounted cash flow asks what the share price assumes. Raising every year's Base revenue growth to 2036 by the same amount, an amount that then shrinks to nothing by 2056, the value reaches ${pence(v.price, 1)} at ${plain(B.reverseChange, 2)} percentage points a year. Revenue would then grow ${pct(v.reverseGrowth, 2)} a year from 2025 to 2056 instead of ${pct(v.baseGrowth, 2)}. The share price is close to Base.`,
+			)}
+		</p>
+	</div>
+	<How summary="How it is solved">
+		<p>Each trial recalculates revenue with the change applied, keeps free cash flow at the same share of revenue as in Base, and discounts it. The first two trials are no change and 1 percentage point less; each later one draws a straight line through the last two (the secant method) until the enterprise value equals the share price times the diluted shares, less net debt: {gbp(d.evAtPrice, 0)}.</p>
+	</How>
+</Section>
+
+<Section id="dcf-checks" no="6.6" title={sections[5].title}>
+	<div class="prose">
+		<p>
+			The same cash flows, valued by two other methods, land within 1% of the discounted cash flow. Adjusted present value (Myers, 1974) discounts at the cost of capital without debt and adds the tax saved on interest, {gbp(d.taxShields, 1)}. Free cash flow to equity, after interest on the planned borrowing of {gbp(d.plannedBorrowing, 0)}, is discounted at the cost of equity.
+		</p>
+	</div>
+	<Figure no="6.3" title="Value per share by method, Base scenario" unit="pence" source="The workbook, sheet Valuation, cross-checks.">
+		<BarChart
+			items={crossChecks}
+			domain={[0, 700]}
+			ticks={[0, 200, 400, 600]}
+			ref={{ value: v.price, label: `Share price ${pence(v.price, 1)}` }}
+			format={(x) => pence(x, 1)}
+			tickFormat={(x) => plain(x)}
+			name="Base value per share by the discounted cash flow and three cross-checks"
+			width={1120}
+		/>
+	</Figure>
+</Section>

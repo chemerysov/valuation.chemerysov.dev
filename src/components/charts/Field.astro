@@ -44,7 +44,7 @@ const price = v.price;
 			</g>
 		))}
 		<line class="ref" x1={r1(x(price))} x2={r1(x(price))} y1={T - 18} y2={H - 26} />
-		<text class="ref-label" x={r1(x(price)) + 6} y={T - 14}>share price {pence(price, 1)}</text>
+		<text class="ref-label" x={r1(x(price)) + 6} y={T - 14}>Share price {pence(price, 1)}</text>
 		{wide.map((f) => (
 			<g class="row">
 				<text class="lb" x="0" y={f.y + b.row / 2 + 4}>{f.label}</text>
@@ -56,7 +56,7 @@ const price = v.price;
 	</svg>
 	<svg class="narrow" viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label="Football field: the range of value per share by each method, in pence, against the share price">
 		<line class="ref" x1={r1(px(price))} x2={r1(px(price))} y1={PT - 10} y2={PH - 20} />
-		<text class="ref-label" x={r1(px(price)) + 6} y={PT - 14}>share price {pence(price, 1)}</text>
+		<text class="ref-label" x={r1(px(price)) + 6} y={PT - 14}>Share price {pence(price, 1)}</text>
 		{narrow.map((f) => (
 			<g class="row">
 				<text class="lb" x="0" y={f.y0 + 12}>{f.label}</text>

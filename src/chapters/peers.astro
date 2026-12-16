@@ -1,0 +1,231 @@
+---
+import ChapterHead from "../components/report/ChapterHead.astro";
+import Section from "../components/report/Section.astro";
+import Figure from "../components/report/Figure.astro";
+import How from "../components/report/How.astro";
+import BarChart from "../components/charts/BarChart.astro";
+import Scatter from "../components/charts/Scatter.astro";
+import LineChart from "../components/charts/LineChart.astro";
+import { v, pct, pence, plain, mult } from "../lib/data";
+import { claim } from "../lib/copy";
+
+const C = v.comps;
+const rmRow = C.companies.find((c) => c.company === "Rightmove")!;
+const rm = { ...rmRow, pfcf: rmRow.pfcf as number, evufcf: rmRow.evufcf as number, pe: rmRow.pe as number, growth: rmRow.growth as number, fcfMargin: rmRow.fcfMargin as number };
+const peers = C.companies.filter((c) => c.company !== "Rightmove");
+const closest = peers.filter((c) => c.closest === 1);
+const median = (xs: number[]) => {
+	const s = [...xs].sort((a, b) => a - b);
+	return (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2;
+};
+const closestPfcf = median(closest.map((c) => c.pfcf as number));
+const closestMargin = median(closest.map((c) => c.fcfMargin as number));
+const closestGrowth = median(closest.map((c) => c.growth as number));
+const groups = ["Property portals", "Car and jobs portals", "Multi-category classifieds and marketplaces"];
+const used = C.values.filter((m) => m.use === "in the mean and the range");
+const shortMethod = [
+	"P / FCF, closest peers' median",
+	"EV / unlevered FCF, closest peers' median",
+	"P/E 2027, closest peers' median",
+	"P/E adjusted for growth (regression 1)",
+	"EV / revenue adjusted for growth and margin (regression 2)",
+	"EV / unlevered FCF adjusted for growth (regression 3)",
+];
+const mean = used.reduce((a, m) => a + m.value, 0) / used.length;
+const reg3 = C.regressions[2];
+// Regression 3 of the Comps sheet: intercept 4.7875, slope 187.44 per unit of growth.
+const regLine = { slope: 187.4371, intercept: 4.7875 };
+const inReg = peers.filter((c) => c.inReg === 1 && typeof c.evufcf === "number");
+const pe = v.market.pe;
+const peNow = v.price / C.epsLtm;
+const T = v.takeover;
+const tsr = v.market.tsr;
+const sections = [
+	{ id: "peers-who", title: "Fourteen listed peers" },
+	{ id: "peers-against", title: "Rightmove against them" },
+	{ id: "peers-values", title: "Values at the peers' multiples" },
+	{ id: "peers-history", title: "Rightmove's own price history" },
+	{ id: "peers-deals", title: "What buyers have paid" },
+];
+---
+
+<ChapterHead
+	slug="peers"
+	sheets="Comps, Market_History, Takeover section 1"
+	finding={claim(
+		Math.abs(mean - v.peerMean) < 0.01 && rm.pfcf < closestPfcf,
+		`Rightmove turns more of its revenue into cash than almost any listed peer, yet trades at ${mult(rm.pfcf)} free cash flow against ${mult(closestPfcf)} for its closest peers, because it is forecast to grow more slowly. Six ways of applying the peers' multiples give ${pence(v.peerMean, 1)} on average; adjusted for growth, they give ${pence(Math.min(...used.slice(3).map((m) => m.value)), 0)} to ${pence(Math.max(...used.slice(3).map((m) => m.value)), 0)}, close to the share price.`,
+	)}
+	sections={sections}
+/>
+
+<Section id="peers-who" no="8.1" title={sections[0].title}>
+	<div class="prose">
+		<p>
+			The peers are 14 listed online classifieds and marketplace companies in three groups. The seven most similar to Rightmove are its closest peers. Multiples use the share price of 4 December 2026, the last twelve reported months of free cash flow after share-based payments, and the analysts' forecasts for 2027.
+		</p>
+	</div>
+	<div class="schedule-wrap">
+		<table class="schedule">
+			<caption class="sr-only">Multiples, growth and margins of Rightmove and its 14 listed peers</caption>
+			<thead>
+				<tr>
+					<th scope="col">Company</th>
+					<th scope="col" class="n">Price / FCF</th>
+					<th scope="col" class="n">EV / unlevered FCF</th>
+					<th scope="col" class="n">P/E 2027</th>
+					<th scope="col" class="n">Revenue growth 2027</th>
+					<th scope="col" class="n">FCF margin</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr class="total">
+					<th scope="row">Rightmove</th>
+					<td class="n">{mult(rm.pfcf)}</td><td class="n">{mult(rm.evufcf)}</td><td class="n">{mult(rm.pe)}</td><td class="n">{pct(rm.growth, 1)}</td><td class="n">{pct(rm.fcfMargin, 0)}</td>
+				</tr>
+				{groups.map((g) => (
+					<>
+						<tr class="group"><th scope="rowgroup" colspan="6">{g}</th></tr>
+						{peers.filter((c) => c.group === g).map((c) => (
+							<tr>
+								<th scope="row">{c.company}{c.closest ? <span class="mark" title="Closest peer"> ●</span> : null}</th>
+								<td class="n">{typeof c.pfcf === "number" ? mult(c.pfcf) : "n/m"}</td>
+								<td class="n">{typeof c.evufcf === "number" ? mult(c.evufcf) : "n/m"}</td>
+								<td class="n">{mult(c.pe as number)}</td>
+								<td class="n">{pct(c.growth as number, 1)}</td>
+								<td class="n">{pct(c.fcfMargin as number, 0)}</td>
+							</tr>
+						))}
+					</>
+				))}
+			</tbody>
+		</table>
+	</div>
+	<p class="fig-source"><b>Source</b>Company reports and filings, share prices and analysts' forecasts as of 4 December 2026; the workbook, sheet Comps. FCF: free cash flow after share-based payments, last twelve months. ● closest peer. n/m: not meaningful, since Zillow's share-based payments exceed its free cash flow.</p>
+</Section>
+
+<Section id="peers-against" no="8.2" title={sections[1].title}>
+	<div class="prose">
+		<p>
+			{claim(
+				rm.fcfMargin > closestMargin,
+				`Rightmove turns ${pct(rm.fcfMargin, 0)} of its revenue into unlevered free cash flow after share-based payments, against a median of ${pct(closestMargin, 0)} for its closest peers; of the 15 companies only Baltic Classifieds Group turns more. Investors still pay less for it, and its forecast growth is lower: revenue ${pct(rm.growth, 1)} in 2027 against ${pct(closestGrowth, 1)} for the closest peers' median.`,
+			)}
+		</p>
+		<p>
+			Across the peers, growth explains much of the multiple. A regression of enterprise value to unlevered free cash flow on forecast revenue growth, over the 12 peers with comparable figures, fits Rightmove at {mult(reg3.fitted)}, close to the {mult(rm.evufcf)} it trades at.
+		</p>
+	</div>
+	<Figure no="8.1" title="Enterprise value / unlevered free cash flow against forecast revenue growth" unit="multiple; growth 2027" source="The workbook, sheet Comps, section 3, regression 3 (ordinary least squares, Rightmove left out of the fit).">
+		<Scatter
+			points={[...inReg.map((c) => ({ x: c.growth as number, y: c.evufcf as number, label: c.company, muted: c.closest !== 1 })), { x: rm.growth, y: rm.evufcf, label: "Rightmove", hl: true }]}
+			x={{ min: 0, max: 0.12, ticks: [0, 0.03, 0.06, 0.09, 0.12], label: "Revenue growth forecast for 2027", format: (g) => pct(g, 0) }}
+			y={{ min: 0, max: 40, ticks: [0, 10, 20, 30, 40], label: "EV / unlevered FCF", format: (m) => `${plain(m)}x` }}
+			line={{ ...regLine, label: `Fitted line, R² ${plain(reg3.r2, 2)}` }}
+			name="Twelve listed peers and Rightmove by forecast revenue growth and enterprise value to unlevered free cash flow, with the fitted line"
+			width={1120}
+			labels
+		/>
+		<Fragment slot="how">
+			<p>The fitted multiple is 4.79 + 187.4 × growth. R² is {plain(reg3.r2, 2)}: growth explains about {pct(reg3.r2, 0)} of the differences between the peers' multiples. The other two regressions, of price / earnings on earnings growth and of enterprise value / revenue on growth and free cash flow margin, have R² of {plain(C.regressions[0].r2, 2)} and {plain(C.regressions[1].r2, 2)}.</p>
+		</Fragment>
+	</Figure>
+</Section>
+
+<Section id="peers-values" no="8.3" title={sections[2].title}>
+	<div class="prose">
+		<p>
+			Each peer multiple times Rightmove's own figure gives a value per share. Six of them make up the peer-multiple value: the closest peers' medians of three multiples and the three regressions. Enterprise value to revenue is left out, since it ignores how much more of its revenue Rightmove turns into cash.
+		</p>
+	</div>
+	<Figure no="8.2" title="Value per share at the peers' multiples" unit="pence" source="The workbook, sheet Comps, section 4. Rightmove's figures: its reports (last twelve months to June 2026) and the analysts' consensus; net debt and diluted shares at 31 December 2026.">
+		<BarChart
+			items={[...used.map((m, i) => ({ label: shortMethod[i] ?? m.method, value: m.value, style: "plain" as const, group: i < 3 ? "median" : "regression" })), { label: "Mean of the six", value: mean, style: "accent" as const, group: "mean" }]}
+			domain={[0, 900]}
+			ticks={[0, 300, 600, 900]}
+			ref={{ value: v.price, label: `Share price ${pence(v.price, 1)}` }}
+			format={(x) => pence(x, 1)}
+			tickFormat={(x) => plain(x)}
+			name="Rightmove's value per share at six peer multiples and their mean"
+			width={1120}
+		/>
+	</Figure>
+	<div class="prose">
+		<p>
+			The two ends point in opposite directions. At the multiples of Auto Trader, the most similar company, Rightmove would be worth about {pence(C.values.find((m) => m.method.startsWith("Price / free cash flow (FCF) after share-based payments of Auto Trader"))!.value, 0)}; at those of REA Group, which tried to buy it, about {pence(C.values.find((m) => m.method.startsWith("Price / free cash flow (FCF) after share-based payments of REA Group"))!.value, 0)}. Both are cross-checks and stay out of the mean.
+		</p>
+	</div>
+</Section>
+
+<Section id="peers-history" no="8.4" title={sections[3].title}>
+	<div class="prose">
+		<p>
+			{claim(
+				peNow < Math.min(...pe.filter((p) => p.year >= 2011 && p.year <= 2024).map((p) => p.pe)),
+				`On its earnings of the last twelve months Rightmove trades at ${mult(peNow)}, about where it ended 2025 (${mult(pe.at(-1)!.pe)}) and below every year-end from 2011 to 2024. The fall from 2021 came as the 10-year gilt yield rose from about 1% to about 4.5%.`,
+			)}
+		</p>
+	</div>
+	<Figure no="8.3" title="Rightmove's price / earnings at year-ends" unit="share price / basic earnings per share" source="Year-end prices from Rightmove's annual reports (Yahoo Finance for 2007 and 2008); basic earnings per share; the workbook, Market_History section 1. 2020 earnings were cut by the fee discounts of that year.">
+		<LineChart
+			x={[...pe.map((p) => p.year), 2026]}
+			series={[
+				{ label: "Year-end", values: [...pe.map((p) => p.pe), null], style: "actual", dots: true },
+				{ label: "4 December 2026, last twelve months", values: [...pe.map(() => null), peNow], style: "accent", dots: true },
+			]}
+			y={{ min: 0, max: 60, ticks: [0, 20, 40, 60] }}
+			format={(x) => mult(x)}
+			tickFormat={(x) => `${plain(x)}x`}
+			name="Rightmove's price to earnings ratio at each year-end from 2007 to 2025"
+			width={1120}
+			height={300}
+		/>
+	</Figure>
+	<div class="schedule-wrap">
+		<table class="schedule">
+			<caption class="sr-only">Total shareholder return over one, three and five years to 4 December 2026</caption>
+			<thead><tr><th scope="col">Total shareholder return to 4 December 2026</th><th scope="col" class="n">1 year</th><th scope="col" class="n">3 years</th><th scope="col" class="n">5 years</th></tr></thead>
+			<tbody>
+				{tsr.map((t) => (
+					<tr class={t.company === "Rightmove" ? "total" : t.company.startsWith("FTSE") ? "sub" : ""}>
+						<th scope="row">{t.company}</th>
+						{[t.y1, t.y3, t.y5].map((r) => <td class="n">{typeof r === "number" ? pct(r, 0) : "not listed"}</td>)}
+					</tr>
+				))}
+			</tbody>
+		</table>
+	</div>
+	<p class="fig-source"><b>Source</b>Yahoo Finance adjusted closes (dividends reinvested), in each company's own currency; the workbook, Market_History section 3. The FTSE All-Share is a price index without dividends, about 3-4% a year below its total return. Swiss Marketplace Group listed in September 2025.</p>
+</Section>
+
+<Section id="peers-deals" no="8.5" title={sections[4].title}>
+	<div class="prose">
+		<p>
+			{claim(
+				T.deals.length === 14,
+				`Fourteen takeovers of similar companies since 2018 show what buyers have paid for control. Five disclosed enough for a multiple of unlevered free cash flow, with a median of ${mult(T.medianMultiple)}; seven disclosed a premium to the undisturbed share price, with a median of ${pct(T.medianPremium, 0)}. Applied to Rightmove in three ways, they give ${pence(v.bid.valueFromLeaders, 0)} to ${pence(v.bid.valueAtMedian, 0)} a share, control premium included.`,
+			)}
+		</p>
+		<p>
+			These values include a premium for control and were paid when money was cheaper: at the year-ends of 2018 to 2024 the 10-year gilt yielded between 0.3% and 4.5%, against 5.2% at the valuation date. They show what buyers paid then, not what Rightmove is worth now. Only the median premium enters the valuation, through the assumed bid price of chapter 9.
+		</p>
+	</div>
+	<div class="schedule-wrap">
+		<table class="schedule">
+			<caption class="sr-only">Takeovers of similar companies</caption>
+			<thead><tr><th scope="col">Takeover</th><th scope="col">Announced</th><th scope="col">Buyer</th><th scope="col" class="n">EV / unlevered FCF</th><th scope="col" class="n">Premium</th></tr></thead>
+			<tbody>
+				{T.deals.map((d) => (
+					<tr>
+						<th scope="row">{d.deal}</th>
+						<td>{new Date(`${d.month}-01`).toLocaleDateString("en-GB", { month: "short", year: "numeric" })}</td>
+						<td>{d.buyer}</td>
+						<td class="n">{typeof d.evUfcf === "number" ? mult(d.evUfcf) : ""}</td>
+						<td class="n">{typeof d.premium === "number" ? pct(d.premium, 0) : ""}</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+	</div>
+	<p class="fig-source"><b>Source</b>Offer documents and company announcements; cash flows from the last full-year statement before each offer. The workbook, Takeover section 1.</p>
+</Section>

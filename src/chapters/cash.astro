@@ -1,0 +1,154 @@
+---
+import ChapterHead from "../components/report/ChapterHead.astro";
+import Section from "../components/report/Section.astro";
+import Figure from "../components/report/Figure.astro";
+import How from "../components/report/How.astro";
+import Steps from "../components/charts/Steps.astro";
+import LineChart from "../components/charts/LineChart.astro";
+import BarChart from "../components/charts/BarChart.astro";
+import { v, at, gbp, pct, plain, span } from "../lib/data";
+import { claim } from "../lib/copy";
+
+const L = v.lines;
+const Y = 2027;
+const signedGbp = (x: number) => `${x < 0 ? "−" : "+"}${gbp(Math.abs(x))}`;
+const fcfSteps = [
+	{ label: "Operating", sub: "profit", value: at(L.fcfOperatingProfit, Y), kind: "total" as const },
+	{ label: "Tax", sub: "at 25%", value: at(L.fcfTax, Y), kind: "delta" as const },
+	{ label: "Depreciation", sub: "and amortisation", value: at(L.fcfDa, Y), kind: "delta" as const },
+	{ label: "Equipment", sub: "and offices", value: at(L.fcfCapex, Y), kind: "delta" as const },
+	{ label: "Capitalised", sub: "development", value: at(L.fcfCapDev, Y), kind: "delta" as const },
+	{ label: "Working", sub: "capital", value: at(L.fcfWorkingCapital, Y), kind: "delta" as const },
+	{ label: "Lease", sub: "payments", value: at(L.fcfLeases, Y), kind: "delta" as const },
+	{ label: "Free", sub: "cash flow", value: at(v.base.fcf, Y), kind: "total" as const, final: true },
+];
+const fcfSum = fcfSteps.slice(0, -1).reduce((a, s) => a + s.value, 0);
+const T = v.toDecember;
+const buybacks = T.buybacksJuly + T.buybacksAugNov + T.buybacksDecember;
+const expenses = T.expensesRate * buybacks;
+const cashSteps = [
+	{ label: "Cash", sub: "30 June", value: T.cashJune, kind: "total" as const },
+	{ label: "Free cash flow", sub: "July to December", value: T.fcfH2, kind: "delta" as const },
+	{ label: "Interim", sub: "dividend", value: -T.dividendOctober, kind: "delta" as const },
+	{ label: "Buybacks", sub: "July", value: -T.buybacksJuly - T.buybacksLateJune, kind: "delta" as const, note: `${gbp(T.buybacksLateJune)} of it bought in late June and paid in July` },
+	{ label: "Buybacks", sub: "August to November", value: -T.buybacksAugNov, kind: "delta" as const },
+	{ label: "Buybacks", sub: "December", value: -T.buybacksDecember, kind: "delta" as const, note: "what is left of the further £80m announced on 6 November 2026" },
+	{ label: "Stamp duty", sub: "and expenses", value: -expenses, kind: "delta" as const },
+	{ label: "Net debt", sub: "31 December", value: v.netCash, kind: "total" as const, final: true },
+];
+const cashSum = cashSteps.slice(0, -1).reduce((a, s) => a + s.value, 0);
+const history = span(2015, 2025);
+const returned = history.map((y) => at(L.returnedShare, y));
+const conv = span(2015, 2056).map((y) => at(L.fcfConversion, y));
+const investShare = span(2026, 2056).map((y) => -(at(L.fcfCapex, y) + at(L.fcfCapDev, y)) / at(v.base.revenue, y));
+const sections = [
+	{ id: "cash-build", title: "From operating profit to free cash flow" },
+	{ id: "cash-two-ways", title: "Two calculations of every year" },
+	{ id: "cash-returned", title: "Where the cash goes" },
+	{ id: "cash-december", title: "Net debt and shares at the valuation date" },
+];
+---
+
+<ChapterHead
+	slug="cash"
+	sheets="Valuation, Assumptions (share count and net cash)"
+	finding={claim(
+		Math.abs(fcfSum - at(v.base.fcf, Y)) < 0.01 && Math.abs(cashSum - v.netCash) < 0.01,
+		`Rightmove needs almost no capital: free cash flow was ${pct(v.ratios.conversion, 0)} of operating profit over 2015 to 2025, and ${pct(v.ratios.returned, 0)} of the cash left for shareholders went back to them as dividends and buybacks. Buybacks paid partly with a new credit facility leave net debt of ${gbp(-v.netCash)} at the end of 2026.`,
+	)}
+	sections={sections}
+/>
+
+<Section id="cash-build" no="4.1" title={sections[0].title}>
+	<div class="prose">
+		<p>
+			The discounted cash flow values free cash flow to the firm: the cash from operations after tax and investment, before interest. It is taken after share-based payments, which are already deducted in operating profit, and after lease payments, since leases are kept out of net debt. Tax is the UK rate of 25% on operating profit.
+		</p>
+	</div>
+	<Figure no="4.1" title={`From operating profit to free cash flow, ${Y}, Base scenario`} unit="£m" source="The workbook, sheet Valuation, free cash flow to the firm.">
+		<Steps steps={fcfSteps} domain={[0, 350]} ticks={[0, 100, 200, 300]} format={(x) => gbp(x)} tickFormat={(x) => plain(x)} signed={signedGbp} name={`From operating profit of ${gbp(at(L.fcfOperatingProfit, Y))} to free cash flow of ${gbp(at(v.base.fcf, Y))} in ${Y}`} width={1120} />
+	</Figure>
+	<div class="prose">
+		<p>
+			{claim(
+				v.conversion2027 < v.ratios.conversion && investShare.every((x) => x <= 0.04),
+				`Free cash flow is ${pct(v.conversion2027, 0)} of operating profit in ${Y}, close to the ${pct(at(L.fcfConversion, 2025), 0)} of 2025. It is below the ${pct(v.ratios.conversion, 0)} of 2015 to 2025 as a whole, which includes years when UK corporation tax was 19-20%; the rate has been 25% since April 2023. More development is also capitalised since 2024, and the company plans more of it in 2026 to 2028. Capital expenditure and capitalised development together stay within the company's guidance of at most 4% of revenue in every year of the forecast.`,
+			)}
+		</p>
+	</div>
+	<Figure no="4.2" title="Free cash flow as a share of operating profit" unit="cash conversion" source="Rightmove cash flow statements; the workbook, sheet Valuation. Base scenario from 2026.">
+		<LineChart
+			x={span(2015, 2056)}
+			series={[
+				{ label: "Reported", values: conv.map((c, i) => (2015 + i <= 2025 ? c : null)), style: "actual", dots: true, end: false },
+				{ label: "Base", values: conv.map((c, i) => (2015 + i >= 2025 ? c : null)), style: "base" },
+			]}
+			refs={[{ value: v.ratios.conversion, label: `2015 to 2025 as a whole ${pct(v.ratios.conversion, 1)}`, at: "end" }]}
+			y={{ min: 0.5, max: 1, ticks: [0.5, 0.6, 0.7, 0.8, 0.9, 1] }}
+			format={(x) => pct(x, 1)}
+			tickFormat={(x) => pct(x, 0)}
+			forecastFrom={2026}
+			xTicks={[2015, 2025, 2036, 2046, 2056]}
+			name="Free cash flow to the firm as a share of operating profit, reported and Base forecast"
+			width={1120}
+			height={300}
+		/>
+	</Figure>
+</Section>
+
+<Section id="cash-two-ways" no="4.2" title={sections[1].title}>
+	<div class="prose">
+		<p>
+			Every free cash flow in the workbook, reported or forecast, Rightmove's or a peer's, is calculated twice and the two are checked against each other. The first starts from operating profit, as in figure 4.1. The second starts, for reported years, from the cash generated by operations in the cash flow statement and, for forecast years, from profit after tax. The figure used is the mean of the two; in every year they agree.
+		</p>
+	</div>
+	<How summary="Reported years">
+		<p>Tax is the income tax paid less the tax on interest received, at the year's effective rate, so that free cash flow to the firm leaves out financing. Lease payments include the interest and bank charges paid, since the company had no borrowings. Over 2015 to 2025 the tax paid was {pct(v.ratios.cashTax, 1)} of the tax charged.</p>
+	</How>
+</Section>
+
+<Section id="cash-returned" no="4.3" title={sections[2].title}>
+	<div class="prose">
+		<p>
+			{claim(
+				v.ratios.returned > 0.9,
+				`Rightmove pays out nearly all of its free cash flow. Over 2015 to 2025, dividends and buybacks were ${pct(v.ratios.returned, 0)} of free cash flow to equity before share-based payments; acquisitions took ${pct(v.ratios.acquisitions, 1)} of free cash flow to the firm. Bought-back shares are cancelled, so the share count has fallen about 2% a year.`,
+			)}
+		</p>
+	</div>
+	<Figure no="4.3" title="Dividends and buybacks as a share of free cash flow to equity" unit="% of free cash flow to equity before share-based payments" source="Rightmove cash flow statements; the workbook, sheet Valuation. In 2020 the company paid no dividend; in 2021 it returned more than that year's free cash flow.">
+		<BarChart
+			orientation="v"
+			items={history.map((y, i) => ({ label: String(y), value: returned[i], style: (y === 2020 ? "neg" : "total") as "neg" | "total" }))}
+			domain={[0, 1.3]}
+			ticks={[0, 0.5, 1]}
+			ref={{ value: 1, label: "All of it" }}
+			format={(x) => pct(x, 0)}
+			name="Dividends and buybacks as a share of free cash flow to equity before share-based payments, 2015 to 2025"
+			width={1120}
+			values
+		/>
+	</Figure>
+</Section>
+
+<Section id="cash-december" no="4.4" title={sections[3].title}>
+	<div class="prose">
+		<p>
+			The forecast is discounted from 1 January 2027, so the equity value needs net cash and the number of shares at 31 December 2026. Both are rolled forward from the latest reported figures. The company signed a £200m revolving credit facility on 21 July 2026, which it intends to use for buybacks: it plans about £330m of them between 31 July 2026 and 31 July 2027. On the model's estimate, £{plain(-v.netCash, 1)}m of the facility is drawn at the end of 2026.
+		</p>
+	</div>
+	<Figure no="4.4" title="From cash at 30 June to net debt at 31 December 2026" unit="£m" source="Rightmove half-year results (31 July 2026), trading update (6 November 2026) and Transaction in Own Shares announcements; the workbook, Assumptions (share count and net cash).">
+		<Steps steps={cashSteps} domain={[-150, 150]} ticks={[-100, 0, 100]} format={(x) => gbp(x)} tickFormat={(x) => plain(x)} signed={signedGbp} name={`From cash of ${gbp(T.cashJune)} at 30 June 2026 to net debt of ${gbp(-v.netCash)} at 31 December 2026`} width={1120} />
+		<Fragment slot="how">
+			<p>Free cash flow for July to December is the 2026 estimate less the first half as reported. Stamp duty (0.5% of the price) and broker expenses are {pct(T.expensesRate, 2)} of the cost of the buybacks, as in January to June. Base takes the middle of the guided £4-7m of legal costs for 2026; Bear and Bull adjust net debt for their ends of it.</p>
+		</Fragment>
+	</Figure>
+	<div class="prose">
+		<p>
+			{claim(
+				Math.abs(T.votingRights - T.trustShares - T.buybacksDecember / (v.price / 100) + T.dilution - v.dilutedShares) < 0.01,
+				`Diluted shares at 31 December 2026 are the ${plain(T.votingRights, 1)}m shares in issue at 30 November, less the ${plain(T.trustShares, 1)}m held by the two employee trusts and the ${plain(T.buybacksDecember / (v.price / 100), 1)}m that the December buybacks cancel at the valuation-date price, plus ${plain(T.dilution, 1)}m for employee share awards, the company's own figure: ${plain(v.dilutedShares, 1)}m.`,
+			)}
+		</p>
+	</div>
+</Section>
