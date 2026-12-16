@@ -1,0 +1,26 @@
+# US peers: figures from SEC filings (XBRL company facts and filing text), USD millions except per-share and counts.
+# LTM to 30 Sep 2026 = FY2025 (10-K) + 9M 2026 (10-Q) - 9M 2025 (10-Q comparative).
+US = {
+ 'Z': dict(fy='FY Dec-2025 10-K (acc. 0001617640-26-000015)', q='Q3 2026 10-Q (acc. 0001617640-26-000069)', ytd_end='2026-09-30',
+     rev=(2583, 2204, 1929), op=(-34, -135, -23), da=(264, 194, 199), ni=(23, -116, 20), eps=(0.09, -0.51, 0.08), ocf=(368, 373, 296), capex=(133, 104, 105),
+     cash=707, cash_note='cash 602 + short-term investments 105, 30 Sep 2026 (excludes restricted cash 6)', debt=0, debt_note='no corporate borrowings; repurchase-agreement borrowings of 392 fund mortgage loans held for sale (423) and are left out with them',
+     lease=88, lease_note='lease liabilities current 16 + non-current 72', shares=225.520654, shares_note='Class A 41,398,278 + Class B 6,217,447 + Class C 177,904,929 at 28 Oct 2026 (10-Q cover)',
+     emp=7068, emp_note='employees at 31 Dec 2025 (10-K)', sbc=(390, 255, 295)),
+ 'CSGP': dict(fy='FY Dec-2025 10-K (acc. 0001057352-26-000020)', q='Q3 2026 10-Q (acc. 0001057352-26-000083)', ytd_end='2026-09-30',
+     rev=(3247, 2774, 2347), op=(-72, 163, -121), da=(263, 265, 182), ni=(7, 132, -40), eps=(0.02, 0.32, -0.09), ocf=(430, 455, 268), capex=(307, 134, 246),
+     cash=500, cash_note='cash and cash equivalents 30 Sep 2026', debt=994, debt_note='long-term debt, net (USD1.0bn senior notes)', lease=170, lease_note='operating lease liabilities (XBRL OperatingLeaseLiability) 30 Sep 2026',
+     shares=402.337, shares_note='shares outstanding 26 Oct 2026 (10-Q cover)', emp=8000, emp_note='"over 8,000 employees" (10-K FY2025, Human Capital)', sbc=(194, 112, 153)),
+ 'CARG': dict(fy='FY Dec-2025 10-K (acc. 0001193125-26-059435)', q='Q3 2026 10-Q (acc. 0001193125-26-449875)', ytd_end='2026-09-30',
+     rev=(906.980, 752.892, 665.886), op=(244.445, 170.993, 175.318), da=(28.346, 23.821, 20.592), ni=(155.903, 134.210, 106.105), eps=(1.55, 1.46, 1.04), ocf=(295.280, 245.253, 212.163), capex=(29.316, 20.545, 22.632),
+     cash=164.91, cash_note='cash and cash equivalents 30 Sep 2026', debt=0, debt_note='no borrowings', lease=182.265, lease_note='operating lease liabilities current 10.089 + non-current 172.176',
+     shares=89.395984, shares_note='Class A 75,632,371 + Class B 13,763,613 at 29 Oct 2026 (10-Q cover)', emp=1218, emp_note='full-time employees 31 Dec 2025 (10-K)', sbc=(50.439, 39.633, 38.552)),
+ 'CARS': dict(fy='FY Dec-2025 10-K (acc. 0001193125-26-076546)', q='Q3 2026 10-Q (acc. 0001193125-26-449769)', ytd_end='2026-09-30',
+     rev=(723.239, 542.040, 539.336), op=(60.250, 73.398, 38.511), da=(91.842, 50.417, 75.376), ni=(20.052, 35.580, 12.654), eps=(0.32, 0.62, 0.20), ocf=(151.639, 114.666, 114.521), capex=(25.905, 17.364, 20.032),
+     cash=64.553, cash_note='cash and cash equivalents 30 Sep 2026', debt=442.434, debt_note='long-term debt, non-current, 30 Sep 2026', lease=16.957, lease_note='operating lease liabilities at 31 Dec 2025 (latest tagged)',
+     shares=52.076, shares_note='shares outstanding 2 Nov 2026 (10-Q cover)', emp=1700, emp_note='"approximately 1,700" full-time, part-time, seasonal and temporary employees, 31 Dec 2025', sbc=(31.327, 20.254, 22.433)),
+ 'EBAY': dict(fy='FY Dec-2025 10-K (acc. 0001065088-26-000027)', q='Q3 2026 10-Q (acc. 0001065088-26-000212)', ytd_end='2026-09-30',
+     rev=(11100, 9429, 8135), op=(2277, 1903, 1661), da=(407, 310, 208), ni=(1996, 1565, 1459), eps=(4.26, 3.44, 3.10), ocf=(1959, 2367, 1277), capex=(525, 421, 309),
+     cash=1975, cash_note='cash 1,166 + short-term investments 809, 30 Sep 2026 (long-term investments 2,171 left out)', debt=6733, debt_note='short-term debt 1,599 + long-term debt 5,134',
+     lease=460, lease_note='operating lease liabilities current 117 + non-current 343', shares=439.0, shares_note='shares outstanding 23 Oct 2026 (10-Q cover, millions)',
+     emp=12300, emp_note='"approximately 12,300 people" at 31 Dec 2025 (10-K)', sbc=(607, 511, 448)),
+}

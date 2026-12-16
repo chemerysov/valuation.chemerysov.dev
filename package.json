@@ -8,11 +8,11 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node tools/render.mjs",
+    "build": "astro build && node ./tools/render.mjs",
     "preview": "astro preview",
     "check": "astro check",
-    "export": "uv run tools/export.py ~/local/finance/rightmove_valuation/rightmove_valuation.xlsx",
-    "workbook": "uv run tools/abridge.py ~/local/finance/rightmove_valuation/rightmove_valuation.xlsx public/files/rightmove-valuation.xlsx"
+    "export": "uv run ./tools/export.py ./model/rightmove_valuation.xlsx",
+    "workbook": "uv run ./tools/abridge.py ./model/rightmove_valuation.xlsx ./public/files/rightmove-valuation.xlsx"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.2",

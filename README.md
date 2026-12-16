@@ -2,7 +2,7 @@
 
 An equity valuation of Rightmove plc, presented as a website at valuation.chemerysov.dev. Built with Astro.
 
-`src/data/valuation.json` holds the figures the site shows, written from the valuation workbook by `tools/export.py`. `pnpm build` also prints the PDFs and the preview image with Playwright's Chromium.
+`src/data/valuation.json` holds the figures the site shows, written from the valuation workbook, `model/rightmove_valuation.xlsx`, by `tools/export.py`. `model/scripts/` builds the workbook; the documents and data behind it are not in the repository. `pnpm build` also prints the PDFs and the preview image with Playwright's Chromium.
 
 ## Local
 

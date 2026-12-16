@@ -3,8 +3,15 @@ node_modules/
 dist/
 .astro/
 test/shots/
+__pycache__/
 
 .DS_Store
+
+# The valuation model: the workbook and the scripts that build it are kept. The
+# documents and data behind them are too large, and some may not be passed on.
+model/*
+!model/rightmove_valuation.xlsx
+!model/scripts/
 
 # Agent instructions, kept elsewhere and linked here.
 CLAUDE.md

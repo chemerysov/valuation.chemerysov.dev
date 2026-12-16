@@ -13,9 +13,9 @@ Finance, Modular Finance). Every formula that reads them directly is
 replaced by its result and filled grey, so that the betas, returns and
 multiples calculated from them stay; every other formula stays, and the model
 built on those figures still recalculates. The stored results are copied in
-from the full workbook by the valuation project's carry_results.py, and its
-xlcalc.py then recalculates every formula of the copy and must find each
-result unchanged.
+from the full workbook by the model's carry_results.py, and its xlcalc.py
+then recalculates every formula of the copy and must find each result
+unchanged.
 """
 
 import re
