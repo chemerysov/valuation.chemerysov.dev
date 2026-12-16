@@ -1,0 +1,82 @@
+---
+import { field, v, pence } from "../../lib/data";
+import { bars, linear, r1, type Variant } from "../../lib/chart";
+
+interface Props {
+	variant: Variant;
+	// Width of the computer layout's drawing: about the width it is shown at,
+	// so that its text is drawn near its set size.
+	width?: number;
+}
+const { variant, width = 720 } = Astro.props;
+const b = bars[variant];
+const D0 = 200, D1 = 1150;
+const GAP = 10;
+const cls = { intrinsic: "m m-accent", market: "m", control: "m m-alt", reference: "m m-outline" } as const;
+const range = (f: (typeof field)[number]) => `${pence(f.low)} to ${pence(f.high)}`;
+
+// Extra space wherever the group of methods changes.
+let offset = 0;
+const rows = field.map((f, i) => {
+	if (i > 0 && field[i - 1].group !== f.group) offset += GAP;
+	return { ...f, i, offset, tip: `${f.label}: ${range(f)}. ${f.basis}` };
+});
+
+const W = width, LW = 236, R = 14, T = 34, RH = 28;
+const H = T + rows.length * RH + offset + 30;
+const x = linear(D0, D1, LW + 10, W - R);
+const wide = rows.map((f) => ({ ...f, y: T + f.i * RH + f.offset, x0: r1(x(f.low)), x1: r1(x(f.high)) }));
+
+const PW = 360, PT = 30, PRH = 44;
+const PH = PT + rows.length * PRH + offset + 24;
+const px = linear(D0, D1, 0, PW);
+const narrow = rows.map((f) => ({ ...f, y0: PT + f.i * PRH + f.offset, x0: r1(px(f.low)), x1: r1(px(f.high)) }));
+const rx = b.round ? b.row / 2 : 0;
+const price = v.price;
+---
+
+<div class="viz viz-field" data-viz>
+	<svg class="wide" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Football field: the range of value per share by each method, in pence, against the share price">
+		{[300, 500, 700, 900, 1100].map((t) => (
+			<g>
+				<line class="gl" x1={r1(x(t))} x2={r1(x(t))} y1={T - 8} y2={H - 26} />
+				<text class="ax" x={r1(x(t))} y={H - 8} text-anchor="middle">{t}p</text>
+			</g>
+		))}
+		<line class="ref" x1={r1(x(price))} x2={r1(x(price))} y1={T - 18} y2={H - 26} />
+		<text class="ref-label" x={r1(x(price)) + 6} y={T - 14}>share price {pence(price, 1)}</text>
+		{wide.map((f) => (
+			<g class="row">
+				<text class="lb" x="0" y={f.y + b.row / 2 + 4}>{f.label}</text>
+				<rect class={cls[f.group] + " grow-x"} x={f.x0} y={f.y} width={f.x1 - f.x0} height={b.row} rx={rx} tabindex="0" aria-label={f.tip} data-tip={f.tip} />
+				<text class="vl end" x={f.x0 - 6} y={f.y + b.row / 2 + 4} text-anchor="end">{Math.round(f.low)}</text>
+				<text class="vl end" x={f.x1 + 6} y={f.y + b.row / 2 + 4}>{Math.round(f.high)}</text>
+			</g>
+		))}
+	</svg>
+	<svg class="narrow" viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label="Football field: the range of value per share by each method, in pence, against the share price">
+		<line class="ref" x1={r1(px(price))} x2={r1(px(price))} y1={PT - 10} y2={PH - 20} />
+		<text class="ref-label" x={r1(px(price)) + 6} y={PT - 14}>share price {pence(price, 1)}</text>
+		{narrow.map((f) => (
+			<g class="row">
+				<text class="lb" x="0" y={f.y0 + 12}>{f.label}</text>
+				<text class="vl" x={PW} y={f.y0 + 12} text-anchor="end">{Math.round(f.low)} to {Math.round(f.high)}</text>
+				<rect class={cls[f.group] + " grow-x"} x={f.x0} y={f.y0 + 19} width={f.x1 - f.x0} height={b.row} rx={rx} data-tip={f.tip} />
+			</g>
+		))}
+		{[300, 700, 1100].map((t) => (
+			<text class="ax" x={r1(px(t))} y={PH - 4} text-anchor="middle">{t}p</text>
+		))}
+	</svg>
+	<details class="figures">
+		<summary>Figures</summary>
+		<table>
+			<thead><tr><th scope="col">Method</th><th scope="col" class="n">Low</th><th scope="col" class="n">High</th><th scope="col">What gives the low and the high</th></tr></thead>
+			<tbody>
+				{rows.map((f) => (
+					<tr><th scope="row">{f.label}</th><td class="n">{pence(f.low, 1)}</td><td class="n">{pence(f.high, 1)}</td><td>{f.basis}</td></tr>
+				))}
+			</tbody>
+		</table>
+	</details>
+</div>

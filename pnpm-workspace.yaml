@@ -1,0 +1,3 @@
+# A release has to be a week old before it is installed: long enough for a
+# broken or compromised version to be noticed and pulled.
+minimumReleaseAge: 10080

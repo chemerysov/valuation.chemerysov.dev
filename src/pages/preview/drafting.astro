@@ -1,0 +1,168 @@
+---
+import "@fontsource/ibm-plex-sans-condensed/300.css";
+import "@fontsource/ibm-plex-sans-condensed/500.css";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "../../styles/drafting.css";
+import Page from "../../layouts/Page.astro";
+import Bridge from "../../components/charts/Bridge.astro";
+import Field from "../../components/charts/Field.astro";
+import Lines from "../../components/charts/Lines.astro";
+import Share from "../../components/charts/Share.astro";
+import Runs from "../../components/charts/Runs.astro";
+import { copy as c } from "../../lib/copy";
+import { growth, margin, v, pct } from "../../lib/data";
+const letters = "ABCDEFGHI";
+---
+
+<Page title={`${c.company}: ${c.title}`} description={c.hero.verdict} theme="theme-drafting">
+	<div class="sheet">
+		<header class="top">
+			<a class="brand" href="#summary">{c.company}<span>{c.title}</span></a>
+			<nav aria-label="Sections">
+				<a href="#summary">Summary</a>
+				<a href="#chapters">Chapters</a>
+				<a href="#workbook">Workbook</a>
+				<a href="#about">About</a>
+			</nav>
+		</header>
+
+		<main id="summary">
+			<section class="hero" aria-labelledby="hero-title">
+				<div class="drawing">
+					<div class="measured">
+						<p class="dimension"><span>{c.hero.valueLabel}</span></p>
+						<h1 id="hero-title" class="number"><span class="sr-only">{c.hero.valueLabel}: </span>{c.hero.value}</h1>
+					</div>
+					<p class="verdict">{c.hero.verdict}</p>
+				</div>
+				<ol class="callouts">
+					<li><span class="tag">1</span><span class="k">{c.hero.priceLabel}</span><span class="v">{c.hero.price}</span></li>
+					<li><span class="tag">2</span><span class="k">Expected value {c.hero.expectedLabel}</span><span class="v red">{c.hero.expected}</span></li>
+					<li><span class="tag">3</span><span class="k">Checks on the workbook</span><span class="v">{v.checks.pass} of {v.checks.pass + v.checks.fail} pass</span></li>
+				</ol>
+				<dl class="titleblock">
+					<div><dt>Company</dt><dd>{c.company}</dd></div>
+					<div><dt>Listing</dt><dd>{c.listing}</dd></div>
+					<div><dt>Valuation date</dt><dd>{c.date}</dd></div>
+					<div><dt>Unit</dt><dd>pence per share</dd></div>
+				</dl>
+			</section>
+
+			<section class="sec" aria-labelledby="bridge-title">
+				<h2 id="bridge-title"><span class="marker">{letters[0]}</span>{c.bridge.title}</h2>
+				<p class="intro">{c.bridge.intro}</p>
+				<div class="with-notes">
+					<figure class="chart">
+						<Bridge variant="drafting" width={880} />
+						<figcaption><span>Fig. {letters[0]}</span>Value per share, built up from the scenarios, pence</figcaption>
+					</figure>
+					<div class="notes">
+						<p class="notes-title">Notes</p>
+						<ol>
+							{c.bridge.steps.map((s, i) => (
+								<li data-steps={s.keys} tabindex="0"><span class="tag">{i + 1}</span><div><h3>{s.title}</h3><p>{s.text}</p></div></li>
+							))}
+						</ol>
+					</div>
+				</div>
+			</section>
+
+			<section class="sec" aria-labelledby="field-title">
+				<h2 id="field-title"><span class="marker">{letters[1]}</span>{c.field.title}</h2>
+				<p class="intro">{c.field.intro}</p>
+				<figure class="chart">
+					<Field variant="drafting" width={1200} />
+					<ul class="legend">
+						{c.field.legend.map((l) => <li><span class={`key ${l.cls}`} aria-hidden="true"></span>{l.text}</li>)}
+					</ul>
+					<figcaption><span>Fig. {letters[1]}</span>Range of value per share by method, pence</figcaption>
+				</figure>
+			</section>
+
+			<section class="sec" aria-labelledby="case-title">
+				<h2 id="case-title"><span class="marker">{letters[2]}</span>{c.case.title}</h2>
+				<div class="details">
+					<article data-reveal>
+						<h3><span class="tag">{letters[2]}1</span>{c.case.points[0].title}</h3>
+						<p>{c.case.points[0].text}</p>
+						<Share variant="drafting" />
+					</article>
+					<article data-reveal>
+						<h3><span class="tag">{letters[2]}2</span>{c.case.points[1].title}</h3>
+						<p>{c.case.points[1].text}</p>
+						<Lines variant="drafting" series={growth} domain={[-0.1, 0.2]} ticks={[-0.1, 0, 0.1, 0.2]} name="Revenue growth a year" width={560} />
+					</article>
+					<article data-reveal>
+						<h3><span class="tag">{letters[2]}3</span>{c.case.points[2].title}</h3>
+						<p>{c.case.points[2].text}</p>
+						<Lines variant="drafting" series={margin} domain={[0, 0.8]} ticks={[0, 0.2, 0.4, 0.6, 0.8]} name="Operating margin" width={560} refs={[{ value: v.ordinaryMargin, label: `ordinary company ${pct(v.ordinaryMargin)}` }]} />
+					</article>
+					<article data-reveal>
+						<h3><span class="tag">{letters[2]}4</span>{c.case.points[3].title}</h3>
+						<p>{c.case.points[3].text}</p>
+						<dl class="pair">
+							{c.case.points[3].figures!.map((f) => <div><dd>{f.value}</dd><dt>{f.label}</dt></div>)}
+						</dl>
+					</article>
+				</div>
+			</section>
+
+			<section class="sec" aria-labelledby="method-title">
+				<h2 id="method-title"><span class="marker">{letters[3]}</span>{c.method.title}</h2>
+				<ol class="process">
+					{c.method.steps.map((s, i) => (
+						<li data-reveal><span class="tag">{i + 1}</span><h3>{s.title}</h3><p>{s.text}</p></li>
+					))}
+				</ol>
+			</section>
+
+			<section class="sec" aria-labelledby="runs-title">
+				<h2 id="runs-title"><span class="marker">{letters[4]}</span>{c.runs.title}</h2>
+				<p class="intro">{c.runs.text}</p>
+				<figure class="chart">
+					<Runs variant="drafting" width={1200} />
+					<figcaption><span>Fig. {letters[4]}</span>{c.runs.note}</figcaption>
+				</figure>
+			</section>
+
+			<section class="sec" aria-labelledby="research-title">
+				<h2 id="research-title"><span class="marker">{letters[5]}</span>{c.research.title}</h2>
+				<table class="schedule">
+					<thead><tr><th scope="col" class="n">Quantity</th><th scope="col">Item</th></tr></thead>
+					<tbody>
+						{c.research.items.map((r) => <tr><td class="n">{r.value}</td><td>{r.label}</td></tr>)}
+					</tbody>
+				</table>
+			</section>
+
+			<section class="sec" id="chapters" aria-labelledby="chapters-title">
+				<h2 id="chapters-title"><span class="marker">{letters[6]}</span>{c.chapters.title}</h2>
+				<table class="schedule register">
+					<thead><tr><th scope="col">No.</th><th scope="col">Chapter</th><th scope="col">Contents</th></tr></thead>
+					<tbody>
+						{c.chapters.list.map((ch, i) => <tr><td>{String(i + 1).padStart(2, "0")}</td><td>{ch.title}</td><td>{ch.text}</td></tr>)}
+					</tbody>
+				</table>
+			</section>
+
+			<section class="sec" id="workbook" aria-labelledby="workbook-title">
+				<h2 id="workbook-title"><span class="marker">{letters[7]}</span>{c.workbook.title}</h2>
+				<div class="workbook">
+					<p>{c.workbook.text}</p>
+					<p class="small">{c.workbook.abridged}</p>
+					<p class="pending">{c.workbook.pending}</p>
+				</div>
+			</section>
+		</main>
+
+		<footer class="foot" id="about">
+			<div><span>Prepared by</span>{c.footer.author.replace("Prepared by ", "").replace(/\.$/, "")}</div>
+			<div><span>Basis</span>{c.footer.basis}</div>
+			<div><span>Advice</span>{c.footer.advice}</div>
+			<div><span>Privacy</span>{c.footer.privacy}</div>
+		</footer>
+	</div>
+</Page>

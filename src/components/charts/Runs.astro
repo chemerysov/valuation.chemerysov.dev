@@ -1,0 +1,46 @@
+---
+import { runDots, v, pence } from "../../lib/data";
+import { linear, r1, type Variant } from "../../lib/chart";
+
+interface Props {
+	variant: Variant;
+	// Width of the computer layout's drawing: about the width it is shown at,
+	// so that its text is drawn near its set size.
+	width?: number;
+}
+const { width = 720 } = Astro.props;
+const D0 = 300, D1 = 1250, BIN = 25;
+function layout(W: number, r: number, gapY: number) {
+	const x = linear(D0, D1, r + 2, W - r - 2);
+	const counts = new Map<number, number>();
+	const dots = runDots.map((value) => {
+		const bin = Math.floor(value / BIN) * BIN + BIN / 2;
+		const k = counts.get(bin) ?? 0;
+		counts.set(bin, k + 1);
+		return { value, cx: r1(x(bin)), k };
+	});
+	const tallest = Math.max(...counts.values());
+	const base = 26 + tallest * (2 * r + gapY);
+	return { W, H: base + 24, base, r, x, dots: dots.map((d) => ({ ...d, cy: r1(base - r - d.k * (2 * r + gapY)) })) };
+}
+const sizes = [
+	{ cls: "wide", g: layout(width, 5, 2), ticks: [300, 500, 700, 900, 1100] },
+	{ cls: "narrow", g: layout(360, 3.3, 1.4), ticks: [300, 700, 1100] },
+];
+---
+
+<div class="viz viz-runs" data-viz>
+	{sizes.map(({ cls, g, ticks }) => (
+		<svg class={cls} viewBox={`0 0 ${g.W} ${g.H}`} role="img" aria-label="One hundred dots, each standing for ten of the 1,000 simulated values per share, against the share price">
+			<line class="gl zero" x1="0" x2={g.W} y1={g.base + 1} y2={g.base + 1} />
+			{ticks.map((t) => (
+				<text class="ax" x={r1(g.x(t))} y={g.H - 4} text-anchor="middle">{t}p</text>
+			))}
+			{g.dots.map((d) => (
+				<circle class={d.value > v.price ? "dot dot-above pop" : "dot pop"} cx={d.cx} cy={d.cy} r={g.r} data-tip={`About ten runs near ${pence(d.value)}`} />
+			))}
+			<line class="ref" x1={r1(g.x(v.price))} x2={r1(g.x(v.price))} y1="8" y2={g.base + 1} />
+			<text class="ref-label" x={r1(g.x(v.price)) + 6} y="16">share price {pence(v.price, 1)}</text>
+		</svg>
+	))}
+</div>

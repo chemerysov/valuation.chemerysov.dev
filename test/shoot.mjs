@@ -1,0 +1,37 @@
+// Screenshots of each page at phone, tablet and computer widths in Chromium,
+// WebKit and Firefox, with any console error and any sideways overflow.
+//   node test/shoot.mjs [page ...]
+import { chromium, firefox, webkit } from "playwright";
+import { mkdir } from "node:fs/promises";
+
+const base = process.env.BASE ?? "http://localhost:8017";
+const pages = process.argv.slice(2).length ? process.argv.slice(2) : ["swiss", "drafting", "couture", "soft"];
+const sizes = [
+	["phone", 390, 844],
+	["tablet", 820, 1180],
+	["computer", 1440, 900],
+];
+const engines = (process.env.ENGINES ?? "chromium,webkit,firefox").split(",");
+const types = { chromium, webkit, firefox };
+await mkdir("test/shots", { recursive: true });
+
+for (const name of engines) {
+	const browser = await types[name].launch();
+	for (const [size, width, height] of sizes) {
+		const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: size === "computer" ? 1 : 2, reducedMotion: "reduce" });
+		for (const p of pages) {
+			const page = await context.newPage();
+			const errors = [];
+			page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+			page.on("pageerror", (e) => errors.push(String(e)));
+			await page.goto(`${base}/preview/${p}/`, { waitUntil: "networkidle" });
+			await page.evaluate(() => document.fonts.ready);
+			const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+			await page.screenshot({ path: `test/shots/${p}-${size}-${name}.png`, fullPage: true });
+			console.log(`${p} ${size} ${name}: overflow ${over}px${errors.length ? ", errors: " + errors.join(" | ") : ""}`);
+			await page.close();
+		}
+		await context.close();
+	}
+	await browser.close();
+}

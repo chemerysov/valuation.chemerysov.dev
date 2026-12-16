@@ -1,0 +1,127 @@
+---
+import { years, label, lastReported, pct } from "../../lib/data";
+import { linear, r1, type Variant } from "../../lib/chart";
+
+type S = (number | null)[];
+interface Props {
+	variant: Variant;
+	series: { base: S; bear: S; bull: S };
+	domain: [number, number];
+	ticks: number[];
+	refs?: { value: number; label: string }[];
+	name: string;
+	// Width of the computer layout's drawing: about the width it is shown at,
+	// so that its text is drawn near its set size.
+	width?: number;
+}
+const { series, domain, ticks, refs = [], name, width = 720 } = Astro.props;
+const first = series.base.findIndex((x) => x !== null);
+const last = years.length - 1;
+const idx = Array.from({ length: last - first + 1 }, (_, k) => first + k);
+const fmt = (x: number) => pct(x, 1);
+
+function layout(W: number, H: number, L: number, R: number, T: number, B: number) {
+	const x = linear(first, last, L, W - R);
+	const y = linear(domain[0], domain[1], H - B, T);
+	const cy = (v: number) => r1(y(Math.min(Math.max(v, domain[0]), domain[1])));
+	const pts = (s: S, from: number, to: number) =>
+		idx.filter((i) => i >= from && i <= to).map((i) => `${r1(x(i))},${cy(s[i] as number)}`).join(" ");
+	const fore = idx.filter((i) => i >= lastReported);
+	const upper = fore.map((i) => Math.max(series.bull[i] as number, series.bear[i] as number));
+	const lower = fore.map((i) => Math.min(series.bull[i] as number, series.bear[i] as number));
+	const band = [
+		...fore.map((i, k) => `${r1(x(i))},${cy(upper[k])}`),
+		...fore.map((i, k) => `${r1(x(i))},${cy(lower[k])}`).reverse(),
+	].join(" ");
+	const clipped = idx
+		.filter((i) => i <= lastReported)
+		.map((i) => ({ i, v: series.base[i] as number }))
+		.filter((p) => p.v < domain[0] || p.v > domain[1])
+		.map((p) => ({ ...p, x: r1(x(p.i)), y: cy(p.v), up: p.v > domain[1] }));
+	const step = x(first + 1) - x(first);
+	const cols = idx.map((i) => {
+		const tip =
+			i <= lastReported
+				? `${label(i)}: ${fmt(series.base[i] as number)}, reported`
+				: `${label(i)}: Base ${fmt(series.base[i] as number)}, Bear ${fmt(series.bear[i] as number)}, Bull ${fmt(series.bull[i] as number)}`;
+		return { i, x: r1(x(i) - step / 2), w: r1(step), cx: r1(x(i)), tip };
+	});
+	const ends = (["bull", "base", "bear"] as const).map((k) => ({ k, v: series[k][last] as number, y: cy(series[k][last] as number) }));
+	// Keep the end labels at least a line apart.
+	ends.sort((a, b) => a.y - b.y);
+	for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 14) ends[k].y = ends[k - 1].y + 14;
+	return { W, H, L, R, T, B, x, y, cy, pts, band, clipped, cols, ends, dot: (i: number) => ({ x: r1(x(i)), y: cy(series.base[i] as number) }) };
+}
+const wide = layout(width, Math.round(width * 0.42), 50, 84, 22, 30);
+const narrow = layout(360, 250, 40, 70, 22, 28);
+const xTicksWide = [first, lastReported, years.indexOf(2036), last];
+const xTicksNarrow = [first, lastReported, last];
+const layouts = [
+	{ cls: "wide", g: wide, xt: xTicksWide },
+	{ cls: "narrow", g: narrow, xt: xTicksNarrow },
+];
+const capital = { base: "Base", bear: "Bear", bull: "Bull" } as const;
+---
+
+<div class="viz viz-lines" data-viz>
+	{layouts.map(({ cls, g, xt }) => (
+		<svg class={cls} viewBox={`0 0 ${g.W} ${g.H}`} role="img" aria-label={`${name}, reported to 2025 and forecast to 2056 in three scenarios`}>
+			{ticks.map((t) => (
+				<g>
+					<line class={t === 0 ? "gl zero" : "gl"} x1={g.L} x2={g.W - g.R} y1={g.cy(t)} y2={g.cy(t)} />
+					<text class="ax" x={g.L - 8} y={g.cy(t) + 4} text-anchor="end">{pct(t, 0)}</text>
+				</g>
+			))}
+			{xt.map((i) => (
+				<text class="ax" x={r1(g.x(i))} y={g.H - 8} text-anchor="middle">{years[i]}</text>
+			))}
+			<line class="divider" x1={r1(g.x(lastReported))} x2={r1(g.x(lastReported))} y1={g.T - 14} y2={g.H - g.B} />
+			<text class="ax" x={r1(g.x(lastReported)) - 6} y={g.T - 8} text-anchor="end">reported</text>
+			<text class="ax" x={r1(g.x(lastReported)) + 6} y={g.T - 8}>forecast</text>
+			{refs.map((r) => (
+				<g>
+					<line class="ref" x1={g.L} x2={g.W - g.R} y1={g.cy(r.value)} y2={g.cy(r.value)} />
+					<text class="ref-label" x={g.L + 6} y={g.cy(r.value) - 6}>{r.label}</text>
+				</g>
+			))}
+			<polygon class="band reveal-fade" points={g.band} />
+			<polyline class="ln ln-base draw" points={g.pts(series.base, lastReported, last)} pathLength="1" />
+			<polyline class="ln ln-actual draw" points={g.pts(series.base, first, lastReported)} pathLength="1" />
+			{idx.filter((i) => i <= lastReported).map((i) => <circle class="dot" cx={g.dot(i).x} cy={g.dot(i).y} r="3" />)}
+			{g.clipped.map((p) => (
+				<text class="vl clip" x={p.x + 7} y={p.up ? p.y + 10 : p.y - 2}>{fmt(p.v)} <tspan class="sub">{label(p.i)}</tspan></text>
+			))}
+			{g.ends.map((e) => (
+				<text class={`lb end-${e.k}`} x={g.W - g.R + 8} y={e.y + 4}>{capital[e.k]} {fmt(e.v)}</text>
+			))}
+			{g.cols.map((c) => (
+				<g class="col" data-tip={c.tip}>
+					<rect class="hit" x={c.x} y={g.T} width={c.w} height={g.H - g.T - g.B} />
+					<line class="hair" x1={c.cx} x2={c.cx} y1={g.T} y2={g.H - g.B} />
+				</g>
+			))}
+		</svg>
+	))}
+	<details class="figures">
+		<summary>Figures</summary>
+		<table>
+			<thead><tr><th scope="col">Year</th><th scope="col" class="n">Bear</th><th scope="col" class="n">Base</th><th scope="col" class="n">Bull</th></tr></thead>
+			<tbody>
+				{idx.map((i) => (
+					<tr>
+						<th scope="row">{label(i)}</th>
+						{i <= lastReported ? (
+							<td class="n" colspan="3">{fmt(series.base[i] as number)}</td>
+						) : (
+							<>
+								<td class="n">{fmt(series.bear[i] as number)}</td>
+								<td class="n">{fmt(series.base[i] as number)}</td>
+								<td class="n">{fmt(series.bull[i] as number)}</td>
+							</>
+						)}
+					</tr>
+				))}
+			</tbody>
+		</table>
+	</details>
+</div>

@@ -1,0 +1,24 @@
+---
+import "@fontsource-variable/archivo/wght.css";
+import "../styles/index.css";
+import Page from "../layouts/Page.astro";
+
+const directions = [
+	{ href: "/preview/swiss/", name: "Swiss", text: "One large number on a strict grid, greys with a single blue." },
+	{ href: "/preview/drafting/", name: "Drafting table", text: "The valuation drawn like a technical drawing: outlines, dimension lines, notes and schedules." },
+	{ href: "/preview/couture/", name: "Couture", text: "Italic Bodoni on blush, burgundy marks and an editorial rhythm." },
+	{ href: "/preview/soft/", name: "Soft modern", text: "Pastel colour fields, rounded cards and a violet accent." },
+];
+---
+
+<Page title="Valuation: design directions" description="Four design directions for the valuation site." theme="theme-index">
+	<main>
+		<h1>Design directions</h1>
+		<p class="lead">The same home page, the same text and the same charts in four directions. The chapters and the workbook download are not part of these previews.</p>
+		<ol>
+			{directions.map((d, i) => (
+				<li><a href={d.href}><span>{i + 1}</span><strong>{d.name}</strong><em>{d.text}</em></a></li>
+			))}
+		</ol>
+	</main>
+</Page>

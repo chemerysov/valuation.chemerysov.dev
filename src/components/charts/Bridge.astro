@@ -1,0 +1,102 @@
+---
+import { bridge, v, pence, signedPence } from "../../lib/data";
+import { bars, linear, r1, type Variant } from "../../lib/chart";
+
+interface Props {
+	variant: Variant;
+	// Width of the computer layout's drawing: about the width it is shown at,
+	// so that its text is drawn near its set size.
+	width?: number;
+}
+const { variant, width = 720 } = Astro.props;
+const b = bars[variant];
+const MAX = 650;
+
+let cum = 0;
+const steps = bridge.map((s, i) => {
+	const a = s.kind === "total" ? 0 : cum;
+	const end = s.kind === "total" ? s.value : cum + s.value;
+	cum = end;
+	const text = s.kind === "total" ? pence(s.value, 1) : signedPence(s.value);
+	return { ...s, i, lo: Math.min(a, end), hi: Math.max(a, end), end, text, tip: `${s.label} ${s.sub}: ${text}. ${s.note}` };
+});
+const cls = (s: (typeof steps)[number]) =>
+	["m", s.kind === "total" ? "m-total" : s.value < 0 ? "m-neg" : "m-pos", s.key === "expected" ? "m-final" : ""].join(" ");
+
+// Computer: one column per step.
+const W = width, H = 340, L = 40, R = 12, T = 34, B = 58;
+const y = linear(0, MAX, H - B, T);
+const cw = (W - L - R) / steps.length;
+const wide = steps.map((s) => {
+	const cx = L + cw * (s.i + 0.5);
+	return { ...s, cx: r1(cx), x: r1(cx - b.column / 2), top: r1(y(s.hi)), h: r1(y(s.lo) - y(s.hi)), next: r1(y(s.end)) };
+});
+
+// Phone: one row per step.
+const PW = 360, RH = 46, PT = 30;
+const PH = PT + steps.length * RH + 22;
+const x = linear(0, MAX, 0, PW);
+const narrow = steps.map((s) => {
+	const y0 = PT + s.i * RH;
+	return { ...s, y0, x: r1(x(s.lo)), w: r1(x(s.hi) - x(s.lo)), barY: y0 + 18 };
+});
+const price = v.price;
+const rx = b.round ? b.column / 2 : 0;
+const rxRow = b.round ? b.row / 2 : 0;
+---
+
+<div class="viz viz-bridge" data-viz>
+	<svg class="wide" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Value bridge in pence, from the three weighted scenario values to the expected value per share">
+		{[0, 200, 400, 600].map((t) => (
+			<g>
+				<line class="gl" x1={L} x2={W - R} y1={r1(y(t))} y2={r1(y(t))} />
+				<text class="ax" x={L - 8} y={r1(y(t)) + 4} text-anchor="end">{t}</text>
+			</g>
+		))}
+		{wide.slice(0, -1).map((s) => (
+			<line class="cn" x1={s.cx + b.column / 2} x2={s.cx + cw - b.column / 2} y1={s.next} y2={s.next} />
+		))}
+		<line class="ref" x1={L} x2={W - R} y1={r1(y(price))} y2={r1(y(price))} />
+		<text class="ref-label" x={L + 4} y={r1(y(price)) - 7}>share price {pence(price, 1)}</text>
+		{wide.map((s) => (
+			<g class="step" data-step={s.key}>
+				<rect class={cls(s) + " grow-y"} x={s.x} y={s.top} width={b.column} height={s.h} rx={Math.min(rx, s.h / 2)} tabindex="0" aria-label={s.tip} data-tip={s.tip} />
+				{variant === "drafting" && s.kind === "delta" && s.i > 3 && (
+					<g class="dim">
+						<line x1={s.cx + b.column / 2 + 8} x2={s.cx + b.column / 2 + 8} y1={s.top} y2={s.top + s.h} />
+						<line x1={s.cx + b.column / 2 + 4} x2={s.cx + b.column / 2 + 12} y1={s.top} y2={s.top} />
+						<line x1={s.cx + b.column / 2 + 4} x2={s.cx + b.column / 2 + 12} y1={s.top + s.h} y2={s.top + s.h} />
+					</g>
+				)}
+				<text class="vl" x={s.cx} y={s.top - 8} text-anchor="middle">{s.text}</text>
+				<text class="lb" x={s.cx} y={H - B + 20} text-anchor="middle">{s.label}</text>
+				<text class="lb sub" x={s.cx} y={H - B + 35} text-anchor="middle">{s.sub}</text>
+			</g>
+		))}
+	</svg>
+	<svg class="narrow" viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label="Value bridge in pence, from the three weighted scenario values to the expected value per share">
+		<line class="ref" x1={r1(x(price))} x2={r1(x(price))} y1={PT - 10} y2={PH - 22} />
+		<text class="ref-label" x={r1(x(price)) - 6} y={PT - 14} text-anchor="end">share price {pence(price, 1)}</text>
+		{narrow.map((s) => (
+			<g class="step" data-step={s.key}>
+				<text class="lb" x="0" y={s.y0 + 12}>{s.label} <tspan class="sub">{s.sub}</tspan></text>
+				<text class="vl" x={PW} y={s.y0 + 12} text-anchor="end">{s.text}</text>
+				<rect class={cls(s) + " grow-x"} x={s.x} y={s.barY} width={Math.max(s.w, 1)} height={b.row} rx={Math.min(rxRow, s.w / 2)} data-tip={s.tip} />
+			</g>
+		))}
+		{[0, 200, 400, 600].map((t) => (
+			<text class="ax" x={r1(x(t))} y={PH - 4} text-anchor={t === 0 ? "start" : "middle"}>{t}p</text>
+		))}
+	</svg>
+	<details class="figures">
+		<summary>Figures</summary>
+		<table>
+			<thead><tr><th scope="col">Step</th><th scope="col" class="n">Pence per share</th></tr></thead>
+			<tbody>
+				{steps.map((s) => (
+					<tr class={s.kind === "total" ? "total" : ""}><th scope="row">{s.note}</th><td class="n">{s.text}</td></tr>
+				))}
+			</tbody>
+		</table>
+	</details>
+</div>

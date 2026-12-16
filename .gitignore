@@ -1,0 +1,11 @@
+# Built and installed, never committed.
+node_modules/
+dist/
+.astro/
+test/shots/
+
+.DS_Store
+
+# Agent instructions, kept elsewhere and linked here.
+CLAUDE.md
+AGENTS.md

@@ -1,0 +1,43 @@
+---
+import { portals, pct, gbp } from "../../lib/data";
+import { r1, type Variant } from "../../lib/chart";
+
+interface Props {
+	variant: Variant;
+}
+const { variant } = Astro.props;
+const round = variant === "soft";
+function layout(W: number) {
+	const gap = 2;
+	let x0 = 0;
+	return portals.map((p, i) => {
+		const w = (W - gap * (portals.length - 1)) * p.share;
+		const part = { ...p, i, x: r1(x0), w: r1(w), fits: w > 44, tip: `${p.name}: ${gbp(p.value)}, ${pct(p.share)} of the three portals' revenue in 2025` };
+		x0 += w + gap;
+		return part;
+	});
+}
+const H = 28;
+const sizes = [
+	{ cls: "wide", W: 720, parts: layout(720) },
+	{ cls: "narrow", W: 360, parts: layout(360) },
+];
+---
+
+<div class="viz viz-share" data-viz>
+	{sizes.map(({ cls, W, parts }) => (
+		<svg class={cls} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Revenue of the three UK property portals in 2025, by portal">
+			{parts.map((p) => (
+				<g>
+					<rect class={`m share-${p.i} grow-x`} x={p.x} y="0" width={p.w} height={H} rx={round ? 8 : 0} tabindex={cls === "wide" ? "0" : undefined} aria-label={p.tip} data-tip={p.tip} />
+					{p.fits && <text class={`in share-in-${p.i}`} x={p.x + 10} y={H / 2 + 4}>{pct(p.share, 0)}</text>}
+				</g>
+			))}
+		</svg>
+	))}
+	<ul class="legend">
+		{portals.map((p, i) => (
+			<li><span class={`key share-${i}`} aria-hidden="true"></span>{p.name} <span class="legend-value">{gbp(p.value)}</span></li>
+		))}
+	</ul>
+</div>
