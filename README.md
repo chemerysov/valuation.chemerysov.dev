@@ -1,4 +1,4 @@
-# valuation
+# valuation.chemerysov.dev
 
 An equity valuation of Rightmove plc, presented as a website at valuation.chemerysov.dev. Built with Astro.
 
