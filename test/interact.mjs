@@ -1,10 +1,15 @@
 // Hover a bar, focus one with the keyboard and hover a step of the explanation;
 // screenshots of each: node test/interact.mjs page [engine]
 import { chromium, firefox, webkit } from "playwright";
+import { serve } from "./serve.mjs";
+
+// The built site, on a port of its own; BASE names another address instead.
+const own = process.env.BASE ? null : await serve();
+const base = process.env.BASE ?? own.url;
 const [p = "swiss", engine = "chromium"] = process.argv.slice(2);
 const b = await { chromium, firefox, webkit }[engine].launch();
 const page = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
-await page.goto(`http://localhost:8017/preview/${p}/`, { waitUntil: "networkidle" });
+await page.goto(`${base}/preview/${p}/`, { waitUntil: "networkidle" });
 const bridge = page.locator(".viz-bridge");
 await bridge.scrollIntoViewIfNeeded();
 await page.waitForTimeout(1600);
@@ -22,3 +27,4 @@ await page.locator('.viz-bridge .wide [data-step="bear"] rect').focus();
 const focusTip = await page.locator(".tip").textContent();
 console.log(JSON.stringify({ p, engine, visible, tip, lit, focusTip }));
 await b.close();
+own?.close();

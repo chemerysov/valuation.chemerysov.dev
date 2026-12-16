@@ -1,10 +1,15 @@
-// Screenshots of each page at phone, tablet and computer widths in Chromium,
-// WebKit and Firefox, with any console error and any sideways overflow.
+// Screenshots of each page of the build (pnpm build first) at phone, tablet
+// and computer widths in Chromium, WebKit and Firefox, with any console error
+// and any sideways overflow.
 //   node test/shoot.mjs [page ...]
 import { chromium, firefox, webkit } from "playwright";
 import { mkdir } from "node:fs/promises";
+import { serve } from "./serve.mjs";
 
-const base = process.env.BASE ?? "http://localhost:8017";
+// The built site, on a port of its own; BASE names another address instead.
+const own = process.env.BASE ? null : await serve();
+const base = process.env.BASE ?? own.url;
+
 const pages = process.argv.slice(2).length ? process.argv.slice(2) : ["swiss", "drafting", "couture", "soft"];
 const sizes = [
 	["phone", 390, 844],
@@ -35,3 +40,4 @@ for (const name of engines) {
 	}
 	await browser.close();
 }
+own?.close();
