@@ -43,12 +43,13 @@ function layout(W: number, H: number) {
 	return { W, H, L, R, T, B, sx, sy, fit, eq };
 }
 const wide = layout(width, height);
+const mid = layout(Math.min(820, width), Math.round(height * 0.92));
 const narrow = layout(360, 300);
 const tip = (p: Point) => `${p.label}: ${ax.label} ${ax.format(p.x)}, ${ay.label} ${ay.format(p.y)}`;
 ---
 
 <div class="viz viz-scatter" data-viz>
-	{[{ cls: "wide", g: wide }, { cls: "narrow", g: narrow }].map(({ cls, g }) => (
+	{[{ cls: "wide", g: wide }, { cls: "mid", g: mid }, { cls: "narrow", g: narrow }].map(({ cls, g }) => (
 		<svg class={cls} viewBox={`0 0 ${g.W} ${g.H}`} role="img" aria-label={name}>
 			{ay.ticks.map((t) => (
 				<g>

@@ -20,6 +20,7 @@ const present = chapters.filter((ch) => bodies[`../chapters/${ch.slug}.astro`]);
 			<div><dt>Value per share on its own</dt><dd>{c.hero.value}</dd></div>
 			<div><dt>Share price</dt><dd>{c.hero.price}</dd></div>
 		</dl>
+		<p class="print-only print-meta">No rating or price target; the author holds no position in Rightmove plc. Disclosures: valuation.chemerysov.dev/disclosures/</p>
 		<p class="no-print report-pdf"><a class="button" href="/files/rightmove-valuation.pdf" download>Download the whole report (PDF)</a></p>
 		<ol class="contents">
 			{present.map((ch, i) => <li><a href={`#${ch.slug}`}><span>{i + 1}</span><span>{ch.title}</span></a></li>)}

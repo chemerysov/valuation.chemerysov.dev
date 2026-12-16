@@ -31,12 +31,15 @@ const cls = (s: (typeof steps)[number]) =>
 	["m", s.kind === "scenario" ? "m-scenario" : s.kind === "total" ? "m-total" : s.value < 0 ? "m-neg" : "m-pos", s.key === "expected" ? "m-final" : ""].join(" ");
 
 // Computer: one column per step, the scenarios set apart.
-const W = width, H = 380, L = 40, R = 12, T = 46, B = 58, SPLIT = 36;
+// A middle drawing, for tablets and print, is laid out the same way.
+const H = 380, L = 40, R = 12, T = 46, B = 58, SPLIT = 36;
 const y = linear(0, MAX, H - B, T);
-const cw = (W - L - R - SPLIT) / steps.length;
-const cxOf = (i: number) => L + cw * (i + 0.5) + (i >= firstBridge ? SPLIT : 0);
-const wide = steps.map((s) => ({ ...s, cx: r1(cxOf(s.i)), x: r1(cxOf(s.i) - b.column / 2), top: r1(y(s.hi)), h: r1(y(s.lo) - y(s.hi)), level: r1(y(s.end)) }));
-const divider = r1(L + cw * firstBridge + SPLIT / 2);
+const layouts = [width, Math.min(820, width)].map((W, k) => {
+	const cw = (W - L - R - SPLIT) / steps.length;
+	const cxOf = (i: number) => L + cw * (i + 0.5) + (i >= firstBridge ? SPLIT : 0);
+	const wide = steps.map((s) => ({ ...s, cx: r1(cxOf(s.i)), x: r1(cxOf(s.i) - b.column / 2), top: r1(y(s.hi)), h: r1(y(s.lo) - y(s.hi)), level: r1(y(s.end)) }));
+	return { c: k ? "mid" : "wide", W, cw, wide, divider: r1(L + cw * firstBridge + SPLIT / 2) };
+});
 
 // Phone: one row per step, the scenarios set apart.
 const PW = 360, RH = 46, PT = 48, GAP = 30;
@@ -53,37 +56,39 @@ const weights = (["bear", "base", "bull"] as const).map((k) => pct(v.scenarios[k
 ---
 
 <div class="viz viz-bridge" data-viz>
-	<svg class="wide" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The three scenario values, then the bridge in pence from their weighted value to the expected value per share">
-		{TICKS.map((t) => (
-			<g>
-				<line class="gl" x1={L} x2={W - R} y1={r1(y(t))} y2={r1(y(t))} />
-				<text class="ax" x={L - 8} y={r1(y(t)) + 4} text-anchor="end">{t}</text>
-			</g>
-		))}
-		<line class="divider" x1={divider} x2={divider} y1={T - 30} y2={H - B} />
-		<text class="group" x={r1((L + divider) / 2)} y={T - 24} text-anchor="middle">Scenarios, weighted {weights}</text>
-		<text class="group" x={r1((divider + W - R) / 2)} y={T - 24} text-anchor="middle">From the weighted value to the expected value</text>
-		{wide.slice(firstBridge, -1).map((s) => (
-			<line class="cn" x1={s.cx + b.column / 2} x2={s.cx + cw - b.column / 2} y1={s.level} y2={s.level} />
-		))}
-		<line class="ref" x1={L} x2={W - R} y1={r1(y(price))} y2={r1(y(price))} />
-		<text class="ref-label" x={L + 6} y={r1(y(price)) + 17}>Share price {pence(price, 1)}</text>
-		{wide.map((s) => (
-			<g class="step" data-step={s.key}>
-				<rect class={cls(s) + " grow-y"} x={s.x} y={s.top} width={b.column} height={s.h} rx={Math.min(rx, s.h / 2)} tabindex="0" aria-label={s.tip} data-tip={s.tip} />
-				{variant === "drafting" && s.kind === "delta" && (
-					<g class="dim">
-						<line x1={s.cx + b.column / 2 + 8} x2={s.cx + b.column / 2 + 8} y1={s.top} y2={s.top + s.h} />
-						<line x1={s.cx + b.column / 2 + 4} x2={s.cx + b.column / 2 + 12} y1={s.top} y2={s.top} />
-						<line x1={s.cx + b.column / 2 + 4} x2={s.cx + b.column / 2 + 12} y1={s.top + s.h} y2={s.top + s.h} />
-					</g>
-				)}
-				<text class="vl" x={s.cx} y={s.top - 8} text-anchor="middle">{s.text}</text>
-				<text class="lb" x={s.cx} y={H - B + 20} text-anchor="middle">{s.label}</text>
-				<text class="lb sub" x={s.cx} y={H - B + 35} text-anchor="middle">{s.sub}</text>
-			</g>
-		))}
-	</svg>
+{layouts.map(({ c, W, cw, wide, divider }) => (
+		<svg class={c} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The three scenario values, then the bridge in pence from their weighted value to the expected value per share">
+			{TICKS.map((t) => (
+				<g>
+					<line class="gl" x1={L} x2={W - R} y1={r1(y(t))} y2={r1(y(t))} />
+					<text class="ax" x={L - 8} y={r1(y(t)) + 4} text-anchor="end">{t}</text>
+				</g>
+			))}
+			<line class="divider" x1={divider} x2={divider} y1={T - 30} y2={H - B} />
+			<text class="group" x={r1((L + divider) / 2)} y={T - 24} text-anchor="middle">Scenarios, weighted {weights}</text>
+			<text class="group" x={r1((divider + W - R) / 2)} y={T - 24} text-anchor="middle">From the weighted value to the expected value</text>
+			{wide.slice(firstBridge, -1).map((s) => (
+				<line class="cn" x1={s.cx + b.column / 2} x2={s.cx + cw - b.column / 2} y1={s.level} y2={s.level} />
+			))}
+			<line class="ref" x1={L} x2={W - R} y1={r1(y(price))} y2={r1(y(price))} />
+			<text class="ref-label" x={L + 6} y={r1(y(price)) + 17}>Share price {pence(price, 1)}</text>
+			{wide.map((s) => (
+				<g class="step" data-step={s.key}>
+					<rect class={cls(s) + " grow-y"} x={s.x} y={s.top} width={b.column} height={s.h} rx={Math.min(rx, s.h / 2)} tabindex={c === "wide" ? "0" : undefined} aria-label={s.tip} data-tip={s.tip} />
+					{variant === "drafting" && s.kind === "delta" && (
+						<g class="dim">
+							<line x1={s.cx + b.column / 2 + 8} x2={s.cx + b.column / 2 + 8} y1={s.top} y2={s.top + s.h} />
+							<line x1={s.cx + b.column / 2 + 4} x2={s.cx + b.column / 2 + 12} y1={s.top} y2={s.top} />
+							<line x1={s.cx + b.column / 2 + 4} x2={s.cx + b.column / 2 + 12} y1={s.top + s.h} y2={s.top + s.h} />
+						</g>
+					)}
+					<text class="vl" x={s.cx} y={s.top - 8} text-anchor="middle">{s.text}</text>
+					<text class="lb" x={s.cx} y={H - B + 20} text-anchor="middle">{s.label}</text>
+					<text class="lb sub" x={s.cx} y={H - B + 35} text-anchor="middle">{s.sub}</text>
+				</g>
+			))}
+		</svg>
+	))}
 	<svg class="narrow" viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label="The three scenario values, then the bridge in pence from their weighted value to the expected value per share">
 		<text class="group" x="0" y={PT - 22}>Scenarios</text>
 		<text class="group" x="0" y={PT + firstBridge * RH + GAP - 22}>From the weighted value</text>

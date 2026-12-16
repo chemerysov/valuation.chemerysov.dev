@@ -1,6 +1,6 @@
 // Screenshot of one element: node test/part.mjs /path/ selector index width [engine]
 import { chromium, firefox, webkit } from "playwright";
-import { serve } from "./serve.mjs";
+import { serve } from "../tools/serve.mjs";
 
 // The built site, on a port of its own; BASE names another address instead.
 const own = process.env.BASE ? null : await serve();

@@ -1,0 +1,56 @@
+---
+import Site from "../layouts/Site.astro";
+import PageHead from "../components/report/PageHead.astro";
+import Section from "../components/report/Section.astro";
+import { workbook } from "../lib/files";
+
+const sources = [
+	["Rightmove plc: annual reports, half-year results, trading updates and announcements", "Reported figures, guidance, share counts", "Published by the company; figures quoted with their source"],
+	["The 14 listed peers: annual and interim reports, filings with the US Securities and Exchange Commission", "Peer multiples, long-run growth and cash conversion", "Published by each company; figures quoted with their source"],
+	["Companies House", "Accounts of the owners of Zoopla and OnTheMarket", "Public register"],
+	["Bank of England: database and A Millennium of Macroeconomic Data", "Gilt yields, Bank Rate, exchange rates", "Open Government Licence v3.0"],
+	["Office for National Statistics, NOMIS and the Office for Budget Responsibility", "Economy, prices, earnings, business counts, productivity", "Open Government Licence v3.0"],
+	["Competition Appeal Tribunal", "Records of the Newman claim and of 78 collective actions", "Public records"],
+	["Damodaran Online (New York University)", "Equity risk premium, betas, margins and costs of capital by industry", "Free to use with attribution"],
+	["Yahoo Finance", "Share prices, index levels and peers' analyst forecasts", "Personal use: the series are left out of the download"],
+	["FTSE Russell", "FTSE All-Share and FTSE 250 levels, through Yahoo Finance", "Licensed index data: the levels are left out of the download"],
+	["Modular Finance, for Rightmove's investor site", "Analysts' consensus forecasts for Rightmove", "Left out of the download"],
+];
+---
+
+<Site title="Data and licences: Rightmove plc, an equity valuation" description="Download the valuation workbook, and see where its data comes from and what may be shared." section="data">
+	<PageHead kicker="Workbook, data and licences" title="The workbook" lede="The figures on this site come from one Excel workbook: fourteen sheets of formulas on public sources. It can be downloaded in full except for the data that its licences do not allow to be shared." />
+
+	<Section id="data-download" title="Download">
+		<div class="download">
+			<a class="button" href={workbook.href} download>Download the workbook (Excel{workbook.size && `, ${workbook.size}`})</a>
+			<dl class="download-note">
+				<div>
+					<dt class="label">Left out of the download</dt>
+					<dd>The weekly and monthly series of share prices and index levels on the Price_Data sheet, and the analysts' forecasts behind the peer multiples on Comps, are replaced by their values or removed. Their licences (Yahoo Finance, FTSE Russell, Modular Finance) do not allow them to be passed on.</dd>
+				</div>
+				<div>
+					<dt class="label">Kept</dt>
+					<dd>Every figure calculated from them stays, as a value with its source: betas, returns, sensitivities to gilt yields and the peer multiples. Every other sheet is complete, with its formulas.</dd>
+				</div>
+			</dl>
+		</div>
+	</Section>
+
+	<Section id="data-sources" title="Sources and their terms">
+		<div class="schedule-wrap">
+			<table class="schedule">
+				<caption class="sr-only">Sources of the data, what each is used for and its terms</caption>
+				<thead><tr><th scope="col">Source</th><th scope="col">Used for</th><th scope="col">Terms</th></tr></thead>
+				<tbody>
+					{sources.map(([s, u, t]) => <tr><th scope="row">{s}</th><td>{u}</td><td class="note">{t}</td></tr>)}
+				</tbody>
+			</table>
+		</div>
+		<div class="prose notices">
+			<p>Contains public sector information licensed under the Open Government Licence v3.0.</p>
+			<p>FTSE® and FTSE All-Share are trade marks of the London Stock Exchange Group companies; FTSE Russell does not endorse this valuation.</p>
+			<p>Type: IBM Plex Sans, IBM Plex Sans Condensed and IBM Plex Mono, © IBM Corp., under the SIL Open Font License 1.1 (<a href="/fonts/IBM-Plex-Sans-OFL.txt">Sans</a>, <a href="/fonts/IBM-Plex-Sans-Condensed-OFL.txt">Sans Condensed</a>, <a href="/fonts/IBM-Plex-Mono-OFL.txt">Mono</a>).</p>
+		</div>
+	</Section>
+</Site>

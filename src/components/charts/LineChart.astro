@@ -123,8 +123,12 @@ const endLabels = series
 const longest = Math.max(0, ...endLabels.map((e) => e.label.length));
 const wide = layout(width, height, 52, longest ? Math.round(longest * 7.2 + 14) : 16, xTicks ?? defaultTicks(6));
 const narrow = layout(360, 250, 42, longest ? Math.min(Math.round(longest * 6.6 + 10), 150) : 12, xTicksNarrow ?? xTicks?.filter((_, i, a) => i === 0 || i === a.length - 1 || a.length <= 3) ?? defaultTicks(3));
+// The middle drawing, for tablets and print.
+const MID = 820;
+const mid = layout(Math.min(MID, width), Math.round(height * 0.92), 52, longest ? Math.round(longest * 7.2 + 14) : 16, xTicks ?? defaultTicks(5));
 const layouts = [
 	{ cls: "wide", g: wide },
+	{ cls: "mid", g: mid },
 	{ cls: "narrow", g: narrow },
 ];
 ---

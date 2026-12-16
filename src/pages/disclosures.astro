@@ -1,0 +1,57 @@
+---
+import Site from "../layouts/Site.astro";
+import PageHead from "../components/report/PageHead.astro";
+import Section from "../components/report/Section.astro";
+import { v, pence } from "../lib/data";
+import { copy as c } from "../lib/copy";
+---
+
+<Site title="Disclosures: Rightmove plc, an equity valuation" description="What this valuation is, who prepared it, its interests and its limits." section="disclosures">
+	<PageHead kicker="Disclosures" title="What this valuation is, and is not" lede="An independent valuation of a listed company, prepared as a portfolio project. It makes no recommendation and sets no price target." />
+
+	<Section id="disclosures-what" title="No recommendation">
+		<div class="prose">
+			<p>
+				This site presents a valuation of Rightmove plc for its method and reasoning. It gives no buy, hold or sell rating and no price target, does not propose any investment decision, and is not investment advice, investment research or an offer or invitation to buy or sell any security. Nothing on it should be relied on in deciding whether to invest. The value of shares can fall as well as rise.
+			</p>
+			<p>
+				Its presentation follows, voluntarily, the rules that UK law sets for investment recommendations (the UK Market Abuse Regulation and its rules on the fair presentation of recommendations): it names who prepared it, separates facts from estimates, names the source of every figure, labels every projection with its assumptions, and states its date and the author's interests.
+			</p>
+		</div>
+	</Section>
+
+	<Section id="disclosures-who" title="Who prepared it">
+		<div class="prose">
+			<p>
+				Andrii Chemerysov, an individual, prepared the valuation and the site (<a href="/about/">about</a>). The author is not authorised or regulated by the Financial Conduct Authority and does not provide investment services.
+			</p>
+		</div>
+	</Section>
+
+	<Section id="disclosures-interests" title="Interests">
+		<div class="prose">
+			<p>
+				The author holds no shares of Rightmove plc and no other position in it, and, to the author's knowledge, neither do members of the author's family or close friends.
+			</p>
+		</div>
+	</Section>
+
+	<Section id="disclosures-date" title="Date and figures">
+		<div class="prose">
+			<p>
+				The valuation date is {c.date}. Market figures are those of that date: Rightmove's share price is its closing price of {pence(v.price, 1)} on the London Stock Exchange. Reported figures come from company reports and other public sources named beside each figure; years marked E, and every scenario, are estimates. The valuation is not updated as markets or the company change; only its final version is shown.
+			</p>
+			<p>
+				The sources are believed to be reliable, but their accuracy is not guaranteed, and the estimates rest on judgements that are set out in the chapters. Where a source's licence limits what may be shared, the <a href="/data/">data and licences</a> page says so.
+			</p>
+		</div>
+	</Section>
+
+	<Section id="disclosures-privacy" title="Privacy">
+		<div class="prose">
+			<p>
+				The site sets no cookies, runs no analytics and loads nothing from other servers, and the server keeps no record of visitors' addresses. Nothing about visitors is collected, so there is no cookie banner.
+			</p>
+		</div>
+	</Section>
+</Site>

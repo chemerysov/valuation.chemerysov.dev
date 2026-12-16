@@ -26,7 +26,7 @@ const tip = (p: { name: string; value: number; share: number }) => `${p.name}: $
 ---
 
 <div class="viz viz-share" data-viz>
-	{[{ cls: "wide", W: 720 }, { cls: "narrow", W: 360 }].map(({ cls, W }) => (
+	{[{ cls: "wide", W: 1120 }, { cls: "mid", W: 820 }, { cls: "narrow", W: 360 }].map(({ cls, W }) => (
 		<svg class={cls} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={name}>
 			{layout(W).map((p) => (
 				<g>

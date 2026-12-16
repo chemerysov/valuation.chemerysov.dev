@@ -53,11 +53,13 @@ function layout(W: number, H: number, L: number, R: number, T: number, B: number
 	return { W, H, L, R, T, B, x, y, cy, pts, band, clipped, cols, ends, dot: (i: number) => ({ x: r1(x(i)), y: cy(series.base[i] as number) }) };
 }
 const wide = layout(width, Math.round(width * 0.42), 50, 84, 22, 30);
+const mid = layout(Math.min(820, width), Math.round(Math.min(820, width) * 0.42), 50, 84, 22, 30);
 const narrow = layout(360, 250, 40, 70, 22, 28);
 const xTicksWide = [first, lastReported, years.indexOf(2036), last];
 const xTicksNarrow = [first, lastReported, last];
 const layouts = [
 	{ cls: "wide", g: wide, xt: xTicksWide },
+	{ cls: "mid", g: mid, xt: xTicksWide },
 	{ cls: "narrow", g: narrow, xt: xTicksNarrow },
 ];
 const capital = { base: "Base", bear: "Bear", bull: "Bull" } as const;

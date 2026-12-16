@@ -261,28 +261,6 @@
 .workbook p + p {
 	margin-top: 12px;
 }
-.button {
-	display: inline-flex;
-	align-items: center;
-	gap: 10px;
-	min-height: 44px;
-	margin-top: 20px;
-	padding: 0 18px;
-	border: 1.5px solid var(--ink);
-	background: var(--paper);
-	font-family: var(--font-data);
-	font-size: 13px;
-	text-transform: uppercase;
-	letter-spacing: 0.06em;
-	text-decoration: none;
-}
-@media (hover: hover) {
-	.button:hover {
-		background: var(--ink);
-		color: var(--paper);
-	}
-}
-
 @media (max-width: 899px) {
 	.hero,
 	.with-notes,

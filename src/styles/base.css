@@ -54,14 +54,34 @@ svg {
 	height: auto;
 	overflow: visible;
 }
+/* Each chart has a computer drawing, a middle one for tablets and print, and
+   one for phones; only one shows. */
+.viz .mid,
 .viz .narrow {
 	display: none;
 }
-@media (max-width: 599px) {
+@media (max-width: 1099px) {
 	.viz .wide {
 		display: none;
 	}
+	.viz .mid {
+		display: block;
+	}
+}
+@media (max-width: 599px) {
+	.viz .mid {
+		display: none;
+	}
 	.viz .narrow {
+		display: block;
+	}
+}
+@media print {
+	.viz .wide,
+	.viz .narrow {
+		display: none;
+	}
+	.viz .mid {
 		display: block;
 	}
 }

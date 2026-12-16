@@ -25,6 +25,7 @@ function layout(W: number, r: number, gapY: number) {
 }
 const sizes = [
 	{ cls: "wide", g: layout(width, 5, 2), ticks: [300, 500, 700, 900, 1100] },
+	{ cls: "mid", g: layout(Math.min(820, width), 4, 1.6), ticks: [300, 500, 700, 900, 1100] },
 	{ cls: "narrow", g: layout(360, 3.3, 1.4), ticks: [300, 700, 1100] },
 ];
 ---

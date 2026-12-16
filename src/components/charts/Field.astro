@@ -22,10 +22,13 @@ const rows = field.map((f, i) => {
 	return { ...f, i, offset, tip: `${f.label}: ${range(f)}. ${f.basis}` };
 });
 
-const W = width, LW = 236, R = 14, T = 34, RH = 28;
+// A middle drawing, for tablets and print, is laid out the same way.
+const LW = 236, R = 14, T = 34, RH = 28;
 const H = T + rows.length * RH + offset + 30;
-const x = linear(D0, D1, LW + 10, W - R);
-const wide = rows.map((f) => ({ ...f, y: T + f.i * RH + f.offset, x0: r1(x(f.low)), x1: r1(x(f.high)) }));
+const layouts = [width, Math.min(820, width)].map((W, k) => {
+	const x = linear(D0, D1, LW + 10, W - R);
+	return { c: k ? "mid" : "wide", W, x, wide: rows.map((f) => ({ ...f, y: T + f.i * RH + f.offset, x0: r1(x(f.low)), x1: r1(x(f.high)) })) };
+});
 
 const PW = 360, PT = 30, PRH = 44;
 const PH = PT + rows.length * PRH + offset + 24;
@@ -36,24 +39,26 @@ const price = v.price;
 ---
 
 <div class="viz viz-field" data-viz>
-	<svg class="wide" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Football field: the range of value per share by each method, in pence, against the share price">
-		{[300, 500, 700, 900, 1100].map((t) => (
-			<g>
-				<line class="gl" x1={r1(x(t))} x2={r1(x(t))} y1={T - 8} y2={H - 26} />
-				<text class="ax" x={r1(x(t))} y={H - 8} text-anchor="middle">{t}p</text>
-			</g>
-		))}
-		<line class="ref" x1={r1(x(price))} x2={r1(x(price))} y1={T - 18} y2={H - 26} />
-		<text class="ref-label" x={r1(x(price)) + 6} y={T - 14}>Share price {pence(price, 1)}</text>
-		{wide.map((f) => (
-			<g class="row">
-				<text class="lb" x="0" y={f.y + b.row / 2 + 4}>{f.label}</text>
-				<rect class={cls[f.group] + " grow-x"} x={f.x0} y={f.y} width={f.x1 - f.x0} height={b.row} rx={rx} tabindex="0" aria-label={f.tip} data-tip={f.tip} />
-				<text class="vl end" x={f.x0 - 6} y={f.y + b.row / 2 + 4} text-anchor="end">{Math.round(f.low)}</text>
-				<text class="vl end" x={f.x1 + 6} y={f.y + b.row / 2 + 4}>{Math.round(f.high)}</text>
-			</g>
-		))}
-	</svg>
+{layouts.map(({ c, W, x, wide }) => (
+		<svg class={c} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Football field: the range of value per share by each method, in pence, against the share price">
+			{[300, 500, 700, 900, 1100].map((t) => (
+				<g>
+					<line class="gl" x1={r1(x(t))} x2={r1(x(t))} y1={T - 8} y2={H - 26} />
+					<text class="ax" x={r1(x(t))} y={H - 8} text-anchor="middle">{t}p</text>
+				</g>
+			))}
+			<line class="ref" x1={r1(x(price))} x2={r1(x(price))} y1={T - 18} y2={H - 26} />
+			<text class="ref-label" x={r1(x(price)) + 6} y={T - 14}>Share price {pence(price, 1)}</text>
+			{wide.map((f) => (
+				<g class="row">
+					<text class="lb" x="0" y={f.y + b.row / 2 + 4}>{f.label}</text>
+					<rect class={cls[f.group] + " grow-x"} x={f.x0} y={f.y} width={f.x1 - f.x0} height={b.row} rx={rx} tabindex={c === "wide" ? "0" : undefined} aria-label={f.tip} data-tip={f.tip} />
+					<text class="vl end" x={f.x0 - 6} y={f.y + b.row / 2 + 4} text-anchor="end">{Math.round(f.low)}</text>
+					<text class="vl end" x={f.x1 + 6} y={f.y + b.row / 2 + 4}>{Math.round(f.high)}</text>
+				</g>
+			))}
+		</svg>
+	))}
 	<svg class="narrow" viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label="Football field: the range of value per share by each method, in pence, against the share price">
 		<line class="ref" x1={r1(px(price))} x2={r1(px(price))} y1={PT - 10} y2={PH - 20} />
 		<text class="ref-label" x={r1(px(price)) + 6} y={PT - 14}>Share price {pence(price, 1)}</text>

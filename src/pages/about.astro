@@ -1,0 +1,34 @@
+---
+import Site from "../layouts/Site.astro";
+import PageHead from "../components/report/PageHead.astro";
+import Section from "../components/report/Section.astro";
+---
+
+<Site title="About: Rightmove plc, an equity valuation" description="Who prepared this valuation, and how the site presents it." section="about">
+	<PageHead kicker="About" title="Andrii Chemerysov" lede="The author of this valuation of Rightmove plc and of the site that presents it." />
+
+	<Section id="about-author" title="The author">
+		<div class="prose">
+			<p>
+				Andrii Chemerysov graduated from the Wharton School of the University of Pennsylvania in December 2025 with a Bachelor of Science in Economics, concentrating in finance, works in software and is based in the UK.
+			</p>
+			<p>
+				The valuation is a portfolio project, prepared independently. The <a href="/disclosures/">disclosures</a> set out what it is and is not.
+			</p>
+			<p>
+				More work: <a href="https://chemerysov.dev">chemerysov.dev</a>.
+			</p>
+		</div>
+	</Section>
+
+	<Section id="about-site" title="This site">
+		<div class="prose">
+			<p>
+				The figures on the site are read from the valuation workbook when the site is built, and sentences whose wording depends on a figure are checked against it, so the text keeps to the numbers. The charts are drawn at the same time; each has a table of its figures and can be read without JavaScript. Each chapter, and the whole report, can be downloaded as a PDF.
+			</p>
+			<p>
+				The site loads nothing from other servers, sets no cookies and does not count or track visitors. Its type is IBM Plex, under the <a href="/fonts/IBM-Plex-Sans-OFL.txt">SIL Open Font License</a>. It is served from a server in Finland.
+			</p>
+		</div>
+	</Section>
+</Site>

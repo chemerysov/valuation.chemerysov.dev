@@ -1,13 +1,13 @@
 ---
 interface Props {
 	id: string;
-	no: string;
+	no?: string;
 	title: string;
 }
 const { id, no, title } = Astro.props;
 ---
 
 <section class="chapter-section" id={id} aria-labelledby={`${id}-title`}>
-	<h2 id={`${id}-title`}><span class="no">{no}</span>{title}</h2>
+	<h2 id={`${id}-title`}>{no && <span class="no">{no}</span>}{title}</h2>
 	<slot />
 </section>

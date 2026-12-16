@@ -1,7 +1,7 @@
 // Hover a bar, focus one with the keyboard and hover a step of the explanation;
 // screenshots of each: node test/interact.mjs page [engine]
 import { chromium, firefox, webkit } from "playwright";
-import { serve } from "./serve.mjs";
+import { serve } from "../tools/serve.mjs";
 
 // The built site, on a port of its own; BASE names another address instead.
 const own = process.env.BASE ? null : await serve();

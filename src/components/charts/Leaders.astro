@@ -20,7 +20,9 @@ const end = (m: (typeof L.markets)[number]) => (m.overtakes ? `${m.then} to ${m.
 // mono at about 7.3.
 const LW = Math.round(Math.max(...L.markets.map((m) => m.market.length)) * 7.4 + 24);
 const RW = Math.round(Math.max(...L.markets.map((m) => end(m).length)) * 7.3 + 24);
-const W = width, CELL = Math.min(30, (W - LW - RW) / years), ROW = 24;
+const ROW = 24;
+// The computer drawing, and a middle one for tablets and print.
+const layouts = [width, Math.min(820, width)].map((W, k) => ({ cls: k ? "mid" : "wide", W, CELL: Math.min(30, (W - LW - RW) / years) }));
 const H = L.markets.length * ROW + 34;
 const tip = (m: (typeof L.markets)[number]) =>
 	`${m.market}: ${m.then} around 2010, ${m.now} in 2025${m.overtakes ? `; overtaken ${m.overtakes === 1 ? "once" : `${m.overtakes} times`}` : ""}${m.disputed ? "; the leader in 2025 is disputed, counted as no overtake" : ""}`;
@@ -30,7 +32,8 @@ const PCELL = (PW - 4) / years;
 ---
 
 <div class="viz viz-leaders" data-viz>
-	<svg class="wide" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Leaders of 22 national markets for online property and car classifieds, 2010 to 2025">
+	{layouts.map(({ cls: c, W, CELL }) => (
+	<svg class={c} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Leaders of 22 national markets for online property and car classifieds, 2010 to 2025">
 		{[first, first + 5, first + 10, first + years - 1].map((yr) => (
 			<text class="ax" x={r1(LW + (yr - first + 0.5) * CELL)} y="12" text-anchor="middle">{yr}</text>
 		))}
@@ -44,6 +47,7 @@ const PCELL = (PW - 4) / years;
 			</g>
 		))}
 	</svg>
+	))}
 	<svg class="narrow" viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label="Leaders of 22 national markets for online property and car classifieds, 2010 to 2025">
 		{L.markets.map((m, i) => (
 			<g class={m.overtakes ? "market lost" : m.disputed ? "market disputed" : "market"} data-tip={tip(m)}>

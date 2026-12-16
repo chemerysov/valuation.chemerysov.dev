@@ -1,6 +1,6 @@
-// Serves the built site on a port the system picks, so that checks never touch
-// the site's own port. `node test/serve.mjs` prints the address and runs until
-// stopped; the other scripts start one of their own.
+// Serves the built site on a port the system picks, so that checks and the PDF
+// printer never touch the site's own port. `node tools/serve.mjs` prints the
+// address and runs until stopped; the other scripts start one of their own.
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
@@ -15,6 +15,9 @@ const TYPES = {
 	".woff": "font/woff",
 	".png": "image/png",
 	".ico": "image/x-icon",
+	".txt": "text/plain; charset=utf-8",
+	".pdf": "application/pdf",
+	".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 };
 
 export function serve(dir = "dist") {

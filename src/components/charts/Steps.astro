@@ -31,11 +31,14 @@ const s = steps.map((st, i) => {
 });
 const cls = (st: (typeof s)[number]) => ["m", st.kind === "total" ? (st.final ? "m-final" : "m-total") : st.value < 0 ? "m-neg" : "m-pos"].join(" ");
 
-const W = width, H = 320, L = 52, R = 12, T = 26, B = 52;
+const H = 320, L = 52, R = 12, T = 26, B = 52;
 const y = linear(domain[0], domain[1], H - B, T);
-const cw = (W - L - R) / s.length;
-const bw = Math.min(30, cw * 0.55);
-const wide = s.map((st) => ({ ...st, cx: r1(L + cw * (st.i + 0.5)), top: r1(y(st.hi)), h: r1(Math.max(y(st.lo) - y(st.hi), 1)), level: r1(y(st.end)) }));
+// The computer drawing, and a middle one for tablets and print.
+const layouts = [width, Math.min(820, width)].map((W, k) => {
+	const cw = (W - L - R) / s.length;
+	const bw = Math.min(30, cw * 0.55);
+	return { cls: k ? "mid" : "wide", W, cw, bw, steps: s.map((st) => ({ ...st, cx: r1(L + cw * (st.i + 0.5)), top: r1(y(st.hi)), h: r1(Math.max(y(st.lo) - y(st.hi), 1)), level: r1(y(st.end)) })) };
+});
 
 const PW = 360, RH = 44, PT = 10;
 const PH = PT + s.length * RH + 22;
@@ -44,23 +47,25 @@ const narrow = s.map((st) => ({ ...st, y0: PT + st.i * RH, x: r1(x(st.lo)), w: r
 ---
 
 <div class="viz viz-steps" data-viz>
-	<svg class="wide" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={name}>
-		{ticks.map((t) => (
-			<g>
-				<line class={t === 0 ? "gl zero" : "gl"} x1={L} x2={W - R} y1={r1(y(t))} y2={r1(y(t))} />
-				<text class="ax" x={L - 8} y={r1(y(t)) + 4} text-anchor="end">{tickFormat(t)}</text>
-			</g>
-		))}
-		{wide.slice(0, -1).map((st) => <line class="cn" x1={st.cx + bw / 2} x2={st.cx + cw - bw / 2} y1={st.level} y2={st.level} />)}
-		{wide.map((st) => (
-			<g>
-				<rect class={cls(st) + " grow-y"} x={r1(st.cx - bw / 2)} y={st.top} width={r1(bw)} height={st.h} tabindex="0" aria-label={st.tip} data-tip={st.tip} />
-				<text class="vl" x={st.cx} y={st.top - 7} text-anchor="middle">{st.text}</text>
-				<text class="lb" x={st.cx} y={H - B + 20} text-anchor="middle">{st.label}</text>
-				{st.sub && <text class="lb sub" x={st.cx} y={H - B + 35} text-anchor="middle">{st.sub}</text>}
-			</g>
-		))}
-	</svg>
+	{layouts.map(({ cls: c, W, cw, bw, steps: wide }) => (
+		<svg class={c} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={name}>
+			{ticks.map((t) => (
+				<g>
+					<line class={t === 0 ? "gl zero" : "gl"} x1={L} x2={W - R} y1={r1(y(t))} y2={r1(y(t))} />
+					<text class="ax" x={L - 8} y={r1(y(t)) + 4} text-anchor="end">{tickFormat(t)}</text>
+				</g>
+			))}
+			{wide.slice(0, -1).map((st) => <line class="cn" x1={st.cx + bw / 2} x2={st.cx + cw - bw / 2} y1={st.level} y2={st.level} />)}
+			{wide.map((st) => (
+				<g>
+					<rect class={cls(st) + " grow-y"} x={r1(st.cx - bw / 2)} y={st.top} width={r1(bw)} height={st.h} tabindex={c === "wide" ? "0" : undefined} aria-label={st.tip} data-tip={st.tip} />
+					<text class="vl" x={st.cx} y={st.top - 7} text-anchor="middle">{st.text}</text>
+					<text class="lb" x={st.cx} y={H - B + 20} text-anchor="middle">{st.label}</text>
+					{st.sub && <text class="lb sub" x={st.cx} y={H - B + 35} text-anchor="middle">{st.sub}</text>}
+				</g>
+			))}
+		</svg>
+	))}
 	<svg class="narrow" viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label={name}>
 		{narrow.map((st) => (
 			<g>
