@@ -1,6 +1,8 @@
 // Renders files from the built site: each chapter, and the whole report, to
 // PDF (dist/files/<number>-<slug>.pdf, dist/files/rightmove-valuation.pdf),
-// and the preview image that links to the site show (dist/og-image.png).
+// the preview image that links to the site show (dist/og-image.png) and the
+// icon for phones' home screens (dist/apple-touch-icon.png, 180 px, square,
+// since iOS rounds the corners itself).
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { serve } from "./serve.mjs";
@@ -25,6 +27,12 @@ try {
 	await og.screenshot({ path: "dist/og-image.png" });
 	await og.close();
 	console.log("dist/og-image.png");
+
+	const icon = await browser.newPage({ viewport: { width: 180, height: 180 } });
+	await icon.setContent(`<body style="margin:0"><img src="${site.url}/icon.svg" width="180" height="180" style="display:block"></body>`, { waitUntil: "load" });
+	await icon.screenshot({ path: "dist/apple-touch-icon.png" });
+	await icon.close();
+	console.log("dist/apple-touch-icon.png");
 
 	for (const job of jobs) {
 		await page.goto(site.url + job.path, { waitUntil: "networkidle" });
