@@ -17,7 +17,8 @@
 	--band: rgb(27 49 80 / 0.09);
 	--tint: rgb(27 49 80 / 0.05);
 	--font-body: "IBM Plex Sans", system-ui, sans-serif;
-	--font-data: "IBM Plex Mono", ui-monospace, monospace;
+	/* Plex Mono's files have no Greek; σ comes from Plex Sans. */
+	--font-data: "IBM Plex Mono", "IBM Plex Sans", ui-monospace, monospace;
 	--font-head: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif;
 	--tip-radius: 0;
 	--key-radius: 0;
@@ -562,8 +563,6 @@ figcaption .fig-no,
 	color: var(--sub);
 }
 .schedule .mark {
-	font-size: 0.7em;
-	vertical-align: 0.15em;
 	color: var(--ink);
 }
 .schedule.years th:first-child,

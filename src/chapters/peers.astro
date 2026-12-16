@@ -87,7 +87,7 @@ const sections = [
 						<tr class="group"><th scope="rowgroup" colspan="6">{g}</th></tr>
 						{peers.filter((c) => c.group === g).map((c) => (
 							<tr>
-								<th scope="row">{c.company}{c.closest ? <span class="mark" title="Closest peer">{"\u00a0●"}</span> : null}</th>
+								<th scope="row">{c.company}{c.closest ? <span class="mark" title="Closest peer">{"\u00a0•"}</span> : null}</th>
 								<td class="n">{typeof c.pfcf === "number" ? mult(c.pfcf) : "n/m"}</td>
 								<td class="n">{typeof c.evufcf === "number" ? mult(c.evufcf) : "n/m"}</td>
 								<td class="n">{mult(c.pe as number)}</td>
@@ -100,7 +100,7 @@ const sections = [
 			</tbody>
 		</table>
 	</div>
-	<p class="fig-source"><b>Source</b>Company reports and filings, share prices and analysts' forecasts as of 4 December 2026; the workbook, sheet Comps. FCF: free cash flow after share-based payments, last twelve months. ● closest peer. n/m: not meaningful, since Zillow's share-based payments exceed its free cash flow.</p>
+	<p class="fig-source"><b>Source</b>Company reports and filings, share prices and analysts' forecasts as of 4 December 2026; the workbook, sheet Comps. FCF: free cash flow after share-based payments, last twelve months. • closest peer. n/m: not meaningful, since Zillow's share-based payments exceed its free cash flow.</p>
 </Section>
 
 <Section id="peers-against" no="8.2" title={sections[1].title}>
