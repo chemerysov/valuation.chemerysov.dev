@@ -1,0 +1,58 @@
+---
+import "@fontsource/ibm-plex-sans-condensed/300.css";
+import "@fontsource/ibm-plex-sans-condensed/500.css";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/400-italic.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "../styles/base.css";
+import "../styles/site.css";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+
+interface Props {
+	title: string;
+	description: string;
+	// The section the page belongs to, marked in the header.
+	section?: "summary" | "chapters" | "about" | "data" | "disclosures" | "report";
+}
+const { title, description, section } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en-GB" data-section={section}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonical} />
+		<meta property="og:type" content="article" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={canonical} />
+		<meta property="og:image" content={new URL("/og-image.png", Astro.site)} />
+		<meta name="theme-color" content="#e9eef2" />
+		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+		<script is:inline src="/js.js"></script>
+	</head>
+	<body>
+		<a class="skip" href="#content">Skip to content</a>
+		<div class="sheet">
+			<Header section={section} />
+			<main id="content" tabindex="-1">
+				<slot />
+			</main>
+			<Footer />
+		</div>
+		<script>
+			import "../scripts/tips.ts";
+			import { start } from "../scripts/page.ts";
+			import { initRouter } from "../scripts/router.ts";
+			start();
+			initRouter();
+		</script>
+	</body>
+</html>

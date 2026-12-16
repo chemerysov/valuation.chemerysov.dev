@@ -1,0 +1,183 @@
+---
+// Bars: horizontal, one row per item with its label at the left (on a phone,
+// above), or vertical, one column per item, for a run of years. A bar may be
+// picked out, and a reference line drawn across.
+import { linear, r1 } from "../../lib/chart";
+
+export type BarStyle = "plain" | "accent" | "alt" | "neg" | "total" | "outline";
+interface Item {
+	label: string;
+	value: number | null;
+	style?: BarStyle;
+	note?: string;
+	group?: string;
+}
+interface Props {
+	items: Item[];
+	orientation?: "h" | "v";
+	domain: [number, number];
+	ticks: number[];
+	format: (v: number) => string;
+	tickFormat?: (v: number) => string;
+	ref?: { value: number; label: string };
+	name: string;
+	width?: number;
+	// Vertical bars: which labels to print under the axis.
+	every?: number;
+	values?: boolean;
+	labelWidth?: number;
+}
+const { items, orientation = "h", domain, ticks, format, tickFormat = format, ref, name, width = 720, every = 1, values = true, labelWidth = 220 } = Astro.props;
+const cls = (s: BarStyle = "plain") => ({ plain: "m", accent: "m m-accent", alt: "m m-alt", neg: "m m-neg", total: "m m-total", outline: "m m-outline" })[s];
+const tip = (it: Item) => `${it.label}: ${it.value === null ? "not available" : format(it.value)}${it.note ? `. ${it.note}` : ""}`;
+
+// Horizontal, computer: label | bar | value. Extra space where the group changes.
+let offset = 0;
+const rows = items.map((it, i) => {
+	if (i > 0 && it.group !== undefined && items[i - 1].group !== it.group) offset += 12;
+	return { ...it, i, offset };
+});
+const RH = 24, BAR = 12, T = ref ? 30 : 8;
+const hH = T + rows.length * RH + offset + 26;
+const hx = linear(domain[0], domain[1], labelWidth + 8, width - 56);
+const zero = r1(hx(Math.max(domain[0], Math.min(0, domain[1]))));
+const hBars = rows.map((r) => {
+	const y = T + r.i * RH + r.offset;
+	if (r.value === null) return { ...r, y, x: zero, w: 0 };
+	const a = hx(Math.min(0, r.value)), b = hx(Math.max(0, r.value));
+	return { ...r, y, x: r1(Math.max(a, labelWidth + 8)), w: r1(Math.max(b - Math.max(a, labelWidth + 8), 0)), end: r1(r.value < 0 ? a : b) };
+});
+
+// Horizontal, phone: label above, bar below.
+const PW = 360, PRH = 42;
+const pH = T + rows.length * PRH + offset + 22;
+const px = linear(domain[0], domain[1], 0, PW - 48);
+const pzero = r1(px(Math.max(domain[0], Math.min(0, domain[1]))));
+const pBars = rows.map((r) => {
+	const y0 = T + r.i * PRH + r.offset;
+	if (r.value === null) return { ...r, y0, x: pzero, w: 0 };
+	const a = px(Math.min(0, r.value)), b = px(Math.max(0, r.value));
+	return { ...r, y0, x: r1(a), w: r1(b - a), end: r1(r.value < 0 ? a : b) };
+});
+
+// Vertical: one column per item.
+const VH = Math.round(width * 0.38), VL = 52, VT = 22, VB = 30;
+const vy = linear(domain[0], domain[1], VH - VB, VT);
+const cw = (width - VL - 12) / items.length;
+const bw = Math.max(Math.min(cw * 0.62, 26), 2);
+const vBars = items.map((it, i) => {
+	const cx = VL + cw * (i + 0.5);
+	if (it.value === null) return { ...it, i, cx: r1(cx), y: 0, h: 0 };
+	const a = vy(Math.max(0, it.value)), b = vy(Math.min(0, it.value));
+	return { ...it, i, cx: r1(cx), y: r1(a), h: r1(b - a) };
+});
+const nCW = (PW - 40 - 6) / items.length;
+const nbw = Math.max(Math.min(nCW * 0.62, 14), 1.5);
+const nVH = 230;
+const nvy = linear(domain[0], domain[1], nVH - VB, VT);
+const nBars = items.map((it, i) => {
+	const cx = 40 + nCW * (i + 0.5);
+	if (it.value === null) return { ...it, i, cx: r1(cx), y: 0, h: 0 };
+	const a = nvy(Math.max(0, it.value)), b = nvy(Math.min(0, it.value));
+	return { ...it, i, cx: r1(cx), y: r1(a), h: r1(b - a) };
+});
+const nEvery = Math.max(every, Math.ceil(items.length / 6));
+---
+
+<div class="viz viz-bars" data-viz>
+	{orientation === "h" ? (
+		<>
+			<svg class="wide" viewBox={`0 0 ${width} ${hH}`} role="img" aria-label={name}>
+				{ticks.map((t) => (
+					<g>
+						<line class={t === 0 ? "gl zero" : "gl"} x1={r1(hx(t))} x2={r1(hx(t))} y1={T - 4} y2={hH - 24} />
+						<text class="ax" x={r1(hx(t))} y={hH - 8} text-anchor="middle">{tickFormat(t)}</text>
+					</g>
+				))}
+				{ref && (
+					<>
+						<line class="ref" x1={r1(hx(ref.value))} x2={r1(hx(ref.value))} y1={T - 18} y2={hH - 24} />
+						<text class="ref-label" x={r1(hx(ref.value)) + 6} y={T - 12}>{ref.label}</text>
+					</>
+				)}
+				{hBars.map((b) => (
+					<g class="row">
+						<text class="lb" x="0" y={b.y + BAR / 2 + 4}>{b.label}</text>
+						{b.value !== null && <rect class={cls(b.style) + " grow-x"} x={b.x} y={b.y} width={b.w} height={BAR} tabindex="0" aria-label={tip(b)} data-tip={tip(b)} />}
+						{values && b.value !== null && (
+							<text class="vl" x={(b.value ?? 0) < 0 ? (b.end ?? 0) - 6 : (b.end ?? 0) + 6} y={b.y + BAR / 2 + 4} text-anchor={(b.value ?? 0) < 0 ? "end" : "start"}>{format(b.value)}</text>
+						)}
+						{b.value === null && <text class="ax" x={zero + 6} y={b.y + BAR / 2 + 4}>not available</text>}
+					</g>
+				))}
+			</svg>
+			<svg class="narrow" viewBox={`0 0 ${PW} ${pH}`} role="img" aria-label={name}>
+				{ref && (
+					<>
+						<line class="ref" x1={r1(px(ref.value))} x2={r1(px(ref.value))} y1={T - 18} y2={pH - 20} />
+						<text class="ref-label" x={r1(px(ref.value)) + 6} y={T - 12}>{ref.label}</text>
+					</>
+				)}
+				{pBars.map((b) => (
+					<g class="row">
+						<text class="lb" x="0" y={b.y0 + 12}>{b.label}</text>
+						{b.value !== null && <rect class={cls(b.style) + " grow-x"} x={b.x} y={b.y0 + 18} width={b.w} height={BAR} data-tip={tip(b)} />}
+						{b.value !== null && <text class="vl" x={PW} y={b.y0 + 12} text-anchor="end">{format(b.value)}</text>}
+					</g>
+				))}
+			</svg>
+		</>
+	) : (
+		<>
+			<svg class="wide" viewBox={`0 0 ${width} ${VH}`} role="img" aria-label={name}>
+				{ticks.map((t) => (
+					<g>
+						<line class={t === 0 ? "gl zero" : "gl"} x1={VL} x2={width - 12} y1={r1(vy(t))} y2={r1(vy(t))} />
+						<text class="ax" x={VL - 8} y={r1(vy(t)) + 4} text-anchor="end">{tickFormat(t)}</text>
+					</g>
+				))}
+				{ref && (
+					<>
+						<line class="ref" x1={VL} x2={width - 12} y1={r1(vy(ref.value))} y2={r1(vy(ref.value))} />
+						<text class="ref-label" x={VL + 6} y={r1(vy(ref.value)) - 6}>{ref.label}</text>
+					</>
+				)}
+				{vBars.map((b) => (
+					<g>
+						{b.value !== null && <rect class={cls(b.style) + " grow-y"} x={r1(b.cx - bw / 2)} y={b.y} width={r1(bw)} height={b.h} tabindex={items.length <= 16 ? "0" : undefined} aria-label={tip(b)} data-tip={tip(b)} />}
+						{b.i % every === 0 && <text class="ax" x={b.cx} y={VH - 8} text-anchor="middle">{b.label}</text>}
+					</g>
+				))}
+			</svg>
+			<svg class="narrow" viewBox={`0 0 ${PW} ${nVH}`} role="img" aria-label={name}>
+				{ticks.map((t) => (
+					<g>
+						<line class={t === 0 ? "gl zero" : "gl"} x1="40" x2={PW - 6} y1={r1(nvy(t))} y2={r1(nvy(t))} />
+						<text class="ax" x="34" y={r1(nvy(t)) + 4} text-anchor="end">{tickFormat(t)}</text>
+					</g>
+				))}
+				{ref && <line class="ref" x1="40" x2={PW - 6} y1={r1(nvy(ref.value))} y2={r1(nvy(ref.value))} />}
+				{nBars.map((b) => (
+					<g>
+						{b.value !== null && <rect class={cls(b.style) + " grow-y"} x={r1(b.cx - nbw / 2)} y={b.y} width={r1(nbw)} height={b.h} data-tip={tip(b)} />}
+						{b.i % nEvery === 0 && <text class="ax" x={b.cx} y={nVH - 8} text-anchor="middle">{b.label}</text>}
+					</g>
+				))}
+			</svg>
+		</>
+	)}
+	<details class="figures">
+		<summary>Figures</summary>
+		<table>
+			<tbody>
+				{items.map((it) => (
+					<tr>
+						<th scope="row">{it.label}</th>
+						<td class="n">{it.value === null ? "not available" : format(it.value)}</td>
+						{items.some((x) => x.note) && <td>{it.note ?? ""}</td>}
+					</tr>
+				))}
+			</tbody>
+		</table>
+	</details>
+</div>

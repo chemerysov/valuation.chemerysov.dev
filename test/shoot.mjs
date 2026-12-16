@@ -10,7 +10,13 @@ import { serve } from "./serve.mjs";
 const own = process.env.BASE ? null : await serve();
 const base = process.env.BASE ?? own.url;
 
-const pages = process.argv.slice(2).length ? process.argv.slice(2) : ["swiss", "drafting", "couture", "soft"];
+import { readdirSync } from "node:fs";
+// Every page of the build, or the paths given.
+const built = (dir, at = "/") =>
+	readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+		e.isDirectory() ? built(`${dir}/${e.name}`, `${at}${e.name}/`) : e.name === "index.html" ? [at] : [],
+	);
+const pages = process.argv.slice(2).length ? process.argv.slice(2) : built("dist");
 const sizes = [
 	["phone", 390, 844],
 	["tablet", 820, 1180],
@@ -29,10 +35,10 @@ for (const name of engines) {
 			const errors = [];
 			page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 			page.on("pageerror", (e) => errors.push(String(e)));
-			await page.goto(`${base}/preview/${p}/`, { waitUntil: "networkidle" });
+			await page.goto(`${base}${p}`, { waitUntil: "networkidle" });
 			await page.evaluate(() => document.fonts.ready);
 			const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-			await page.screenshot({ path: `test/shots/${p}-${size}-${name}.png`, fullPage: true });
+			await page.screenshot({ path: `test/shots/${p.replaceAll("/", "_") || "home"}-${size}-${name}.png`, fullPage: true });
 			console.log(`${p} ${size} ${name}: overflow ${over}px${errors.length ? ", errors: " + errors.join(" | ") : ""}`);
 			await page.close();
 		}

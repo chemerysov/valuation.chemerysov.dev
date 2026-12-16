@@ -117,26 +117,11 @@ export const copy = {
 			{ value: String(v.checks.pass + v.checks.fail), label: v.checks.fail === 0 ? "checks on the workbook, all passing" : `checks on the workbook, ${v.checks.fail} failing` },
 		],
 	},
-	chapters: {
-		title: "Chapters",
-		list: [
-			{ title: "The company and its market", text: "How Rightmove earns its revenue, its rivals and the housing cycle." },
-			{ title: "Revenue", text: "Advertisers and revenue per advertiser, from 2006 to 2056." },
-			{ title: "Costs and margin", text: "Pay, technology and the fade of the excess margin." },
-			{ title: "Cash", text: "From operating profit to free cash flow, calculated two ways." },
-			{ title: "Cost of capital", text: "Gilts, the equity risk premium and a beta weighted against peers." },
-			{ title: "Discounted cash flow", text: "Present values, the terminal value and the reverse discounted cash flow." },
-			{ title: "Uncertainty", text: "Scenarios, their weights and 1,000 simulated runs." },
-			{ title: "Market and peers", text: "Multiples, regressions and Rightmove's price history." },
-			{ title: "Claims and bids", text: "The Newman claim and the chance of a takeover." },
-			{ title: "Method and sources", text: "Data, checks and licences." },
-		],
-	},
+	chapters: { title: "Chapters" },
 	workbook: {
 		title: "The workbook",
 		text: "Fourteen sheets, in which every figure is a live formula on visible inputs, each with its source.",
 		abridged: "The public copy is abridged. Raw series whose licences do not allow them to be shared are left out: index levels from FTSE Russell and other index providers, and share prices and analysts' forecasts from Yahoo. The figures calculated from them, such as betas, returns and multiples, stay in the workbook as values, each with its source named.",
-		pending: "The file is prepared for launch.",
 	},
 	footer: {
 		author: "Prepared by Andrii Chemerysov.",

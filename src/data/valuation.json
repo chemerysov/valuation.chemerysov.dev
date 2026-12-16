@@ -7742,6 +7742,130 @@
   "worst": 2030.384127,
   "worstPerShare": 287.041607
  },
+ "sensitivity": {
+  "g": [
+   0.024,
+   0.029,
+   0.034,
+   0.039,
+   0.044
+  ],
+  "rows": [
+   {
+    "wacc": 0.080822,
+    "values": [
+     652.920832,
+     664.290274,
+     677.815636,
+     694.1807,
+     714.396573
+    ]
+   },
+   {
+    "wacc": 0.085822,
+    "values": [
+     600.958261,
+     609.426856,
+     619.359411,
+     631.174606,
+     645.469311
+    ]
+   },
+   {
+    "wacc": 0.090822,
+    "values": [
+     556.391988,
+     562.78041,
+     570.183746,
+     578.866371,
+     589.194012
+    ]
+   },
+   {
+    "wacc": 0.095822,
+    "values": [
+     517.769418,
+     522.641786,
+     528.230324,
+     534.70636,
+     542.300995
+    ]
+   },
+   {
+    "wacc": 0.100822,
+    "values": [
+     483.992761,
+     487.74469,
+     492.009781,
+     496.901552,
+     502.569871
+    ]
+   },
+   {
+    "wacc": 0.105822,
+    "values": [
+     454.217148,
+     457.130897,
+     460.417306,
+     464.15305,
+     468.437498
+    ]
+   },
+   {
+    "wacc": 0.110822,
+    "values": [
+     427.781937,
+     430.061926,
+     432.615766,
+     435.496127,
+     438.770171
+    ]
+   }
+  ]
+ },
+ "claim": {
+  "largeShare": 0.33,
+  "optOut": 0.45,
+  "hybrid": 0.35,
+  "optIn": 0.2,
+  "leftHybrid": 0.868,
+  "leftOptIn": 0.265,
+  "opposingCosts": 25,
+  "ownCostsYear": 5.5,
+  "trialYears": 4.5,
+  "settleYears": 3,
+  "feesInPeriod": 1869.985491,
+  "claimedShareOfFees": 0.855622,
+  "lowerFeesPv": 1614.795569,
+  "lowerFeesShareOfEv": 0.422636,
+  "shareOfClaim": 0.157583,
+  "shareOfMarketCap": 0.06514,
+  "trialAndLose": 0.102,
+  "worstMultiple": 8.052819,
+  "over100m": 0.374,
+  "wholePerShare": 226.196888
+ },
+ "bid": {
+  "premiumDeals": 7,
+  "multipleDeals": 5,
+  "multipleLeaders": 32.374168,
+  "valueAtMedian": 1092.409383,
+  "valueFromLeaders": 919.627195,
+  "priceVsUndisturbed": 0.179056,
+  "impliedIfUndisturbed": 0.399565,
+  "fees": 95.078363,
+  "totalPrice": 4933.341921,
+  "debt": 1678.134247,
+  "equity": 3255.207674,
+  "exitEv": 6478.538939
+ },
+ "runStats": {
+  "mean": 541.816838,
+  "median": 524.694892,
+  "p10": 410.006396,
+  "p90": 699.293417,
+  "above": 0.417
+ },
  "monteCarlo": [
   308.9,
   316.4,

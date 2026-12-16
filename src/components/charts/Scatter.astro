@@ -1,0 +1,92 @@
+---
+// Points on two axes, with an optional fitted line, a line of equality and
+// labels for the points picked out. Each point answers to the pointer.
+import { linear, r1 } from "../../lib/chart";
+
+interface Point {
+	x: number;
+	y: number;
+	label: string;
+	hl?: boolean;
+	muted?: boolean;
+}
+interface Props {
+	points: Point[];
+	x: { min: number; max: number; ticks: number[]; label: string; format: (v: number) => string };
+	y: { min: number; max: number; ticks: number[]; label: string; format: (v: number) => string };
+	line?: { slope: number; intercept: number; label: string };
+	equal?: boolean;
+	name: string;
+	width?: number;
+	labels?: boolean;
+}
+const { points, x: ax, y: ay, line, equal, name, width = 720, labels = true } = Astro.props;
+const inside = points.filter((p) => p.x >= ax.min && p.x <= ax.max && p.y >= ay.min && p.y <= ay.max);
+const outside = points.length - inside.length;
+
+function layout(W: number, H: number) {
+	const L = 56, R = 20, T = 16, B = 44;
+	const sx = linear(ax.min, ax.max, L, W - R);
+	const sy = linear(ay.min, ay.max, H - B, T);
+	const lineAt = (xv: number) => (line ? line.intercept + line.slope * xv : 0);
+	let fit = null as null | { x1: number; y1: number; x2: number; y2: number };
+	if (line) {
+		const x1 = Math.max(ax.min, (ay.min - line.intercept) / line.slope);
+		const x2 = Math.min(ax.max, (ay.max - line.intercept) / line.slope);
+		const lo = Math.max(ax.min, Math.min(x1, x2));
+		const hi = Math.min(ax.max, Math.max(x1, x2));
+		fit = { x1: r1(sx(lo)), y1: r1(sy(lineAt(lo))), x2: r1(sx(hi)), y2: r1(sy(lineAt(hi))) };
+	}
+	const lo = Math.max(ax.min, ay.min), hi = Math.min(ax.max, ay.max);
+	const eq = equal ? { x1: r1(sx(lo)), y1: r1(sy(lo)), x2: r1(sx(hi)), y2: r1(sy(hi)) } : null;
+	return { W, H, L, R, T, B, sx, sy, fit, eq };
+}
+const wide = layout(width, Math.round(width * 0.6));
+const narrow = layout(360, 300);
+const tip = (p: Point) => `${p.label}: ${ax.label} ${ax.format(p.x)}, ${ay.label} ${ay.format(p.y)}`;
+---
+
+<div class="viz viz-scatter" data-viz>
+	{[{ cls: "wide", g: wide }, { cls: "narrow", g: narrow }].map(({ cls, g }) => (
+		<svg class={cls} viewBox={`0 0 ${g.W} ${g.H}`} role="img" aria-label={name}>
+			{ay.ticks.map((t) => (
+				<g>
+					<line class={t === 0 ? "gl zero" : "gl"} x1={g.L} x2={g.W - g.R} y1={r1(g.sy(t))} y2={r1(g.sy(t))} />
+					<text class="ax" x={g.L - 8} y={r1(g.sy(t)) + 4} text-anchor="end">{ay.format(t)}</text>
+				</g>
+			))}
+			{ax.ticks.map((t) => (
+				<g>
+					<line class={t === 0 ? "gl zero" : "gl"} x1={r1(g.sx(t))} x2={r1(g.sx(t))} y1={g.T} y2={g.H - g.B} />
+					<text class="ax" x={r1(g.sx(t))} y={g.H - g.B + 16} text-anchor="middle">{ax.format(t)}</text>
+				</g>
+			))}
+			<text class="ax" x={g.W - g.R} y={g.H - 6} text-anchor="end">{ax.label}</text>
+			<text class="ax" x={g.L} y={g.T - 4}>{ay.label}</text>
+			{g.eq && <line class="divider" x1={g.eq.x1} y1={g.eq.y1} x2={g.eq.x2} y2={g.eq.y2} />}
+			{g.fit && (
+				<>
+					<line class="ln ln-accent draw" x1={g.fit.x1} y1={g.fit.y1} x2={g.fit.x2} y2={g.fit.y2} pathLength="1" />
+					<text class="ref-label" x={g.fit.x2 - 4} y={g.fit.y2 - 8} text-anchor="end">{line!.label}</text>
+				</>
+			)}
+			{inside.map((p) => (
+				<g data-tip={tip(p)}>
+					<circle class="hit" cx={r1(g.sx(p.x))} cy={r1(g.sy(p.y))} r="10" />
+					<circle class={p.hl ? "pt pt-hl pop" : p.muted ? "pt pt-muted pop" : "pt pop"} cx={r1(g.sx(p.x))} cy={r1(g.sy(p.y))} r={p.hl ? 5.5 : 4} />
+					{labels && p.hl && <text class="lb" x={r1(g.sx(p.x)) + 9} y={r1(g.sy(p.y)) + 4}>{p.label}</text>}
+				</g>
+			))}
+		</svg>
+	))}
+	{outside > 0 && <p class="viz-note">{outside} {outside === 1 ? "point lies" : "points lie"} beyond the axes and {outside === 1 ? "is" : "are"} left out of the drawing; the figures below list every point.</p>}
+	<details class="figures">
+		<summary>Figures</summary>
+		<table>
+			<thead><tr><th scope="col"></th><th scope="col" class="n">{ax.label}</th><th scope="col" class="n">{ay.label}</th></tr></thead>
+			<tbody>
+				{points.map((p) => <tr><th scope="row">{p.label}</th><td class="n">{ax.format(p.x)}</td><td class="n">{ay.format(p.y)}</td></tr>)}
+			</tbody>
+		</table>
+	</details>
+</div>

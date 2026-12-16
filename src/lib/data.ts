@@ -15,7 +15,19 @@ const num = (x: number, d: number) =>
 export const pence = (x: number, d = 0) => `${x < 0 ? MINUS : ""}${num(x, d)}p`;
 export const signedPence = (x: number, d = 1) => `${x < 0 ? MINUS : "+"}${num(x, d)}p`;
 export const pct = (x: number, d = 1) => `${x < 0 ? MINUS : ""}${num(x * 100, d)}%`;
-export const gbp = (x: number) => `£${num(x, 1)}m`;
+export const gbp = (x: number, d = 1) => `${x < 0 ? MINUS : ""}£${num(x, d)}m`;
+export const gbpbn = (x: number, d = 2) => `${x < 0 ? MINUS : ""}£${num(x / 1000, d)}bn`;
+export const mult = (x: number, d = 1) => `${num(x, d)}x`;
+export const plain = (x: number, d = 0) => `${x < 0 ? MINUS : ""}${num(x, d)}`;
+export const pp = (x: number, d = 1) => `${x < 0 ? MINUS : "+"}${num(x * 100, d)} pp`;
+export const signedPct = (x: number, d = 1) => `${x < 0 ? MINUS : "+"}${num(x * 100, d)}%`;
+
+// The year axes: Valuation and Bear_and_Bull run 2015-2056, Assumptions 2006-2056.
+export const Y0 = 2015;
+export const A0 = 2006;
+export const at = (series: (number | null)[], year: number, from = Y0) => series[year - from] as number;
+export const span = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, k) => from + k);
+export const slice = (series: (number | null)[], start: number, end: number, from = Y0) => series.slice(start - from, end - from + 1);
 
 export type Step = {
 	key: string;

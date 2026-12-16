@@ -1,0 +1,190 @@
+---
+// A line chart over years or any other numeric axis, with an optional band
+// (Bear to Bull), reference lines, the line between reported and forecast
+// years, a layout for computers and one for phones, a tooltip for each
+// position on the axis, and a table of every value.
+import { linear, r1 } from "../../lib/chart";
+
+type V = number | null;
+export type LineStyle = "actual" | "base" | "bear" | "bull" | "muted" | "accent" | "second";
+interface Props {
+	x: number[];
+	series: { label: string; values: V[]; style: LineStyle; dots?: boolean; end?: boolean }[];
+	band?: { lower: V[]; upper: V[]; label: string };
+	y: { min: number; max: number; ticks: number[] };
+	format: (v: number) => string;
+	tickFormat?: (v: number) => string;
+	xFormat?: (x: number) => string;
+	xTicks?: number[];
+	xTicksNarrow?: number[];
+	refs?: { value: number; label: string }[];
+	// The first forecast value on the x axis; a dotted line marks it.
+	forecastFrom?: number;
+	name: string;
+	width?: number;
+	height?: number;
+	// Rows of the table of figures, if not every x.
+	tableX?: number[];
+}
+const {
+	x,
+	series,
+	band,
+	y: yAxis,
+	format,
+	tickFormat = format,
+	xFormat = (v: number) => String(v),
+	xTicks,
+	xTicksNarrow,
+	refs = [],
+	forecastFrom,
+	name,
+	width = 720,
+	height = Math.round(width * 0.42),
+	tableX = x,
+} = Astro.props;
+
+const n = x.length;
+const ok = (v: V): v is number => typeof v === "number" && Number.isFinite(v);
+
+function layout(W: number, H: number, L: number, R: number, ticksX: number[]) {
+	const T = 22, B = 30;
+	const sx = linear(x[0], x[n - 1], L, W - R);
+	const sy = linear(yAxis.min, yAxis.max, H - B, T);
+	const cy = (v: number) => r1(sy(Math.min(Math.max(v, yAxis.min), yAxis.max)));
+	const path = (vals: V[]) => {
+		let d = "";
+		let open = false;
+		vals.forEach((v, i) => {
+			if (!ok(v)) return (open = false);
+			d += `${open ? "L" : "M"}${r1(sx(x[i]))},${cy(v)}`;
+			open = true;
+		});
+		return d;
+	};
+	let bandPath = "";
+	if (band) {
+		const idx = x.map((_, i) => i).filter((i) => ok(band.lower[i]) && ok(band.upper[i]));
+		if (idx.length) {
+			const up = idx.map((i) => `${r1(sx(x[i]))},${cy(band.upper[i] as number)}`);
+			const down = idx.map((i) => `${r1(sx(x[i]))},${cy(band.lower[i] as number)}`).reverse();
+			bandPath = `M${up.join("L")}L${down.join("L")}Z`;
+		}
+	}
+	// Values beyond the axis are drawn at its edge and labelled.
+	const clipped = series.flatMap((s) =>
+		s.values
+			.map((v, i) => ({ v, i }))
+			.filter((p): p is { v: number; i: number } => ok(p.v) && (p.v < yAxis.min || p.v > yAxis.max))
+			.map((p) => ({ x: r1(sx(x[p.i])), y: cy(p.v), up: p.v > yAxis.max, text: `${format(p.v)} ${xFormat(x[p.i])}` })),
+	);
+	const step = n > 1 ? sx(x[1]) - sx(x[0]) : W - L - R;
+	const cols = x.map((xv, i) => {
+		const parts = series.filter((s) => ok(s.values[i])).map((s) => `${s.label} ${format(s.values[i] as number)}`);
+		if (band && ok(band.lower[i]) && ok(band.upper[i]) && !series.some((s) => s.style === "bear")) parts.push(`${band.label} ${format(band.lower[i] as number)} to ${format(band.upper[i] as number)}`);
+		return { x: r1(sx(xv) - step / 2), w: r1(Math.max(step, 2)), cx: r1(sx(xv)), tip: `${xFormat(xv)}: ${parts.join(", ")}` };
+	});
+	const ends = series
+		.filter((s) => s.end !== false)
+		.map((s) => {
+			const last = s.values.map((v, i) => ({ v, i })).filter((p) => ok(p.v)).at(-1);
+			return last ? { label: `${s.label} ${format(last.v as number)}`, style: s.style, y: cy(last.v as number), x: r1(sx(x[last.i])) } : null;
+		})
+		.filter((e): e is NonNullable<typeof e> => e !== null && e.x >= W - R - 1)
+		.sort((a, b) => a.y - b.y);
+	for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 14) ends[k].y = ends[k - 1].y + 14;
+	return { W, H, L, R, T, B, sx, cy, path, bandPath, clipped, cols, ends, ticksX };
+}
+
+const defaultTicks = (count: number) => {
+	const k = Math.max(1, Math.round((n - 1) / count));
+	const out = x.filter((_, i) => i % k === 0);
+	if (out.at(-1) !== x[n - 1]) out.push(x[n - 1]);
+	return out;
+};
+const hasEnds = series.some((s) => s.end !== false);
+const wide = layout(width, height, 52, hasEnds ? 96 : 16, xTicks ?? defaultTicks(6));
+const narrow = layout(360, 250, 42, hasEnds ? 82 : 12, xTicksNarrow ?? xTicks?.filter((_, i, a) => i === 0 || i === a.length - 1 || a.length <= 3) ?? defaultTicks(3));
+const layouts = [
+	{ cls: "wide", g: wide },
+	{ cls: "narrow", g: narrow },
+];
+---
+
+<div class="viz viz-lines" data-viz>
+	{layouts.map(({ cls, g }) => (
+		<svg class={cls} viewBox={`0 0 ${g.W} ${g.H}`} role="img" aria-label={name}>
+			{yAxis.ticks.map((t) => (
+				<g>
+					<line class={t === 0 ? "gl zero" : "gl"} x1={g.L} x2={g.W - g.R} y1={g.cy(t)} y2={g.cy(t)} />
+					<text class="ax" x={g.L - 8} y={g.cy(t) + 4} text-anchor="end">{tickFormat(t)}</text>
+				</g>
+			))}
+			{g.ticksX.map((t) => (
+				<text class="ax" x={r1(g.sx(t))} y={g.H - 8} text-anchor="middle">{xFormat(t)}</text>
+			))}
+			{forecastFrom !== undefined && (
+				<>
+					<line class="divider" x1={r1(g.sx(forecastFrom - 0.5))} x2={r1(g.sx(forecastFrom - 0.5))} y1={g.T - 14} y2={g.H - g.B} />
+					<text class="ax" x={r1(g.sx(forecastFrom - 0.5)) - 6} y={g.T - 8} text-anchor="end">reported</text>
+					<text class="ax" x={r1(g.sx(forecastFrom - 0.5)) + 6} y={g.T - 8}>forecast</text>
+				</>
+			)}
+			{refs.map((r) => (
+				<g>
+					<line class="ref" x1={g.L} x2={g.W - g.R} y1={g.cy(r.value)} y2={g.cy(r.value)} />
+					<text class="ref-label" x={g.L + 6} y={g.cy(r.value) - 6}>{r.label}</text>
+				</g>
+			))}
+			{g.bandPath && <path class="band reveal-fade" d={g.bandPath} />}
+			{series.map((s) => (
+				<path class={`ln ln-${s.style} draw`} d={g.path(s.values)} pathLength="1" />
+			))}
+			{series
+				.filter((s) => s.dots)
+				.flatMap((s) => s.values.map((v, i) => ({ v, i, s })))
+				.filter((p) => ok(p.v) && p.v >= yAxis.min && p.v <= yAxis.max)
+				.map((p) => (
+					<circle class={`dot dot-${p.s.style}`} cx={r1(g.sx(x[p.i]))} cy={g.cy(p.v as number)} r="2.8" />
+				))}
+			{g.clipped.map((p) => (
+				<text class="vl clip" x={p.x + 7} y={p.up ? p.y + 10 : p.y - 2}>{p.text}</text>
+			))}
+			{g.ends.map((e) => (
+				<text class={`lb end end-${e.style}`} x={g.W - g.R + 8} y={e.y + 4}>{e.label}</text>
+			))}
+			{g.cols.map((c) => (
+				<g class="col" data-tip={c.tip}>
+					<rect class="hit" x={c.x} y={g.T} width={c.w} height={g.H - g.T - g.B} />
+					<line class="hair" x1={c.cx} x2={c.cx} y1={g.T} y2={g.H - g.B} />
+				</g>
+			))}
+		</svg>
+	))}
+	<details class="figures">
+		<summary>Figures</summary>
+		<table>
+			<thead>
+				<tr>
+					<th scope="col"></th>
+					{series.map((s) => <th scope="col" class="n">{s.label}</th>)}
+					{band && !series.some((s) => s.style === "bear") && <th scope="col" class="n">{band.label}</th>}
+				</tr>
+			</thead>
+			<tbody>
+				{tableX.map((xv) => {
+					const i = x.indexOf(xv);
+					return (
+						<tr>
+							<th scope="row">{xFormat(xv)}</th>
+							{series.map((s) => <td class="n">{ok(s.values[i]) ? format(s.values[i] as number) : ""}</td>)}
+							{band && !series.some((s) => s.style === "bear") && (
+								<td class="n">{ok(band.lower[i]) && ok(band.upper[i]) ? `${format(band.lower[i] as number)} to ${format(band.upper[i] as number)}` : ""}</td>
+							)}
+						</tr>
+					);
+				})}
+			</tbody>
+		</table>
+	</details>
+</div>

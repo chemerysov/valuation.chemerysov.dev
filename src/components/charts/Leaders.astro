@@ -1,0 +1,61 @@
+---
+// The national leaders of online property and car classifieds, one row of
+// years per market: every year observed is a square, and a market whose
+// leader lost the lead is drawn in red. The sources name the leader at the
+// start and the end of the period, not the year of an overtake, so none is
+// placed in a year.
+import { v } from "../../lib/data";
+import { r1 } from "../../lib/chart";
+
+const L = v.leaders;
+const first = 2010;
+const years = L.markets[0]?.years ?? 16;
+const W = 720, LW = 190, CELL = (W - LW - 170) / years, ROW = 22;
+const H = L.markets.length * ROW + 34;
+const tip = (m: (typeof L.markets)[number]) =>
+	`${m.market}: ${m.then} around 2010, ${m.now} in 2025${m.overtakes ? `; overtaken ${m.overtakes === 1 ? "once" : `${m.overtakes} times`}` : ""}${m.disputed ? "; the leader in 2025 is disputed, counted as no overtake" : ""}`;
+const PW = 360, PROW = 34;
+const PH = L.markets.length * PROW + 12;
+const PCELL = (PW - 4) / years;
+---
+
+<div class="viz viz-leaders" data-viz>
+	<svg class="wide" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Leaders of 22 national markets for online property and car classifieds, 2010 to 2025">
+		{[first, first + 5, first + 10, first + years - 1].map((yr) => (
+			<text class="ax" x={r1(LW + (yr - first + 0.5) * CELL)} y="12" text-anchor="middle">{yr}</text>
+		))}
+		{L.markets.map((m, i) => (
+			<g class={m.overtakes ? "market lost" : m.disputed ? "market disputed" : "market"} data-tip={tip(m)}>
+				<text class="lb" x="0" y={24 + i * ROW + 12}>{m.market}</text>
+				{Array.from({ length: m.years }, (_, k) => (
+					<rect class="cell pop" x={r1(LW + k * CELL + 1)} y={24 + i * ROW + 3} width={r1(CELL - 2)} height={ROW - 8} />
+				))}
+				<text class="ax" x={W - 160} y={24 + i * ROW + 12}>{m.overtakes ? `${m.then} to ${m.now}` : m.disputed ? `${m.now.split(" or ")[0]}, disputed` : m.now}</text>
+			</g>
+		))}
+	</svg>
+	<svg class="narrow" viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label="Leaders of 22 national markets for online property and car classifieds, 2010 to 2025">
+		{L.markets.map((m, i) => (
+			<g class={m.overtakes ? "market lost" : m.disputed ? "market disputed" : "market"} data-tip={tip(m)}>
+				<text class="lb" x="0" y={i * PROW + 12}>{m.market}</text>
+				{Array.from({ length: m.years }, (_, k) => (
+					<rect class="cell pop" x={r1(k * PCELL + 0.5)} y={i * PROW + 17} width={r1(PCELL - 1.5)} height="9" />
+				))}
+			</g>
+		))}
+	</svg>
+	<ul class="legend">
+		<li><span class="key key-cell" aria-hidden="true"></span>A year in which the leader kept the lead</li>
+		<li><span class="key key-lost" aria-hidden="true"></span>A market whose leader was overtaken in the period</li>
+		<li><span class="key key-disputed" aria-hidden="true"></span>Leader in 2025 disputed, counted as no overtake</li>
+	</ul>
+	<details class="figures">
+		<summary>Figures</summary>
+		<table>
+			<thead><tr><th scope="col">Market</th><th scope="col">Leader around 2010</th><th scope="col">Leader in 2025</th><th scope="col" class="n">Overtakes</th><th scope="col">Sources</th></tr></thead>
+			<tbody>
+				{L.markets.map((m) => <tr><th scope="row">{m.market}</th><td>{m.then}</td><td>{m.now}</td><td class="n">{m.overtakes}</td><td>{m.source}</td></tr>)}
+			</tbody>
+		</table>
+	</details>
+</div>

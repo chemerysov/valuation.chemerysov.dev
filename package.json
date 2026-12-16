@@ -14,10 +14,6 @@
     "export": "uv run tools/export.py"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.3.1",
-    "@fontsource-variable/bodoni-moda": "^5.3.1",
-    "@fontsource-variable/jost": "^5.3.1",
-    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/ibm-plex-sans": "^5.3.1",
     "@fontsource/ibm-plex-sans-condensed": "^5.3.1",
