@@ -1,0 +1,149 @@
+name: publish
+
+# Builds the image and pushes it to the registry. It does not touch the server:
+# deploying is ./deploy.sh, so nothing here needs an SSH key or any secret
+# beyond the GITHUB_TOKEN GitHub mints per run.
+#
+# A push to main publishes nothing. Besides the runs deploy.sh starts, it
+# rebuilds every Sunday the commit deploy.sh last put live, which it keeps in
+# the live branch, so the image picks up fixes to nginx and Alpine. The server
+# moves onto the rebuild of the commit it runs and never onto another
+# (infrastructure/server/container-update). The minute is off the hour, when
+# GitHub delays and drops scheduled runs.
+on:
+  workflow_dispatch:
+    inputs:
+      live:
+        description: Rebuild the commit that is live rather than main
+        type: boolean
+        default: false
+  schedule:
+    - cron: "23 3 * * 0"
+
+concurrency:
+  group: publish-valuation
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/valuation
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      # Actions are pinned to a commit, since a tag can be moved to other code.
+      # The comment names the release.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The weekly run rebuilds what is live; a deploy builds main.
+          ref: ${{ (github.event_name == 'schedule' || inputs.live) && 'live' || github.sha }}
+          persist-credentials: false
+
+      - name: which commit this builds
+        run: echo "SHA=$(git rev-parse HEAD)" >>"$GITHUB_ENV"
+
+      # The site is built here rather than inside the image, with the
+      # Chromium that prints its PDFs.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: build the site
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps --only-shell chromium
+          pnpm check
+          pnpm build
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Built into the runner first and pushed only once the checks below pass:
+      # the server takes a rebuild of the commit it runs by itself, so an
+      # unchecked image must never reach the registry under a commit's tag.
+      - name: build the image, without pushing it
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: ${{ env.IMAGE }}:test
+          # What the server reads to know which commit an image was built from.
+          labels: org.opencontainers.image.revision=${{ env.SHA }}
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
+
+      # Starts the image and asks it for what a visitor would: every page, the
+      # redirect that adds a missing slash, the 404, and every file any page or
+      # stylesheet names, the PDFs and the workbook included, so a missing
+      # font or download fails here rather than in someone's browser.
+      - name: the image must serve the site
+        run: |
+          docker run -d --name probe -p 127.0.0.1:8080:80 "${IMAGE}:test" >/dev/null
+          trap 'docker rm -f probe >/dev/null' EXIT
+          for _ in $(seq 1 20); do
+            curl -fsS -o /dev/null http://127.0.0.1:8080/_health 2>/dev/null && break
+            sleep 1
+          done
+          get() { curl -sS -o /tmp/body -w '%{http_code} %{redirect_url}' -H 'Host: valuation.chemerysov.dev' "http://127.0.0.1:8080$1"; }
+
+          # Every page the sitemap lists.
+          for page in $(sed -nE 's#.*<loc>https?://[^/]+(/[^<]*)</loc>.*#\1#p' dist/sitemap.xml); do
+            [ "$(get "$page")" = "200 " ] && grep -q 'Rightmove' /tmp/body && grep -q '</html>' /tmp/body ||
+              { docker logs probe; echo "$page is not served"; exit 1; }
+          done
+          slash=$(get /chapters/dcf)
+          [ "$slash" = "301 http://127.0.0.1:8080/chapters/dcf/" ] ||
+            { echo "a path without its slash answers '$slash'"; exit 1; }
+          [ "$(get /no-such-page/)" = "404 " ] && grep -q 'No page here' /tmp/body ||
+            { echo "an unknown path does not get the 404 page"; exit 1; }
+          [ "$(get /robots.txt)" = "200 " ] && grep -q 'Sitemap: https://valuation.chemerysov.dev/sitemap.xml' /tmp/body ||
+            { echo "robots.txt does not name the sitemap"; exit 1; }
+
+          # The site's own address included, as the canonical links and the
+          # social tags give it.
+          refs=$( {
+            grep -rohE '(href|src)="/[^"]*"|(href|content)="https://valuation\.chemerysov\.dev/[^"]*"' dist --include='*.html'
+            grep -ohE 'url\(/[^)]*\)' dist/_astro/*.css
+          } | sed -E 's/^[a-z-]+="//; s/^url\(//; s/[")]$//; s#^https://valuation\.chemerysov\.dev##' | sed 's/#.*//' | grep '^/' | sort -u)
+          echo "$(echo "$refs" | wc -l) files named"
+          for ref in $refs; do
+            code=$(get "$ref"); code=${code%% *}
+            [ "$code" = "200" ] || { echo "$ref is named by a page and answers $code"; exit 1; }
+          done
+
+      # The same build again, out of the cache the first one left. The server
+      # pulls the commit's tag; latest is for running the newest build by hand.
+      - name: push the image that passed the checks
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ env.SHA }}
+          labels: org.opencontainers.image.revision=${{ env.SHA }}
+          # The provenance record differs on every run, so with it a rebuild
+          # where nothing changed would still be a new image to the server.
+          provenance: false
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
+          cache-to: type=registry,ref=${{ env.IMAGE }}:buildcache,mode=max
+
+      - name: what to run next
+        run: |
+          echo "Published ${IMAGE}:${SHA}"
+          echo "Deploy it with:  ./deploy.sh"

@@ -1,0 +1,23 @@
+services:
+  web:
+    # CI builds the image and pushes it to GHCR; the server only pulls. `build`
+    # lets `docker compose build` tag the same name locally.
+    image: ghcr.io/chemerysov/valuation:latest
+    build:
+      context: .
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/_health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+    networks:
+      web:
+        # Caddy reaches this container by alias.
+        aliases:
+          - valuation
+
+networks:
+  web:
+    external: true
