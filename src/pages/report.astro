@@ -1,27 +1,29 @@
 ---
-// Every chapter on one page: the source of the whole report as a PDF.
+// The full report: every section on one page, and the source of its PDF.
 import "../styles/home.css";
 import Site from "../layouts/Site.astro";
 import { chapters } from "../lib/chapters";
 import { copy as c } from "../lib/copy";
+import { report } from "../lib/files";
+import { pence, v } from "../lib/data";
 
 const bodies = import.meta.glob<{ default: any }>("../chapters/*.astro", { eager: true });
 const present = chapters.filter((ch) => bodies[`../chapters/${ch.slug}.astro`]);
 ---
 
-<Site title={`The whole report: ${c.company}, ${c.title.toLowerCase()}`} description="Every chapter of the valuation on one page." section="report">
+<Site title={`Full report: ${c.company}, ${c.title.toLowerCase()}`} description="The valuation of Rightmove plc in ten sections, with every figure and chart." section="report">
 	<section class="sec report-cover">
-		<p class="kicker">The whole report</p>
+		<p class="kicker">Full report</p>
 		<h1 class="report-title">{c.company}: {c.title.toLowerCase()}</h1>
-		<p class="finding">{c.hero.verdict}</p>
+		<p class="finding">{c.cover.verdict}</p>
 		<dl class="titleblock">
 			<div><dt>Prepared by</dt><dd>Andrii Chemerysov</dd></div>
 			<div><dt>Valuation date</dt><dd>{c.date}</dd></div>
-			<div><dt>Value per share on its own</dt><dd>{c.hero.value}</dd></div>
-			<div><dt>Share price</dt><dd>{c.hero.price}</dd></div>
+			<div><dt>Expected value per share</dt><dd>{pence(v.expected)}</dd></div>
+			<div><dt>Share price on the valuation date</dt><dd>{c.cover.price}</dd></div>
 		</dl>
 		<p class="print-only print-meta">No rating or price target; the author holds no position in Rightmove plc. Disclosures: valuation.chemerysov.dev/disclosures/</p>
-		<p class="no-print report-pdf"><a class="button" href="/files/rightmove-valuation.pdf" download>Download the whole report (PDF)</a></p>
+		<p class="no-print report-pdf"><a class="button" href={report.href} download>Download the full report (PDF)</a></p>
 		<ol class="contents">
 			{present.map((ch, i) => <li><a href={`#${ch.slug}`}><span>{i + 1}</span><span>{ch.title}</span></a></li>)}
 		</ol>

@@ -1,14 +1,12 @@
-/* The summary page: the value drawn like a dimensioned figure, the bridge
-   with its notes, the case in parts, the method as a process, and two
-   schedules. */
+/* The summary page: the value drawn like a dimensioned figure beside the
+   share price, the bridge with its notes, the case in parts, the method as a
+   process, and a schedule. */
 .hero {
+	--num: clamp(112px, 21vw, 300px);
 	display: grid;
 	grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
 	gap: 32px 48px;
 	padding: clamp(28px, 5vw, 64px) var(--pad) 0;
-}
-.drawing {
-	--num: clamp(112px, 21vw, 300px);
 }
 .measured {
 	display: inline-block;
@@ -61,8 +59,40 @@
 	line-height: 1.4;
 	max-width: 40ch;
 }
+/* The share price, measured like the value, and what the value adds to it. */
+.against {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 18px;
+}
+.price {
+	font-family: var(--font-head);
+	font-weight: 300;
+	font-size: calc(var(--num) * 0.34);
+	line-height: 0.9;
+	letter-spacing: -0.03em;
+}
+.upside {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 4px 14px;
+}
+.upside .v {
+	font-family: var(--font-head);
+	font-weight: 300;
+	font-size: calc(var(--num) * 0.17);
+	line-height: 1;
+	letter-spacing: -0.02em;
+}
+.upside .k {
+	font-size: 14px;
+	color: var(--sub);
+}
 .callouts {
-	align-self: end;
+	align-self: stretch;
+	margin-top: auto;
 	border-top: 1px solid var(--ink);
 }
 .callouts li {
@@ -237,28 +267,20 @@
 	color: var(--sub);
 }
 
-/* Schedules of the research and of the chapters. */
+/* The schedule of the research. */
 .quantities .n {
 	width: 9em;
 	font-family: var(--font-head);
 	font-weight: 500;
 	font-size: 22px;
 }
-.register td:first-child {
-	font-family: var(--font-data);
-	width: 4em;
-}
-.register td:nth-child(2) a {
-	font-weight: 500;
-}
-.register td:nth-child(3) {
-	color: var(--sub);
-}
-.workbook {
+
+/* The full report and the downloads. */
+.closing {
 	margin-top: 20px;
 	max-width: 70ch;
 }
-.workbook p + p {
+.closing p + p {
 	margin-top: 12px;
 }
 @media (max-width: 899px) {
@@ -309,10 +331,6 @@
 	}
 	.callouts .tag {
 		grid-row: span 2;
-	}
-	.register th:nth-child(3),
-	.register td:nth-child(3) {
-		display: none;
 	}
 	.quantities .n {
 		width: 5em;

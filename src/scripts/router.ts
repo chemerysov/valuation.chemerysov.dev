@@ -92,8 +92,8 @@ export function initRouter() {
 		stop();
 		document.querySelector<HTMLElement>("[popover]:popover-open")?.hidePopover();
 		document.documentElement.dataset.section = next.documentElement.dataset.section ?? "";
-		// The header and the chapter list mark the page they are on.
-		for (const sel of ["[data-header]", "#chapters"]) {
+		// The header and the phone menu mark the page they are on.
+		for (const sel of ["[data-header]", "#menu"]) {
 			const now = document.querySelector(sel);
 			const then = next.querySelector(sel);
 			if (now && then) now.replaceWith(document.importNode(then, true));

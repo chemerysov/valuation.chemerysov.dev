@@ -1,14 +1,14 @@
 ---
 import Site from "../layouts/Site.astro";
 import PageHead from "../components/report/PageHead.astro";
-import { chapters } from "../lib/chapters";
+import { pages } from "../lib/pages";
 ---
 
 <Site title="Page not found: Rightmove plc, an equity valuation" description="This page does not exist." noindex>
-	<PageHead kicker="Error 404" title="No page here" lede="The address may be mistyped, or the page may have moved. Every chapter is listed below." />
+	<PageHead kicker="Error 404" title="No page here" lede="The address may be mistyped, or the page may have moved. Every page of the site is listed below." />
 	<section class="chapter-section">
-		<ol class="contents">
-			{chapters.map((c, i) => <li><a href={`/chapters/${c.slug}/`}><span>{String(i + 1).padStart(2, "0")}</span><span>{c.title}</span></a></li>)}
-		</ol>
+		<ul class="contents contents-pages">
+			{pages.map((p) => <li><a href={p.href}><span>{p.title}</span><span>{p.summary}</span></a></li>)}
+		</ul>
 	</section>
 </Site>

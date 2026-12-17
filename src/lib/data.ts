@@ -1,6 +1,15 @@
 import v from "../data/valuation.json";
+import close from "../data/latest.json";
 
 export { v };
+
+// The latest closing price on the London Stock Exchange, typed in by hand. The
+// summary compares the value with it; the full report keeps v.price, the close
+// on the valuation date, on which the workbook's figures are calculated.
+export const latest = {
+	price: close.close,
+	date: new Date(`${close.date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
+};
 
 export const years = v.years.map((y) => Number(y.slice(0, 4)));
 export const lastReported = years.indexOf(2025);
@@ -101,7 +110,8 @@ export const runStats = {
 	mean: runs.reduce((a, b) => a + b, 0) / runs.length,
 	p10: runs[Math.floor(runs.length * 0.1)],
 	p90: runs[Math.floor(runs.length * 0.9)],
-	above: runs.filter((x) => x > v.price).length / runs.length,
+	// The share of runs above a price.
+	above: (price: number) => runs.filter((x) => x > price).length / runs.length,
 };
 // One dot for each tenth of a percentile band: the run at its middle.
 export const runDots = Array.from({ length: 100 }, (_, i) => runs[Math.floor((i + 0.5) * (runs.length / 100))]);

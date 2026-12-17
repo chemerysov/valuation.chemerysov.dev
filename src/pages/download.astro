@@ -2,7 +2,7 @@
 import Site from "../layouts/Site.astro";
 import PageHead from "../components/report/PageHead.astro";
 import Section from "../components/report/Section.astro";
-import { workbook } from "../lib/files";
+import { report, workbook } from "../lib/files";
 
 const sources = [
 	["Rightmove plc: annual reports, half-year results, trading updates and announcements", "Reported figures, guidance, share counts", "Published by the company; figures quoted with their source"],
@@ -18,12 +18,15 @@ const sources = [
 ];
 ---
 
-<Site title="Data and licences: Rightmove plc, an equity valuation" description="Download the valuation workbook, and see where its data comes from and what may be shared." section="data">
-	<PageHead kicker="Workbook, data and licences" title="The workbook" lede="The figures on this site come from one Excel workbook: fourteen sheets of formulas on public sources. It can be downloaded whole, except for the data that its licences do not allow to be passed on." />
+<Site title="Download: Rightmove plc, an equity valuation" description="Download the full report and the valuation workbook, and see where the data comes from and what may be shared." section="download">
+	<PageHead kicker="Download" title="The full report and the workbook" lede="The full report as a PDF, and the Excel workbook every figure on this site comes from: fourteen sheets of formulas on public sources, whole except for the data that its licences do not allow to be passed on." />
 
-	<Section id="data-download" title="Download">
+	<Section id="download-files" title="Files">
 		<div class="download">
-			<a class="button" href={workbook.href} download>Download the workbook (Excel{workbook.size && `, ${workbook.size}`})</a>
+			<div class="buttons">
+				<a class="button" href={report.href} download>Download the full report (PDF)</a>
+				<a class="button" href={workbook.href} download>Download the workbook (Excel{workbook.size && `, ${workbook.size}`})</a>
+			</div>
 			<dl class="download-note">
 				<div>
 					<dt class="label">Left out of the download</dt>
@@ -37,7 +40,7 @@ const sources = [
 		</div>
 	</Section>
 
-	<Section id="data-sources" title="Sources and their terms">
+	<Section id="download-sources" title="Sources and their terms">
 		<div class="schedule-wrap">
 			<table class="schedule">
 				<caption class="sr-only">Sources of the data, what each is used for and its terms</caption>

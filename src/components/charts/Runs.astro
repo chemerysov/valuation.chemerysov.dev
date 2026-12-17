@@ -1,5 +1,5 @@
 ---
-import { runDots, v, pence } from "../../lib/data";
+import { runDots, pence } from "../../lib/data";
 import { linear, r1, type Variant } from "../../lib/chart";
 
 interface Props {
@@ -7,8 +7,11 @@ interface Props {
 	// Width of the computer layout's drawing: about the width it is shown at,
 	// so that its text is drawn near its set size.
 	width?: number;
+	// The share price marked: the latest close on the summary, the close on
+	// the valuation date in the full report.
+	price: number;
 }
-const { width = 720 } = Astro.props;
+const { width = 720, price } = Astro.props;
 const D0 = 300, D1 = 1250, BIN = 25;
 function layout(W: number, r: number, gapY: number) {
 	const x = linear(D0, D1, r + 2, W - r - 2);
@@ -38,10 +41,10 @@ const sizes = [
 				<text class="ax" x={r1(g.x(t))} y={g.H - 4} text-anchor="middle">{t}p</text>
 			))}
 			{g.dots.map((d) => (
-				<circle class={d.value > v.price ? "dot dot-above pop" : "dot pop"} cx={d.cx} cy={d.cy} r={g.r} data-tip={`About ten runs near ${pence(d.value)}`} />
+				<circle class={d.value > price ? "dot dot-above pop" : "dot pop"} cx={d.cx} cy={d.cy} r={g.r} data-tip={`About ten runs near ${pence(d.value)}`} />
 			))}
-			<line class="ref" x1={r1(g.x(v.price))} x2={r1(g.x(v.price))} y1="8" y2={g.base + 1} />
-			<text class="ref-label" x={r1(g.x(v.price)) + 6} y="16">Share price {pence(v.price, 1)}</text>
+			<line class="ref" x1={r1(g.x(price))} x2={r1(g.x(price))} y1="8" y2={g.base + 1} />
+			<text class="ref-label" x={r1(g.x(price)) + 6} y="16">Share price {pence(price, 1)}</text>
 		</svg>
 	))}
 </div>

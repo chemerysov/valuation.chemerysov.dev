@@ -1,7 +1,7 @@
-// The words of the home page, shared by every design direction. Figures come
-// from the workbook export; a sentence that depends on a figure checks it, so
+// The words of the summary and of the full report's cover. Figures come from
+// the workbook export; a sentence that depends on a figure checks it, so
 // the build stops instead of publishing a claim the figures no longer support.
-import { v, field, portals, runStats, growth, margin, years, lastReported, pence, pct } from "./data";
+import { v, latest, field, portals, runStats, growth, margin, years, lastReported, pence, pct } from "./data";
 
 export function claim(holds: boolean, sentence: string) {
 	if (!holds) throw new Error(`The figures no longer support: "${sentence}"`);
@@ -9,8 +9,17 @@ export function claim(holds: boolean, sentence: string) {
 }
 
 const s = v.scenarios;
-const gap = v.price / v.standalone - 1;
-const inRange = field.filter((f) => f.low <= v.price && v.price <= f.high).length;
+const inRange = field.filter((f) => f.low <= latest.price && latest.price <= f.high).length;
+
+// The finding, against a share price: the latest close on the summary, the
+// close on the valuation date in the full report.
+function verdict(price: number) {
+	const upside = v.expected / price - 1;
+	return claim(
+		Math.abs(price / v.standalone - 1) < 0.01 && upside > 0,
+		`At ${pence(price, 1)} the shares trade within 1% of the value of the business on its own, ${pence(v.standalone)}. The chance of a takeover bid lifts the expected value to ${pence(v.expected)}, ${pct(upside)} above the share price.`,
+	);
+}
 const y2027 = years.indexOf(2027);
 const last = years.length - 1;
 const revenue = v.base.revenue;
@@ -22,16 +31,23 @@ export const copy = {
 	title: "An equity valuation",
 	date: "4 December 2026",
 	hero: {
-		value: pence(v.standalone),
-		valueLabel: "Value per share of the business on its own",
+		value: pence(v.expected),
+		valueLabel: "Expected value per share",
+		price: pence(latest.price, 1),
+		priceLabel: `Share price on ${latest.date}`,
+		upside: `+${pct(v.expected / latest.price - 1)}`,
+		upsideLabel: "Expected value above the share price",
+		verdict: verdict(latest.price),
+		callouts: [
+			{ label: "Value of the business on its own", value: pence(v.standalone) },
+			{ label: "Chance of a firm takeover offer within two years", value: pct(v.bidProbability) },
+			{ label: "Assumed price of a takeover offer", value: pence(v.bidPrice) },
+		],
+	},
+	// The full report's cover, at the price of the valuation date.
+	cover: {
 		price: pence(v.price, 1),
-		priceLabel: "Share price at the close on 4 December 2026",
-		expected: pence(v.expected),
-		expectedLabel: "with the chance of a takeover bid",
-		verdict: claim(
-			Math.abs(gap) < 0.01,
-			`At ${pence(v.price, 1)} the shares trade within 1% of the value of the business on its own. The chance of a takeover bid lifts the expected value to ${pence(v.expected)}.`,
-		),
+		verdict: verdict(v.price),
 	},
 	bridge: {
 		title: "From three scenarios to one value",
@@ -103,7 +119,7 @@ export const copy = {
 	},
 	runs: {
 		title: "One thousand runs",
-		text: `Each run of the Base scenario draws seven inputs at random: growth in revenue per advertiser and how fast it slows, growth in advertisers, other operating costs, the terminal growth rate, the weighted average cost of capital and the fade of the margin. ${pct(runStats.above, 0)} of the ${runStats.count.toLocaleString("en-GB")} values lie above the share price, and the middle 80% fall between ${pence(field.find((f) => f.label.startsWith("Monte Carlo"))!.low)} and ${pence(field.find((f) => f.label.startsWith("Monte Carlo"))!.high)}.`,
+		text: `Each run of the Base scenario draws seven inputs at random: growth in revenue per advertiser and how fast it slows, growth in advertisers, other operating costs, the terminal growth rate, the weighted average cost of capital and the fade of the margin. ${pct(runStats.above(latest.price), 0)} of the ${runStats.count.toLocaleString("en-GB")} values lie above the share price, and the middle 80% fall between ${pence(field.find((f) => f.label.startsWith("Monte Carlo"))!.low)} and ${pence(field.find((f) => f.label.startsWith("Monte Carlo"))!.high)}.`,
 		note: "Values before the Newman claim and without a takeover bid. Each dot stands for ten runs.",
 	},
 	research: {
@@ -114,19 +130,15 @@ export const copy = {
 			{ value: "2,115", label: "lines of peers' cash flow statements checked against the reports" },
 			{ value: "78", label: "collective actions at the Competition Appeal Tribunal, coded one by one" },
 			{ value: "22", label: "national markets for online property and car classifieds, traced from 2010" },
-			{ value: String(v.checks.pass + v.checks.fail), label: v.checks.fail === 0 ? "checks on the workbook, all passing" : `checks on the workbook, ${v.checks.fail} failing` },
 		],
 	},
-	chapters: { title: "Chapters" },
-	workbook: {
-		title: "The workbook",
-		text: "Fourteen sheets of formulas on figures typed in from public sources, each with its source named beside it.",
-		abridged: "The download is abridged. The series of share prices and index levels and the analysts' forecasts are left out, since their licences (Yahoo Finance, FTSE Russell, Modular Finance) do not allow them to be passed on. The figures calculated from them, such as betas, returns and multiples, stay as values; every other formula stays.",
+	report: {
+		title: "The full report",
+		text: "The full report sets out the valuation in ten sections, from the company and its market to the method and sources, with every figure and chart behind this summary.",
 	},
-	footer: {
-		author: "Prepared by Andrii Chemerysov.",
-		basis: "Valuation date 4 December 2026; share price at the London Stock Exchange close.",
-		advice: "Not investment advice: this valuation gives no rating or price target. The author holds no position in Rightmove plc.",
-		privacy: "This site sets no cookies, runs no analytics and loads nothing from other servers, so it needs no cookie banner.",
+	download: {
+		title: "Download",
+		text: "The full report as a PDF, and the workbook: fourteen sheets of formulas on figures typed in from public sources, each with its source named beside it.",
+		abridged: "The download is abridged. The series of share prices and index levels and the analysts' forecasts are left out, since their licences (Yahoo Finance, FTSE Russell, Modular Finance) do not allow them to be passed on. The figures calculated from them, such as betas, returns and multiples, stay as values; every other formula stays.",
 	},
 };

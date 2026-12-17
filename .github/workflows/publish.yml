@@ -96,7 +96,8 @@ jobs:
           cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
 
       # Starts the image and asks it for what a visitor would: every page, the
-      # redirect that adds a missing slash, the 404, and every file any page or
+      # redirect that adds a missing slash, those from the first version's
+      # addresses, the 404, and every file any page or
       # stylesheet names, the PDFs and the workbook included, so a missing
       # font or download fails here rather than in someone's browser.
       - name: the image must serve the site
@@ -114,9 +115,15 @@ jobs:
             [ "$(get "$page")" = "200 " ] && grep -q 'Rightmove' /tmp/body && grep -q '</html>' /tmp/body ||
               { docker logs probe; echo "$page is not served"; exit 1; }
           done
-          slash=$(get /chapters/dcf)
-          [ "$slash" = "301 http://127.0.0.1:8080/chapters/dcf/" ] ||
+          slash=$(get /report)
+          [ "$slash" = "301 http://127.0.0.1:8080/report/" ] ||
             { echo "a path without its slash answers '$slash'"; exit 1; }
+          old=$(get /chapters/dcf/)
+          [ "$old" = "301 http://127.0.0.1:8080/report/#dcf" ] ||
+            { echo "a chapter's old address answers '$old'"; exit 1; }
+          old=$(get /data/)
+          [ "$old" = "301 http://127.0.0.1:8080/download/" ] ||
+            { echo "the data page's old address answers '$old'"; exit 1; }
           [ "$(get /no-such-page/)" = "404 " ] && grep -q 'No page here' /tmp/body ||
             { echo "an unknown path does not get the 404 page"; exit 1; }
           [ "$(get /robots.txt)" = "200 " ] && grep -q 'Sitemap: https://valuation.chemerysov.dev/sitemap.xml' /tmp/body ||

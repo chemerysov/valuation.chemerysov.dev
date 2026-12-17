@@ -97,7 +97,7 @@ const sections = [
 			After 2056 free cash flow grows at the terminal growth rate g, {pct(v.terminalGrowth, 1)} in Base: the Bank of England's 2% inflation target and the 1.4% productivity growth the Office for Budget Responsibility expects. Bear takes inflation alone, {pct(v.bear.terminalGrowth, 1)}; Bull adds the growth of UK real gross domestic product a year from 1997 to 2025, {pct(v.bull.terminalGrowth, 2)}. By 2056 every driver has reached the steady state that this growth assumes.
 		</p>
 		<p>
-			The part of the margin above an ordinary company's that is left in 2056 keeps fading in the terminal value (chapter 3), so the terminal value is two growing perpetuities: the ordinary part of 2056 free cash flow grows at g, the excess part, {gbp(d.excessLeft2056)}, at (1 + g)(1 − fade) − 1.
+			The part of the margin above an ordinary company's that is left in 2056 keeps fading in the terminal value (section 3), so the terminal value is two growing perpetuities: the ordinary part of 2056 free cash flow grows at g, the excess part, {gbp(d.excessLeft2056)}, at (1 + g)(1 − fade) − 1.
 		</p>
 	</div>
 	<dl class="stats">
@@ -113,7 +113,7 @@ const sections = [
 </Section>
 
 <Section id="dcf-per-share" no="6.3" title={sections[2].title}>
-	<Figure no="6.2" title="From present values to equity value, Base scenario" unit="£m" source="The workbook, sheet Valuation; net debt from Assumptions (chapter 4).">
+	<Figure no="6.2" title="From present values to equity value, Base scenario" unit="£m" source="The workbook, sheet Valuation; net debt from Assumptions (section 4).">
 		<Steps steps={evSteps} domain={[0, 4200]} ticks={[0, 1000, 2000, 3000, 4000]} format={(x) => gbp(x, 0)} tickFormat={(x) => plain(x)} signed={(x) => signedGbp(x)} name={`From present values to an equity value of ${gbp(B.equity, 0)}`} width={1120} />
 	</Figure>
 	<div class="prose">
@@ -129,7 +129,7 @@ const sections = [
 <Section id="dcf-scenarios" no="6.4" title={sections[3].title}>
 	<div class="prose">
 		<p>
-			Bear and Bull run the same model with every driver at its 10th and 90th percentile (chapters 2 and 3), each with its own terminal growth rate. The value is far from symmetric: Bull is {pence(v.bull.perShare - B.perShare, 0)} above Base and Bear {pence(B.perShare - v.bear.perShare, 0)} below, because growth compounds over 30 years. Chapter 7 weights the three.
+			Bear and Bull run the same model with every driver at its 10th and 90th percentile (sections 2 and 3), each with its own terminal growth rate. The value is far from symmetric: Bull is {pence(v.bull.perShare - B.perShare, 0)} above Base and Bear {pence(B.perShare - v.bear.perShare, 0)} below, because growth compounds over 30 years. Section 7 weights the three.
 		</p>
 	</div>
 	<div class="schedule-wrap">

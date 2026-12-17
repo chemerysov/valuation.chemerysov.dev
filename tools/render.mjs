@@ -1,22 +1,17 @@
-// Renders files from the built site: each chapter, and the whole report, to
-// PDF (dist/files/<number>-<slug>.pdf, dist/files/rightmove-valuation.pdf),
-// the preview image that links to the site show (dist/og-image.png) and the
+// Renders files from the built site: the full report to PDF
+// (dist/files/rightmove-valuation.pdf), the preview image that links to the site show (dist/og-image.png) and the
 // icon for phones' home screens (dist/apple-touch-icon.png, 180 px, square,
 // since iOS rounds the corners itself).
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { serve } from "./serve.mjs";
-import { chapters } from "../src/lib/chapters.ts";
 
 const site = await serve("dist");
 const browser = await chromium.launch();
 const page = await browser.newPage();
 await mkdir("dist/files", { recursive: true });
 
-const jobs = [
-	...chapters.map((c, i) => ({ path: `/chapters/${c.slug}/`, file: `${String(i + 1).padStart(2, "0")}-${c.slug}.pdf`, title: c.title })),
-	{ path: "/report/", file: "rightmove-valuation.pdf", title: "Rightmove plc: an equity valuation" },
-];
+const jobs = [{ path: "/report/", file: "rightmove-valuation.pdf" }];
 
 try {
 	// bypassCSP for the style below, which the site's policy would refuse.

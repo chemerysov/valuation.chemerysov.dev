@@ -1,5 +1,5 @@
 ---
-import { field, v, pence } from "../../lib/data";
+import { field, pence } from "../../lib/data";
 import { bars, linear, r1, type Variant } from "../../lib/chart";
 
 interface Props {
@@ -7,8 +7,11 @@ interface Props {
 	// Width of the computer layout's drawing: about the width it is shown at,
 	// so that its text is drawn near its set size.
 	width?: number;
+	// The share price marked: the latest close on the summary, the close on
+	// the valuation date in the full report.
+	price: number;
 }
-const { variant, width = 720 } = Astro.props;
+const { variant, width = 720, price } = Astro.props;
 const b = bars[variant];
 const D0 = 200, D1 = 1150;
 const GAP = 10;
@@ -35,7 +38,6 @@ const PH = PT + rows.length * PRH + offset + 24;
 const px = linear(D0, D1, 0, PW);
 const narrow = rows.map((f) => ({ ...f, y0: PT + f.i * PRH + f.offset, x0: r1(px(f.low)), x1: r1(px(f.high)) }));
 const rx = b.round ? b.row / 2 : 0;
-const price = v.price;
 ---
 
 <div class="viz viz-field" data-viz>

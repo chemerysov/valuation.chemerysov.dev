@@ -1,6 +1,5 @@
 ---
 import { chapterBySlug, chapters } from "../../lib/chapters";
-import { copy } from "../../lib/copy";
 
 interface Props {
 	slug: string;
@@ -10,20 +9,17 @@ interface Props {
 }
 const { slug, finding, sections, sheets } = Astro.props;
 const c = chapterBySlug(slug);
-const no = String(c.number).padStart(2, "0");
 ---
 
 <header class="chapter-head" id={slug}>
-	<p class="kicker"><span class="marker" aria-hidden="true"></span>Chapter {c.number} of {chapters.length}</p>
+	<p class="kicker"><span class="marker" aria-hidden="true"></span>Section {c.number} of {chapters.length}</p>
 	<h1>{c.title}</h1>
 	<p class="finding">{finding}</p>
-	<p class="print-only print-meta">Prepared by Andrii Chemerysov. Valuation date {copy.date}. No rating or price target; the author holds no position in Rightmove plc. Disclosures: valuation.chemerysov.dev/disclosures/</p>
 	<dl class="chapter-meta">
-		<div><dt class="label">Chapter</dt><dd>{no}</dd></div>
-		<div><dt class="label">Sheets of the workbook</dt><dd>{sheets}</dd></div>
-		<div class="no-print"><dt class="label">This chapter as a PDF</dt><dd><a href={`/files/${no}-${slug}.pdf`} download>Download, PDF</a></dd></div>
+		<dt class="label">Sheets of the workbook</dt>
+		<dd>{sheets}</dd>
 	</dl>
-	<ol class="contents" aria-label={`Contents of chapter ${c.number}`}>
+	<ol class="contents" aria-label={`Contents of section ${c.number}`}>
 		{sections.map((s, i) => (
 			<li><a href={`#${s.id}`}><span>{c.number}.{i + 1}</span><span>{s.title}</span></a></li>
 		))}

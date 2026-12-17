@@ -1,3 +1,8 @@
+---
+import { copy } from "../lib/copy";
+import { v, latest, pence } from "../lib/data";
+---
+
 <footer class="foot">
 	<div>
 		<dl>
@@ -7,13 +12,13 @@
 		<div class="links">
 			<a href="/about/">About</a>
 			<a href="/disclosures/">Disclosures</a>
-			<a href="/data/">Data and licences</a>
+			<a href="/download/#download-sources">Sources and licences</a>
 		</div>
 	</div>
 	<div>
 		<dl>
 			<dt>Basis</dt>
-			<dd>Valuation date 4 December 2026. Share price: closing price on the London Stock Exchange that day.</dd>
+			<dd>Valuation date {copy.date}, when the shares closed at {pence(v.price, 1)} on the London Stock Exchange. The summary compares the value with the latest close, {pence(latest.price, 1)} on {latest.date}.</dd>
 		</dl>
 	</div>
 	<div>

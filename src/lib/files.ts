@@ -10,3 +10,5 @@ function file(path: string) {
 }
 
 export const workbook = file("files/rightmove-valuation.xlsx");
+// Printed from the built pages, so its size is not known when they are built.
+export const report = { href: "/files/rightmove-valuation.pdf" };

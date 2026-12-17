@@ -2,7 +2,7 @@
 import Site from "../layouts/Site.astro";
 import PageHead from "../components/report/PageHead.astro";
 import Section from "../components/report/Section.astro";
-import { v, pence } from "../lib/data";
+import { v, latest, pence } from "../lib/data";
 import { copy as c } from "../lib/copy";
 ---
 
@@ -39,10 +39,10 @@ import { copy as c } from "../lib/copy";
 	<Section id="disclosures-date" title="Date and figures">
 		<div class="prose">
 			<p>
-				The valuation date is {c.date}. Market figures are those of that date: Rightmove's share price is its closing price of {pence(v.price, 1)} on the London Stock Exchange. Reported figures come from company reports and other public sources named beside each figure; years marked E, and every scenario, are estimates. The valuation is not updated as markets or the company change; only its final version is shown.
+				The valuation date is {c.date}. Market figures are those of that date: Rightmove's share price is its closing price of {pence(v.price, 1)} on the London Stock Exchange. Reported figures come from company reports and other public sources named beside each figure; years marked E, and every scenario, are estimates. The valuation is not updated as markets or the company change; only its final version is shown. The summary compares it with the latest close, {pence(latest.price, 1)} on {latest.date}; Rightmove's announcements and the record of the Newman claim up to that day change none of its figures.
 			</p>
 			<p>
-				The sources are believed to be reliable, but their accuracy is not guaranteed, and the estimates rest on judgements that are set out in the chapters. Where a source's licence limits what may be shared, the <a href="/data/">data and licences</a> page says so.
+				The sources are believed to be reliable, but their accuracy is not guaranteed, and the estimates rest on judgements that are set out in the full report. Where a source's licence limits what may be shared, the <a href="/download/#download-sources">download page</a> says so.
 			</p>
 		</div>
 	</Section>

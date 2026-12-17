@@ -8,9 +8,11 @@ import Share from "../components/charts/Share.astro";
 import Runs from "../components/charts/Runs.astro";
 import { copy as c } from "../lib/copy";
 import { chapters } from "../lib/chapters";
-import { growth, margin, v, pct } from "../lib/data";
+import { report, workbook } from "../lib/files";
+import { growth, margin, latest, v, pct } from "../lib/data";
 const letters = "ABCDEFGHI";
-const link = (slug: string) => `/chapters/${slug}/`;
+const link = (slug: string) => `/report/#${slug}`;
+const title = (slug: string) => chapters.find((ch) => ch.slug === slug)!.title;
 ---
 
 <Site title={`${c.company}: ${c.title}`} description={c.hero.verdict} section="summary">
@@ -22,11 +24,16 @@ const link = (slug: string) => `/chapters/${slug}/`;
 			</div>
 			<p class="verdict">{c.hero.verdict}</p>
 		</div>
-		<ol class="callouts">
-			<li><span class="tag">1</span><span class="k">{c.hero.priceLabel}</span><span class="v">{c.hero.price}</span></li>
-			<li><span class="tag">2</span><span class="k">Expected value {c.hero.expectedLabel}</span><span class="v red">{c.hero.expected}</span></li>
-			<li><span class="tag">3</span><span class="k">Checks on the workbook</span><span class="v">{v.checks.pass} of {v.checks.pass + v.checks.fail} pass</span></li>
-		</ol>
+		<div class="against">
+			<div class="measured">
+				<p class="dimension"><span>{c.hero.priceLabel}</span></p>
+				<p class="price"><span class="sr-only">{c.hero.priceLabel}: </span>{c.hero.price}</p>
+			</div>
+			<p class="upside"><span class="v red">{c.hero.upside}</span><span class="k">{c.hero.upsideLabel}</span></p>
+			<ol class="callouts">
+				{c.hero.callouts.map((o, i) => <li><span class="tag">{i + 1}</span><span class="k">{o.label}</span><span class="v">{o.value}</span></li>)}
+			</ol>
+		</div>
 		<dl class="titleblock">
 			<div><dt>Company</dt><dd>{c.company}</dd></div>
 			<div><dt>Listing</dt><dd>{c.listing}</dd></div>
@@ -41,7 +48,7 @@ const link = (slug: string) => `/chapters/${slug}/`;
 		<div class="with-notes" data-linked>
 			<figure class="fig">
 				<div class="fig-head"><span class="fig-no">Fig. A</span><h3>Value per share, from the scenarios to the expected value</h3><span class="unit">pence</span></div>
-				<Bridge variant="drafting" width={880} />
+				<Bridge variant="drafting" width={880} price={latest.price} />
 				<p class="fig-source"><b>Source</b>The workbook, sheets Valuation, Bear_and_Bull, Litigation and Takeover.</p>
 			</figure>
 			<div class="notes">
@@ -60,7 +67,7 @@ const link = (slug: string) => `/chapters/${slug}/`;
 		<p class="intro">{c.field.intro}</p>
 		<figure class="fig">
 			<div class="fig-head"><span class="fig-no">Fig. B</span><h3>Range of value per share by method</h3><span class="unit">pence</span></div>
-			<Field variant="drafting" width={1200} />
+			<Field variant="drafting" width={1200} price={latest.price} />
 			<ul class="legend">
 				{c.field.legend.map((l) => <li><span class={`key ${l.cls}`} aria-hidden="true"></span>{l.text}</li>)}
 			</ul>
@@ -75,19 +82,19 @@ const link = (slug: string) => `/chapters/${slug}/`;
 				<h3><span class="tag">{letters[2]}1</span>{c.case.points[0].title}</h3>
 				<p>{c.case.points[0].text}</p>
 				<Share variant="drafting" />
-				<a class="read" href={link("company")}>Read: {chapters[0].title}</a>
+				<a class="read" href={link("company")}>Read: {title("company")}</a>
 			</article>
 			<article data-reveal>
 				<h3><span class="tag">{letters[2]}2</span>{c.case.points[1].title}</h3>
 				<p>{c.case.points[1].text}</p>
 				<Lines variant="drafting" series={growth} domain={[-0.1, 0.2]} ticks={[-0.1, 0, 0.1, 0.2]} name="Revenue growth a year" width={560} />
-				<a class="read" href={link("revenue")}>Read: {chapters[1].title}</a>
+				<a class="read" href={link("revenue")}>Read: {title("revenue")}</a>
 			</article>
 			<article data-reveal>
 				<h3><span class="tag">{letters[2]}3</span>{c.case.points[2].title}</h3>
 				<p>{c.case.points[2].text}</p>
 				<Lines variant="drafting" series={margin} domain={[0, 0.8]} ticks={[0, 0.2, 0.4, 0.6, 0.8]} name="Operating margin" width={560} refs={[{ value: v.ordinaryMargin, label: `ordinary company ${pct(v.ordinaryMargin)}` }]} />
-				<a class="read" href={link("costs")}>Read: {chapters[2].title}</a>
+				<a class="read" href={link("costs")}>Read: {title("costs")}</a>
 			</article>
 			<article data-reveal>
 				<h3><span class="tag">{letters[2]}4</span>{c.case.points[3].title}</h3>
@@ -95,7 +102,7 @@ const link = (slug: string) => `/chapters/${slug}/`;
 				<dl class="pair">
 					{c.case.points[3].figures!.map((f) => <div><dd>{f.value}</dd><dt>{f.label}</dt></div>)}
 				</dl>
-				<a class="read" href={link("claims-and-bids")}>Read: {chapters[8].title}</a>
+				<a class="read" href={link("claims-and-bids")}>Read: {title("claims-and-bids")}</a>
 			</article>
 		</div>
 	</section>
@@ -114,7 +121,7 @@ const link = (slug: string) => `/chapters/${slug}/`;
 		<p class="intro">{c.runs.text}</p>
 		<figure class="fig">
 			<div class="fig-head"><span class="fig-no">Fig. E</span><h3>Simulated value per share, Base scenario</h3><span class="unit">pence</span></div>
-			<Runs variant="drafting" width={1200} />
+			<Runs variant="drafting" width={1200} price={latest.price} />
 			<p class="fig-source"><b>Note</b>{c.runs.note}</p>
 		</figure>
 	</section>
@@ -131,25 +138,23 @@ const link = (slug: string) => `/chapters/${slug}/`;
 		</div>
 	</section>
 
-	<section class="sec" aria-labelledby="chapters-title">
-		<h2 id="chapters-title"><span class="marker">{letters[6]}</span>{c.chapters.title}</h2>
-		<div class="schedule-wrap">
-			<table class="schedule register">
-				<thead><tr><th scope="col">No.</th><th scope="col">Chapter</th><th scope="col">Contents</th></tr></thead>
-				<tbody>
-					{chapters.map((ch, i) => <tr><td>{String(i + 1).padStart(2, "0")}</td><td><a href={link(ch.slug)}>{ch.title}</a></td><td>{ch.summary}</td></tr>)}
-				</tbody>
-			</table>
+	<section class="sec" aria-labelledby="report-title">
+		<h2 id="report-title"><span class="marker">{letters[6]}</span>{c.report.title}</h2>
+		<div class="closing">
+			<p>{c.report.text}</p>
+			<a class="button" href="/report/">Read the full report</a>
 		</div>
-		<a class="button" href="/report/">Read the whole report</a>
 	</section>
 
-	<section class="sec" id="workbook" aria-labelledby="workbook-title">
-		<h2 id="workbook-title"><span class="marker">{letters[7]}</span>{c.workbook.title}</h2>
-		<div class="workbook">
-			<p>{c.workbook.text}</p>
-			<p class="small">{c.workbook.abridged}</p>
-			<a class="button" href="/data/">Workbook and data</a>
+	<section class="sec" id="download" aria-labelledby="download-title">
+		<h2 id="download-title"><span class="marker">{letters[7]}</span>{c.download.title}</h2>
+		<div class="closing">
+			<p>{c.download.text}</p>
+			<p class="small">{c.download.abridged}</p>
+			<div class="buttons">
+				<a class="button" href={report.href} download>Download the full report (PDF)</a>
+				<a class="button" href={workbook.href} download>Download the workbook (Excel{workbook.size && `, ${workbook.size}`})</a>
+			</div>
 		</div>
 	</section>
 </Site>

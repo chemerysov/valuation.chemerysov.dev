@@ -10,19 +10,19 @@ import "../styles/base.css";
 import "../styles/site.css";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
-import { v, pence } from "../lib/data";
+import { v, latest, pence } from "../lib/data";
 
 interface Props {
 	title: string;
 	description: string;
 	// The section the page belongs to, marked in the header.
-	section?: "summary" | "chapters" | "about" | "data" | "disclosures" | "report";
+	section?: "summary" | "report" | "download" | "about" | "disclosures";
 	// Kept out of search results, with no address of its own: the 404.
 	noindex?: boolean;
 }
 const { title, description, section, noindex = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const imageAlt = `Rightmove plc, an equity valuation: ${pence(v.standalone, 0)} a share for the business on its own, against a share price of ${pence(v.price, 1)}.`;
+const imageAlt = `Rightmove plc, an equity valuation: an expected value of ${pence(v.expected)} a share, against a share price of ${pence(latest.price, 1)}.`;
 ---
 
 <!doctype html>

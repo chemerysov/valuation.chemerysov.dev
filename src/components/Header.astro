@@ -1,10 +1,6 @@
 ---
-import { chapters } from "../lib/chapters";
+import { pages } from "../lib/pages";
 
-interface Props {
-	section?: string;
-}
-const { section } = Astro.props;
 const path = Astro.url.pathname;
 const here = (href: string) => (path === href ? "page" : undefined);
 ---
@@ -12,34 +8,23 @@ const here = (href: string) => (path === href ? "page" : undefined);
 <header class="top" data-header>
 	<a class="brand" href="/">Rightmove plc<span>An equity valuation</span></a>
 	<nav aria-label="Main">
-		<a class="wide-only" href="/" aria-current={here("/")}>Summary</a>
-		<button class:list={["wide-only", { "is-current": section === "chapters" }]} type="button" popovertarget="chapters">Chapters</button>
-		<a class="wide-only" href="/data/" aria-current={here("/data/")}>Workbook</a>
-		<a class="wide-only" href="/about/" aria-current={here("/about/")}>About</a>
-		<button class="menu-button" type="button" popovertarget="chapters">Menu</button>
+		{pages.filter((p) => p.strip).map((p) => <a class="wide-only" href={p.href} aria-current={here(p.href)}>{p.title}</a>)}
+		<button class="menu-button" type="button" popovertarget="menu">Menu</button>
 	</nav>
 </header>
-<div class="drawer" id="chapters" popover aria-label="Chapters">
+<div class="drawer" id="menu" popover aria-label="Menu">
 	<div class="drawer-head">
-		<span class="label">Chapters</span>
-		<button type="button" popovertarget="chapters" popovertargetaction="hide">Close</button>
+		<span class="label">Menu</span>
+		<button type="button" popovertarget="menu" popovertargetaction="hide">Close</button>
 	</div>
-	<ol>
-		{chapters.map((c, i) => (
+	<ul>
+		{pages.map((p) => (
 			<li>
-				<a href={`/chapters/${c.slug}/`} aria-current={here(`/chapters/${c.slug}/`)}>
-					<span class="no">{String(i + 1).padStart(2, "0")}</span>
-					<strong>{c.title}</strong>
-					<span>{c.summary}</span>
+				<a href={p.href} aria-current={here(p.href)}>
+					<strong>{p.title}</strong>
+					<span>{p.summary}</span>
 				</a>
 			</li>
 		))}
-	</ol>
-	<div class="more">
-		<a href="/">Summary</a>
-		<a href="/report/">The whole report</a>
-		<a href="/data/">Workbook and data</a>
-		<a href="/about/">About</a>
-		<a href="/disclosures/">Disclosures</a>
-	</div>
+	</ul>
 </div>

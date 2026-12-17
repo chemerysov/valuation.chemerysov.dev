@@ -1,8 +1,8 @@
 import type { APIRoute } from "astro";
-import { chapters } from "../lib/chapters";
+import { pages } from "../lib/pages";
 
-// Every page but the 404. Add a page here when one is added to the site.
-const paths = ["/", ...chapters.map((c) => `/chapters/${c.slug}/`), "/report/", "/about/", "/disclosures/", "/data/"];
+// Every page but the 404.
+const paths = pages.map((p) => p.href);
 
 export const GET: APIRoute = ({ site }) =>
 	new Response(

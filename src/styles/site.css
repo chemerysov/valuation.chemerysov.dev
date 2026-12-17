@@ -164,8 +164,7 @@ figcaption .fig-no,
 	text-decoration: none;
 	cursor: pointer;
 }
-.top nav [aria-current="page"],
-.top nav .is-current {
+.top nav [aria-current="page"] {
 	border-color: var(--ink);
 }
 @media (hover: hover) {
@@ -178,7 +177,7 @@ figcaption .fig-no,
 	display: none;
 }
 
-/* The chapter list and the phone menu open as popovers below the strip. */
+/* The phone menu opens as a popover beside the strip. */
 .drawer {
 	position: fixed;
 	inset: 0 0 auto auto;
@@ -230,23 +229,15 @@ figcaption .fig-no,
 	letter-spacing: 0.06em;
 	cursor: pointer;
 }
-.drawer ol {
+.drawer ul {
 	padding: 8px 20px 20px;
 }
 .drawer li a {
 	display: grid;
-	grid-template-columns: 40px minmax(0, 1fr);
-	gap: 2px 8px;
+	gap: 2px;
 	padding: 12px 0;
 	border-bottom: 1px solid var(--grid);
 	text-decoration: none;
-}
-.drawer li a .no {
-	grid-row: span 2;
-	font-family: var(--font-data);
-	font-size: 12px;
-	color: var(--sub);
-	padding-top: 3px;
 }
 .drawer li a strong {
 	font-family: var(--font-head);
@@ -254,27 +245,12 @@ figcaption .fig-no,
 	font-size: 18px;
 	line-height: 1.25;
 }
-.drawer li a span:last-child {
+.drawer li a span {
 	font-size: 14px;
 	color: var(--sub);
 }
 .drawer li a[aria-current="page"] strong {
 	color: var(--neg);
-}
-.drawer .more {
-	padding: 0 20px 22px;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px 22px;
-	font-family: var(--font-data);
-	font-size: 12px;
-	text-transform: uppercase;
-	letter-spacing: 0.06em;
-}
-.drawer .more a {
-	display: inline-flex;
-	align-items: center;
-	min-height: 36px;
 }
 
 /* Sections, headings and prose. */
@@ -582,6 +558,11 @@ figcaption .fig-no,
 }
 
 /* A link styled as a button: the downloads. */
+.buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 12px;
+}
 .button {
 	display: inline-flex;
 	align-items: center;
@@ -728,7 +709,7 @@ figcaption .fig-no,
 	border: 1px solid var(--ink);
 }
 
-/* Chapter pages. */
+/* The opening of each section of the full report. */
 .chapter-head {
 	padding: clamp(28px, 5vw, 64px) var(--pad) 0;
 }
@@ -754,39 +735,18 @@ figcaption .fig-no,
 	line-height: 1.42;
 }
 .chapter-meta {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	width: fit-content;
+	max-width: 100%;
 	margin-top: 32px;
+	padding: 8px 12px 10px;
 	border: 1px solid var(--ink);
 	background: var(--paper);
-}
-.chapter-meta div {
-	padding: 8px 12px 10px;
-	border-right: 1px solid var(--ink);
-}
-.chapter-meta div:last-child {
-	border-right: 0;
-}
-@media (max-width: 599px) {
-	.chapter-meta {
-		grid-template-columns: minmax(0, 1fr);
-	}
-	.chapter-meta div {
-		border-right: 0;
-		border-bottom: 1px solid var(--ink);
-	}
-	.chapter-meta div:last-child {
-		border-bottom: 0;
-	}
 }
 .chapter-meta dd {
 	margin: 2px 0 0;
 	font-family: var(--font-head);
 	font-weight: 500;
 	font-size: 15px;
-}
-.chapter-meta a {
-	text-decoration: none;
 }
 .contents {
 	margin-top: 24px;
@@ -809,6 +769,21 @@ figcaption .fig-no,
 	color: var(--sub);
 	padding-top: 2px;
 	min-width: 2.6em;
+}
+.contents-pages {
+	columns: 1;
+	font-size: inherit;
+}
+.contents-pages a span:first-child {
+	min-width: 8em;
+	padding-top: 0;
+	font-family: var(--font-body);
+	font-size: inherit;
+	font-weight: 500;
+	color: var(--ink);
+}
+.contents-pages a span:last-child {
+	color: var(--sub);
 }
 @media (hover: hover) {
 	.contents a:hover span:last-child {
@@ -833,37 +808,6 @@ figcaption .fig-no,
 }
 .chapter-section .prose + .prose {
 	margin-top: 0.85em;
-}
-.chapter-nav {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	margin: clamp(56px, 7vw, 96px) var(--pad) 0;
-	border: 1.5px solid var(--ink);
-	background: var(--paper);
-}
-.chapter-nav a {
-	display: grid;
-	gap: 4px;
-	padding: 16px 18px 18px;
-	text-decoration: none;
-}
-.chapter-nav a + a {
-	border-left: 1.5px solid var(--ink);
-	text-align: right;
-}
-.chapter-nav strong {
-	font-family: var(--font-head);
-	font-weight: 500;
-	font-size: clamp(18px, 2vw, 24px);
-	line-height: 1.2;
-}
-.chapter-nav .only {
-	grid-column: 1 / -1;
-}
-@media (hover: hover) {
-	.chapter-nav a:hover strong {
-		color: var(--neg);
-	}
 }
 
 /* Footer: a title block. */
@@ -938,6 +882,11 @@ figcaption .fig-no,
 	}
 }
 @media (max-width: 599px) {
+	/* The strip scrolls away here, so a link to a part of a page leaves
+	   only a margin above it. */
+	:root {
+		scroll-padding-top: 16px;
+	}
 	body {
 		font-size: 16px;
 	}
@@ -947,14 +896,6 @@ figcaption .fig-no,
 	}
 	.card-values dd {
 		font-size: 19px;
-	}
-	.chapter-nav {
-		grid-template-columns: minmax(0, 1fr);
-	}
-	.chapter-nav a + a {
-		border-left: 0;
-		border-top: 1.5px solid var(--ink);
-		text-align: left;
 	}
 	.foot {
 		grid-template-columns: minmax(0, 1fr);
@@ -1011,7 +952,6 @@ figcaption .fig-no,
 	}
 	.top,
 	.skip,
-	.chapter-nav,
 	.drawer,
 	.no-print,
 	.foot,
@@ -1020,9 +960,6 @@ figcaption .fig-no,
 	}
 	.print-only {
 		display: block;
-	}
-	.report-chapter .print-meta {
-		display: none;
 	}
 	.print-meta {
 		margin-top: 14px;

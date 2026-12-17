@@ -7,8 +7,11 @@ interface Props {
 	// Width of the computer layout's drawing: about the width it is shown at,
 	// so that its text is drawn near its set size.
 	width?: number;
+	// The share price marked: the latest close on the summary, the close on
+	// the valuation date in the full report.
+	price: number;
 }
-const { variant, width = 720 } = Astro.props;
+const { variant, width = 720, price } = Astro.props;
 const b = bars[variant];
 const MAX = 1000;
 const TICKS = [0, 200, 400, 600, 800, 1000];
@@ -49,7 +52,6 @@ const narrow = steps.map((s) => {
 	const y0 = PT + s.i * RH + (s.i >= firstBridge ? GAP : 0);
 	return { ...s, y0, x: r1(x(s.lo)), w: r1(x(s.hi) - x(s.lo)), barY: y0 + 18 };
 });
-const price = v.price;
 const rx = b.round ? b.column / 2 : 0;
 const rxRow = b.round ? b.row / 2 : 0;
 const weights = (["bear", "base", "bull"] as const).map((k) => pct(v.scenarios[k].weight, 0)).join(", ");
