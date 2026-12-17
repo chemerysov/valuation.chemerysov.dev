@@ -197,6 +197,9 @@ importers:
       astro:
         specifier: ^7.4.14
         version: 7.4.14(@types/node@26.6.11)(yaml@2.9.1)
+      temml:
+        specifier: 0.14.1
+        version: 0.14.1
     devDependencies:
       '@astrojs/check':
         specifier: ^0.9.12
@@ -1577,6 +1580,10 @@ packages:
     resolution: {integrity: sha512-bkxnTg1kSU0guhIBmibA6UUhrQmPVA1XsQLN+ylCd+UWzbnLkySOcXpyk1mrl05f+pcaCx2eHb+sp6BgMZWX+Q==}
     engines: {node: '>=16'}
     hasBin: true
+
+  temml@0.14.1:
+    resolution: {integrity: sha512-g4mi74qfAvLPLxI6QRnIIxOVhy3q7cZPMrXFWyh0JOVM47yYWpz5zd7n+Sk+aPDEue/t9rvSnxSW7KKvYPJHRg==}
+    engines: {node: '>=18.13.0'}
 
   tiny-inflate@1.0.3:
     resolution: {integrity: sha512-pkY1fj1cKHb2seWDy0B16HeWyczlJA9/WW3u3c4z/NiWDsO3DOU5D7nhTLE9CF0yXv/QZFY7sEJmj24dK+Rrqw==}
@@ -3258,6 +3265,8 @@ snapshots:
       csso: 5.0.5
       picocolors: 1.1.1
       sax: 1.6.1
+
+  temml@0.14.1: {}
 
   tiny-inflate@1.0.3: {}
 

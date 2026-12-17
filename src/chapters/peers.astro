@@ -1,5 +1,7 @@
 ---
 import ChapterHead from "../components/report/ChapterHead.astro";
+import Tex from "../components/report/Tex.astro";
+import { n } from "../lib/math";
 import Section from "../components/report/Section.astro";
 import Figure from "../components/report/Figure.astro";
 import BarChart from "../components/charts/BarChart.astro";
@@ -126,7 +128,7 @@ const sections = [
 			labels
 		/>
 		<Fragment slot="how">
-			<p>The fitted multiple is 4.79 + 187.4 × growth. R² is {plain(reg3.r2, 2)}: growth explains about {pct(reg3.r2, 0)} of the differences between the peers' multiples. The other two regressions, of price / earnings on earnings growth and of enterprise value / revenue on growth and free cash flow margin, have R² of {plain(C.regressions[0].r2, 2)} and {plain(C.regressions[1].r2, 2)}.</p>
+			<p>The fitted multiple is <Tex tex={String.raw`${n(plain(regLine.intercept, 2))} + ${n(plain(regLine.slope, 1))} \times \text{growth}`} />. <Tex tex="R^2" /> is {plain(reg3.r2, 2)}: growth explains about {pct(reg3.r2, 0)} of the differences between the peers' multiples. The other two regressions, of price / earnings on earnings growth and of enterprise value / revenue on growth and free cash flow margin, have <Tex tex="R^2" /> of {plain(C.regressions[0].r2, 2)} and {plain(C.regressions[1].r2, 2)}.</p>
 		</Fragment>
 	</Figure>
 </Section>

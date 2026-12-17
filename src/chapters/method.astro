@@ -1,5 +1,6 @@
 ---
 import ChapterHead from "../components/report/ChapterHead.astro";
+import Tex from "../components/report/Tex.astro";
 import Section from "../components/report/Section.astro";
 import { v } from "../lib/data";
 import { claim } from "../lib/copy";
@@ -22,6 +23,8 @@ const sheets = [
 	["Line_Items", "each company's reported line names against the model's"],
 	["Checks", "the 66 checks of this section"],
 ];
+// Letters that stand for a quantity are set as maths, units and abbreviations as text.
+const variables = new Set(["f", "g", "k"]);
 const abbreviations = [
 	["A, E", "after a year: actual (reported) or estimated"],
 	["ARPA", "average revenue per advertiser, a month"],
@@ -29,8 +32,9 @@ const abbreviations = [
 	["EPS", "earnings per share"],
 	["EV", "enterprise value: the value of the business to all who finance it, equity plus net debt"],
 	["FCF", "free cash flow"],
+	["f", "fade: the yearly share by which the operating margin above an ordinary company's shrinks"],
 	["g", "terminal growth rate of free cash flow after 2056"],
-	["k", "decay rate: the yearly rate at which growth above g shrinks"],
+	["k", "decay rate: the yearly rate at which growth above the terminal growth rate shrinks"],
 	["P/E", "price / earnings"],
 	["p", "pence"],
 	["pp", "percentage points"],
@@ -133,6 +137,6 @@ const sections = [
 		<p>The text writes every term out. Charts and tables, where space is short, use these:</p>
 	</div>
 	<dl class="terms">
-		{abbreviations.map(([a, d]) => <div><dt>{a}</dt><dd>{d}</dd></div>)}
+		{abbreviations.map(([a, d]) => <div><dt>{variables.has(a) ? <Tex tex={a} /> : a}</dt><dd>{d}</dd></div>)}
 	</dl>
 </Section>

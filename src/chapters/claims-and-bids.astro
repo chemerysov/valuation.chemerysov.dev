@@ -1,5 +1,7 @@
 ---
 import ChapterHead from "../components/report/ChapterHead.astro";
+import Tex from "../components/report/Tex.astro";
+import { n } from "../lib/math";
 import Section from "../components/report/Section.astro";
 import Figure from "../components/report/Figure.astro";
 import Card from "../components/report/Card.astro";
@@ -112,7 +114,13 @@ const sections = [
 			A firm offer is one that binds the buyer, announced under Rule 2.7 of the UK Takeover Code. The estimate starts from how often UK-listed companies receive one, about one in twenty a year, raises it because an activist investor is pressing for a sale, and lowers it because few companies could buy Rightmove.
 		</p>
 	</div>
-	<span class="formula">(1 − (1 − {pct(T.baseRate, 0)})²) × {plain(T.activism, 0)} × {plain(T.buyers, 1)} = {pct(T.twoYearRate, 2)} × {plain(T.activism, 0)} × {plain(T.buyers, 1)} = {pct(T.probability, 2)}</span>
+	<Tex display tex={String.raw`(1 - (1 - ${n(pct(T.baseRate, 0))})^2) \times ${n(plain(T.activism, 0))} \times ${n(plain(T.buyers, 1))} = ${n(pct(T.twoYearRate, 2))} \times ${n(plain(T.activism, 0))} \times ${n(plain(T.buyers, 1))} = ${n(pct(T.probability, 2))}`}
+		lines={[
+			String.raw`(1 - (1 - ${n(pct(T.baseRate, 0))})^2) \times ${n(plain(T.activism, 0))} \times ${n(plain(T.buyers, 1))}`,
+			String.raw`\quad {} = ${n(pct(T.twoYearRate, 2))} \times ${n(plain(T.activism, 0))} \times ${n(plain(T.buyers, 1))}`,
+			String.raw`\quad {} = ${n(pct(T.probability, 2))}`,
+		]}
+	/>
 	<div class="cards">
 		<Card title="Factor for the activist investor" tag="9c" label="Factor" all={plain(T.activism, 0)}>
 			<p>An offer within two years is 3 to 6 times more likely with an activist investor; the lower end is used. Sachem Head disclosed 5.96% on 11 September 2026, through contracts for difference, which carry no votes.</p>
@@ -162,9 +170,16 @@ const sections = [
 <Section id="bid-value" no="9.6" title={sections[5].title}>
 	<div class="prose">
 		<p>
-			A bid counts only above the standalone value, since the board and shareholders would turn down a lower one. The expected value is the standalone value raised by the chance of a bid above it: {pence(v.standalone, 1)} + {pct(v.bidProbability, 2)} × ({pence(v.bidPrice, 1)} − {pence(v.standalone, 1)}) = {pence(v.expected, 1)}.
+			A bid counts only above the standalone value, since the board and shareholders would turn down a lower one. The expected value is the standalone value raised by the chance of a bid above it:
 		</p>
 	</div>
+	<Tex display tex={String.raw`${n(pence(v.standalone, 1))} + ${n(pct(v.bidProbability, 2))} \times (${n(pence(v.bidPrice, 1))} - ${n(pence(v.standalone, 1))}) = ${n(pence(v.expected, 1))}`}
+		lines={[
+			String.raw`${n(pence(v.standalone, 1))} + ${n(pct(v.bidProbability, 2))}`,
+			String.raw`\quad {} \times (${n(pence(v.bidPrice, 1))} - ${n(pence(v.standalone, 1))})`,
+			String.raw`\quad {} = ${n(pence(v.expected, 1))}`,
+		]}
+	/>
 	<Figure no="9.2" title="From the three scenarios to the expected value" unit="pence per share" source="The workbook, sheets Valuation, Litigation and Takeover.">
 		<Bridge variant="drafting" width={1120} price={v.price} />
 	</Figure>

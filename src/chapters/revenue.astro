@@ -1,5 +1,6 @@
 ---
 import ChapterHead from "../components/report/ChapterHead.astro";
+import Tex from "../components/report/Tex.astro";
 import Section from "../components/report/Section.astro";
 import Figure from "../components/report/Figure.astro";
 import Card from "../components/report/Card.astro";
@@ -187,9 +188,9 @@ const sections = [
 		<p class="source">Fama and French, "Forecasting profitability and earnings", Journal of Business, 2000, for the exponential decay; Rogoff, "The purchasing power parity puzzle", Journal of Economic Literature, 1996, for the half-life as its measure. The workbook, Assumptions section 5.</p>
 	</Card>
 	<How>
-		<p>Growth in year t is the terminal growth rate g plus the gap left in 2027, shrunk by the decay rate k for each year since:</p>
-		<span class="formula">growth(t) = g + (growth(2027) − g) × e^(−k × (t − 2027))</span>
-		<p>Taking logarithms, ln(growth − g) falls in a straight line over time with slope −k, so k is minus the slope of the least-squares line through each company's yearly ln(growth − g). The half-life is ln(2) / k.</p>
+		<p>Growth in year <Tex tex="t" /> is the terminal growth rate <Tex tex="g" /> plus the gap left in 2027, shrunk by the decay rate <Tex tex="k" /> for each year since:</p>
+		<Tex display tex={String.raw`\text{growth}(t) = g + (\text{growth}(2027) - g)\, e^{-k(t - 2027)}`} lines={[String.raw`\text{growth}(t) = g`, String.raw`\quad {} + (\text{growth}(2027) - g)`, String.raw`\quad {} \times e^{-k(t - 2027)}`]} />
+		<p>Taking logarithms, <Tex tex={String.raw`\ln(\text{growth} - g)`} /> falls in a straight line over time with slope <Tex tex="-k" />, so <Tex tex="k" /> is minus the slope of the least-squares line through each company's yearly <Tex tex={String.raw`\ln(\text{growth} - g)`} />. The half-life is <Tex tex={String.raw`\ln 2 / k`} />.</p>
 	</How>
 	<div class="prose">
 		<p>

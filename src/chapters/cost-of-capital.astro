@@ -1,5 +1,7 @@
 ---
 import ChapterHead from "../components/report/ChapterHead.astro";
+import Tex from "../components/report/Tex.astro";
+import { n } from "../lib/math";
 import Section from "../components/report/Section.astro";
 import Figure from "../components/report/Figure.astro";
 import Card from "../components/report/Card.astro";
@@ -139,19 +141,19 @@ const sections = [
 		/>
 	</Figure>
 	<Card title="Beta used" tag="5a" all={x(v.beta)}>
-		<p>{pct(A.vasicekWeight, 1)} × {x(A.betaOwn)} + {pct(1 - A.vasicekWeight, 1)} × {x(A.peerBetaMean)} = {x(v.beta)}. The Blume adjustment, a fixed third of the way to 1, would give {x(A.blumeBeta)}.</p>
+		<p><Tex tex={String.raw`${n(pct(A.vasicekWeight, 1))} \times ${n(x(A.betaOwn))} + ${n(pct(1 - A.vasicekWeight, 1))} \times ${n(x(A.peerBetaMean))} = ${n(x(v.beta))}`} />. The Blume adjustment, a fixed third of the way to 1, would give {x(A.blumeBeta)}.</p>
 		<p class="source">Vasicek, Journal of Finance, 1973; Blume, Journal of Finance, 1971 and 1975.</p>
 	</Card>
 	<How>
 		<p>The weight of Rightmove's own beta is the variance of the peers' betas divided by that variance plus the squared standard error of Rightmove's beta:</p>
-		<span class="formula">w = σ²(peers) / (σ²(peers) + SE²(Rightmove)) = {plain(A.vasicekWeight, 3)}</span>
+		<Tex display tex={String.raw`w = \frac{\sigma^2_{\text{peers}}}{\sigma^2_{\text{peers}} + \mathrm{SE}^2_{\text{Rightmove}}} = ${n(plain(A.vasicekWeight, 3))}`} />
 	</How>
 </Section>
 
 <Section id="coc-wacc" no="5.4" title={sections[3].title}>
 	<div class="prose">
 		<p>
-			The cost of equity follows the capital asset pricing model: {pct(A.riskFree, 2)} + {x(v.beta)} × {pct(A.erp, 2)} = {pct(coe, 2)}. Debt is the borrowing that the middle of the company's guidance of £6-10m of net interest in 2027 implies at the cost of its credit facility, the Sterling Overnight Index Average plus 1%, or {pct(A.costOfDebt, 2)}: about {pct(A.debtShare, 1)} of debt and equity together. After tax relief at 25%, the debt costs {pct(A.costOfDebtAfterTax, 2)}.
+			The cost of equity follows the capital asset pricing model: <Tex tex={String.raw`${n(pct(A.riskFree, 2))} + ${n(x(v.beta))} \times ${n(pct(A.erp, 2))} = ${n(pct(coe, 2))}`} />. Debt is the borrowing that the middle of the company's guidance of £6-10m of net interest in 2027 implies at the cost of its credit facility, the Sterling Overnight Index Average plus 1%, or {pct(A.costOfDebt, 2)}: about {pct(A.debtShare, 1)} of debt and equity together. After tax relief at 25%, the debt costs {pct(A.costOfDebtAfterTax, 2)}.
 		</p>
 	</div>
 	<div class="schedule-wrap">

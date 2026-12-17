@@ -1,5 +1,6 @@
 ---
 import ChapterHead from "../components/report/ChapterHead.astro";
+import Tex from "../components/report/Tex.astro";
 import Section from "../components/report/Section.astro";
 import Figure from "../components/report/Figure.astro";
 import Card from "../components/report/Card.astro";
@@ -146,7 +147,7 @@ const sections = [
 	</Figure>
 	<div class="prose">
 		<p>
-			A yearly chance f of losing the whole margin above an ordinary company's gives, on average, the same margin as shrinking that excess by f every year, so the forecast does the second from 2028. Base uses the observed rate, Bear and Bull the ends of its 80% confidence interval.
+			A yearly chance <Tex tex="f" /> of losing the whole margin above an ordinary company's gives, on average, the same margin as shrinking that excess by <Tex tex="f" /> every year, so the forecast does the second from 2028. Base uses the observed rate, Bear and Bull the ends of its 80% confidence interval.
 		</p>
 	</div>
 	<Card title="Fade of the excess operating margin, a year, from 2028" tag="3e" bear={pct(fades.bear, 2)} base={pct(fades.base, 2)} bull={pct(fades.bull, 2)}>
@@ -154,9 +155,9 @@ const sections = [
 		<p class="source">Mauboussin and Johnson, Financial Management, 1997, on the competitive advantage period; Mueller, Profits in the Long Run, 1986. Ordinary margin: Damodaran, margins by sector (US), January 2026, all non-financial companies. The workbook, Assumptions section 11.</p>
 	</Card>
 	<How>
-		<p>The excess is the operating margin before the fade, after share-based payments and the tax, less the ordinary company's {pct(v.ordinaryMargin, 1)}. In year t a share (1 − f)<sup>t − 2027</sup> of it is left:</p>
-		<span class="formula">margin lost(t) = revenue(t) × excess(t) × (1 − (1 − f)^(t − 2027))</span>
-		<p>After 2056 the part of free cash flow that comes from the excess still left grows at (1 + g)(1 − f) − 1 in the terminal value, so the fade carries on beyond the forecast.</p>
+		<p>The excess is the operating margin before the fade, after share-based payments and the tax, less the ordinary company's {pct(v.ordinaryMargin, 1)}. In year <Tex tex="t" /> a share <Tex tex="(1 - f)^{t - 2027}" /> of it is left:</p>
+		<Tex display tex={String.raw`\text{margin lost}(t) = \text{revenue}(t) \times \text{excess}(t) \times (1 - (1 - f)^{t - 2027})`} lines={[String.raw`\text{margin lost}(t) = \text{revenue}(t)`, String.raw`\quad {} \times \text{excess}(t)`, String.raw`\quad {} \times (1 - (1 - f)^{t - 2027})`]} />
+		<p>After 2056 the part of free cash flow that comes from the excess still left grows at <Tex tex="(1 + g)(1 - f) - 1" /> in the terminal value, so the fade carries on beyond the forecast.</p>
 	</How>
 	<Figure no="3.3" title="Operating margin, after share-based payments, the tax and the fade" unit="% of revenue" source="The workbook, sheets Valuation and Bear_and_Bull.">
 		<LineChart

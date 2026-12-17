@@ -1,5 +1,7 @@
 ---
 import ChapterHead from "../components/report/ChapterHead.astro";
+import Tex from "../components/report/Tex.astro";
+import { tex, n } from "../lib/math";
 import Section from "../components/report/Section.astro";
 import Figure from "../components/report/Figure.astro";
 import How from "../components/report/How.astro";
@@ -21,14 +23,15 @@ const shortName: Record<string, string> = {
 	"Weighted average cost of capital (WACC)": "Weighted average cost of capital",
 	"Fade of the excess operating margin a year": "Fade of the excess operating margin, a year",
 };
+// HTML, since some hold a formula.
 const basis: Record<string, string> = {
 	"Average revenue per advertiser (ARPA) growth 2027E": "standard error of the regression of each year's growth on the year before (section 2)",
 	"Decay rate k of average revenue per advertiser (ARPA) growth": "half the difference between the rates of Rightmove and Auto Trader",
-	"Terminal growth rate": "(Bull − Bear) / (2 × 1.28), since Bear and Bull are the 10th and 90th percentiles",
+	"Terminal growth rate": `${tex(String.raw`(\text{Bull} - \text{Bear}) / (2 \times 1.28)`)}, since Bear and Bull are the 10th and 90th percentiles`,
 	"Growth of Agency advertisers a year": "standard error of a ten-year mean",
-	"Other operating costs as % of revenue": "(Bear − Bull) / (2 × 1.28)",
-	"Weighted average cost of capital (WACC)": "standard deviation of the adjusted beta × equity risk premium × equity's share of the capital",
-	"Fade of the excess operating margin a year": "(Bear − Bull) / (2 × 1.28); a draw below zero counts as no fade",
+	"Other operating costs as % of revenue": tex(String.raw`(\text{Bear} - \text{Bull}) / (2 \times 1.28)`),
+	"Weighted average cost of capital (WACC)": "standard deviation of the adjusted beta, multiplied by the equity risk premium and by equity's share of the capital",
+	"Fade of the excess operating margin a year": `${tex(String.raw`(\text{Bear} - \text{Bull}) / (2 \times 1.28)`)}; a draw below zero counts as no fade`,
 };
 const sections = [
 	{ id: "uncertainty-scenarios", title: "Three scenarios and their weights" },
@@ -71,7 +74,14 @@ const sections = [
 		/>
 	</Figure>
 	<How>
-		<span class="formula">{pct(S.bear.weight, 0)} × {pence(S.bear.value, 1)} + {pct(S.base.weight, 0)} × {pence(S.base.value, 1)} + {pct(S.bull.weight, 0)} × {pence(S.bull.value, 1)} = {pence(v.weighted, 1)}</span>
+		<Tex display tex={String.raw`${n(pct(S.bear.weight, 0))} \times ${n(pence(S.bear.value, 1))} + ${n(pct(S.base.weight, 0))} \times ${n(pence(S.base.value, 1))} + ${n(pct(S.bull.weight, 0))} \times ${n(pence(S.bull.value, 1))} = ${n(pence(v.weighted, 1))}`}
+			lines={[
+				String.raw`${n(pct(S.bear.weight, 0))} \times ${n(pence(S.bear.value, 1))}`,
+				String.raw`\quad {} + ${n(pct(S.base.weight, 0))} \times ${n(pence(S.base.value, 1))}`,
+				String.raw`\quad {} + ${n(pct(S.bull.weight, 0))} \times ${n(pence(S.bull.value, 1))}`,
+				String.raw`\quad {} = ${n(pence(v.weighted, 1))}`,
+			]}
+		/>
 		<p>Where an input has a measured spread, Bear and Bull sit 1.28 standard deviations below and above Base, the 10th and 90th percentiles of a normal distribution. Elsewhere they take the ends of a range: the two ends of a confidence interval, the higher and lower of two estimates or, for the New Growth initiatives, none and all of REA Group's share.</p>
 	</How>
 </Section>
@@ -90,7 +100,7 @@ const sections = [
 			</thead>
 			<tbody>
 				{inputs.map((i) => (
-					<tr><th scope="row">{shortName[i.name] ?? i.name}</th><td class="n">{pct(i.base, 2)}</td><td class="n">{pct(i.sd, 2)}</td><td class="note">{basis[i.name] ?? i.basis}</td></tr>
+					<tr><th scope="row">{shortName[i.name] ?? i.name}</th><td class="n">{pct(i.base, 2)}</td><td class="n">{pct(i.sd, 2)}</td>{basis[i.name] ? <td class="note" set:html={basis[i.name]} /> : <td class="note">{i.basis}</td>}</tr>
 				))}
 			</tbody>
 		</table>

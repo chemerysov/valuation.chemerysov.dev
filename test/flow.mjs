@@ -37,7 +37,7 @@ out.lineTip = await hover("#fig-1-3 .wide .col >> nth=5");
 out.barTip = await hover("#fig-1-2 .wide rect.m >> nth=3");
 out.stepsTip = await hover("#fig-4-1 .wide rect.m >> nth=1");
 out.scatterTip = await hover("#fig-8-1 .wide g[data-tip] >> nth=2");
-out.leadersTip = await hover("#fig-3-2 .wide g.market >> nth=1");
+out.leadersTip = await hover("#fig-3-2 td.lost >> nth=0");
 out.bridgeTip = await hover("#fig-9-2 .wide rect.m >> nth=4");
 out.revealed = await page.evaluate(async () => {
 	const fig = document.querySelector("#fig-2-1");

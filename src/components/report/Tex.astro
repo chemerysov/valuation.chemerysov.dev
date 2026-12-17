@@ -1,0 +1,30 @@
+---
+// LaTeX as MathML: within a line, or with `display` as a formula of its own.
+// A formula too wide for a phone gives `lines`, the same formula broken where
+// a typesetter would break it, shown on narrow screens in its place.
+import { tex } from "../../lib/math";
+
+interface Props {
+	tex: string;
+	display?: boolean;
+	lines?: string[];
+}
+const { tex: latex, display = false, lines } = Astro.props;
+---
+
+{
+	display ? (
+		<div class="formula">
+			{lines ? (
+				<Fragment>
+					<span class="formula-wide" set:html={tex(latex, true)} />
+					<span class="formula-narrow">{lines.map((l) => <span set:html={tex(String.raw`\displaystyle ${l}`)} />)}</span>
+				</Fragment>
+			) : (
+				<Fragment set:html={tex(latex, true)} />
+			)}
+		</div>
+	) : (
+		<Fragment set:html={tex(latex)} />
+	)
+}

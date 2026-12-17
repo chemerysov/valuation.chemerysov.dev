@@ -383,15 +383,51 @@ figcaption .fig-no,
 .how > div p + p {
 	margin-top: 0.7em;
 }
+/* Formulas: MathML set in Report Math, a subset of Latin Modern Math, sized to
+   IBM Plex Sans's x-height (0.516); words within a formula stay in the text's
+   face, as \text does in LaTeX. */
+@font-face {
+	font-family: "Report Math";
+	src: url("/fonts/report-math.woff2") format("woff2");
+	font-display: swap;
+}
+math {
+	font-family: "Report Math", math;
+	font-size-adjust: 0.516;
+}
+math mtext {
+	font-family: var(--font-body);
+}
+math.tml-display {
+	display: block math;
+}
 .formula {
-	display: block;
-	margin: 10px 0;
-	padding: 10px 14px;
+	width: fit-content;
+	max-width: 100%;
+	margin: 12px 0;
+	padding: 12px 16px;
 	border: 1px dashed var(--axis);
-	font-family: var(--font-data);
-	font-size: 13.5px;
 	overflow-x: auto;
-	white-space: pre-wrap;
+}
+.formula-narrow {
+	display: none;
+}
+.formula-narrow > span {
+	display: block;
+}
+.formula-narrow > span + span {
+	margin-top: 6px;
+}
+@media (max-width: 599px) {
+	.formula {
+		padding: 10px 12px;
+	}
+	.formula-wide {
+		display: none;
+	}
+	.formula-narrow {
+		display: block;
+	}
 }
 
 /* An assumption with its three scenario values and its evidence. */
@@ -555,6 +591,78 @@ figcaption .fig-no,
 .schedule .hl td,
 .schedule .hl th {
 	color: var(--neg);
+}
+
+/* Fig. 3.2: who led each market around 2010 and who leads it in 2025. */
+.leaders-table td {
+	min-width: 12ch;
+}
+.leaders-table tbody th,
+.leaders-table .leader {
+	font-family: var(--font-head);
+	font-weight: 500;
+	font-size: 16px;
+}
+.leaders-table .leader {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.leaders .key {
+	border: 1px solid var(--ink);
+}
+.leaders .key.key-lost {
+	border-color: var(--neg);
+}
+.leaders-table .lost .leader {
+	color: var(--ref-ink);
+}
+.leaders-table .was {
+	display: block;
+	margin: 2px 0 0 20px;
+	font-size: 13px;
+	color: var(--sub);
+}
+.leaders-table .none {
+	font-size: 13px;
+	color: var(--sub);
+}
+/* On a phone each country stacks its two markets, each on a labelled line. */
+@media (max-width: 599px) {
+	.leaders-table thead {
+		display: none;
+	}
+	.leaders-table,
+	.leaders-table tbody,
+	.leaders-table tr,
+	.leaders-table tbody th {
+		display: block;
+	}
+	.leaders-table tr {
+		padding: 6px 0;
+		border-bottom: 1px solid var(--grid);
+	}
+	.leaders-table tbody th {
+		border: 0;
+		padding-bottom: 2px;
+	}
+	.leaders-table td {
+		display: grid;
+		grid-template-columns: 92px minmax(0, 1fr);
+		align-items: baseline;
+		min-width: 0;
+		padding-block: 4px;
+		border: 0;
+	}
+	.leaders-table td::before {
+		content: attr(data-sector);
+		grid-row: span 2;
+		font-family: var(--font-data);
+		font-size: 11px;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--sub);
+	}
 }
 
 /* A link styled as a button: the downloads. */

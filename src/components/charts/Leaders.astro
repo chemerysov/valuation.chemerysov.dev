@@ -1,74 +1,64 @@
 ---
-// The national leaders of online property and car classifieds, one row of
-// years per market: every year observed is a square, and a market whose
-// leader lost the lead is drawn in red. The sources name the leader at the
-// start and the end of the period, not the year of an overtake, so none is
-// placed in a year.
+// The national leaders of online property and car classifieds, a country to a
+// row: who led each market around 2010 and who leads it in 2025. The sources
+// name the leader at those two dates, not the year of an overtake, so nothing
+// is drawn between them.
 import { v } from "../../lib/data";
-import { r1 } from "../../lib/chart";
 
-interface Props {
-	// Width of the computer layout's drawing: about the width it is shown at.
-	width?: number;
-}
-const { width = 1120 } = Astro.props;
 const L = v.leaders;
-const first = 2010;
-const years = L.markets[0]?.years ?? 16;
-const end = (m: (typeof L.markets)[number]) => (m.overtakes ? `${m.then} to ${m.now}` : m.disputed ? `${m.now.split(" or ")[0]}, disputed` : m.now);
-// Market names in the sans at about 7.4 units a character, leaders in the
-// mono at about 7.3.
-const LW = Math.round(Math.max(...L.markets.map((m) => m.market.length)) * 7.4 + 24);
-const RW = Math.round(Math.max(...L.markets.map((m) => end(m).length)) * 7.3 + 24);
-const ROW = 24;
-// The computer drawing, and a middle one for tablets and print.
-const layouts = [width, Math.min(820, width)].map((W, k) => ({ cls: k ? "mid" : "wide", W, CELL: Math.min(30, (W - LW - RW) / years) }));
-const H = L.markets.length * ROW + 34;
-const tip = (m: (typeof L.markets)[number]) =>
-	`${m.market}: ${m.then} around 2010, ${m.now} in 2025${m.overtakes ? `; overtaken ${m.overtakes === 1 ? "once" : `${m.overtakes} times`}` : ""}${m.disputed ? "; the leader in 2025 is disputed, counted as no overtake" : ""}`;
-const PW = 360, PROW = 34;
-const PH = L.markets.length * PROW + 12;
-const PCELL = (PW - 4) / years;
+type Market = (typeof L.markets)[number];
+const sectors = [
+	{ key: "property", label: "Property" },
+	{ key: "cars", label: "Cars" },
+];
+const countries = [...new Set(L.markets.map((m) => m.market.split(", ")[0]))];
+const find = (country: string, sector: string) => L.markets.find((m) => m.market === `${country}, ${sector}`);
+const state = (m: Market) => (m.overtakes ? "lost" : m.disputed ? "disputed" : "kept");
+const count = (s: string) => L.markets.filter((m) => state(m) === s).length;
+// The leader in 2025, or in 2010 where the lead is now disputed, and under it
+// who it overtook, who disputes the lead, or the name it had in 2010.
+const leader = (m: Market) => (m.disputed ? m.then : m.now);
+const note = (m: Market) =>
+	m.overtakes ? `overtook ${m.then}` : m.disputed ? `2025 disputed: ${m.now}` : m.then !== m.now ? `formerly ${m.then}` : "";
 ---
 
-<div class="viz viz-leaders" data-viz>
-	{layouts.map(({ cls: c, W, CELL }) => (
-	<svg class={c} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Leaders of 22 national markets for online property and car classifieds, 2010 to 2025">
-		{[first, first + 5, first + 10, first + years - 1].map((yr) => (
-			<text class="ax" x={r1(LW + (yr - first + 0.5) * CELL)} y="12" text-anchor="middle">{yr}</text>
-		))}
-		{L.markets.map((m, i) => (
-			<g class={m.overtakes ? "market lost" : m.disputed ? "market disputed" : "market"} data-tip={tip(m)}>
-				<text class="lb" x="0" y={24 + i * ROW + 12}>{m.market}</text>
-				{Array.from({ length: m.years }, (_, k) => (
-					<rect class="cell pop" x={r1(LW + k * CELL + 1)} y={24 + i * ROW + 3} width={r1(CELL - 3)} height={ROW - 9} />
+<div class="leaders" data-reveal>
+	<div class="schedule-wrap">
+		<table class="schedule leaders-table">
+			<caption class="sr-only">Leaders of 22 national markets for online property and car classifieds, around 2010 and in 2025</caption>
+			<thead>
+				<tr><th scope="col">Country</th>{sectors.map((s) => <th scope="col">{s.label}</th>)}</tr>
+			</thead>
+			<tbody>
+				{countries.map((c) => (
+					<tr>
+						<th scope="row">{c}</th>
+						{sectors.map((s) => {
+							const m = find(c, s.key);
+							if (!m) return <td class="none" data-sector={s.label}>No source names the leader</td>;
+							return (
+								<td class={state(m)} data-sector={s.label} data-tip={`Source: ${m.source}`}>
+									<span class="leader"><span class={`key key-${state(m)}`} aria-hidden="true"></span>{leader(m)}</span>
+									{note(m) && <span class="was">{note(m)}</span>}
+								</td>
+							);
+						})}
+					</tr>
 				))}
-				<text class="ax" x={r1(LW + years * CELL + 16)} y={24 + i * ROW + 12}>{end(m)}</text>
-			</g>
-		))}
-	</svg>
-	))}
-	<svg class="narrow" viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label="Leaders of 22 national markets for online property and car classifieds, 2010 to 2025">
-		{L.markets.map((m, i) => (
-			<g class={m.overtakes ? "market lost" : m.disputed ? "market disputed" : "market"} data-tip={tip(m)}>
-				<text class="lb" x="0" y={i * PROW + 12}>{m.market}</text>
-				{Array.from({ length: m.years }, (_, k) => (
-					<rect class="cell pop" x={r1(k * PCELL + 0.5)} y={i * PROW + 17} width={r1(PCELL - 1.5)} height="9" />
-				))}
-			</g>
-		))}
-	</svg>
+			</tbody>
+		</table>
+	</div>
 	<ul class="legend">
-		<li><span class="key key-cell" aria-hidden="true"></span>A year in which the leader kept the lead</li>
-		<li><span class="key key-lost" aria-hidden="true"></span>A market whose leader was overtaken in the period</li>
-		<li><span class="key key-disputed" aria-hidden="true"></span>Leader in 2025 disputed, counted as no overtake</li>
+		<li><span class="key key-kept" aria-hidden="true"></span>Kept the lead ({count("kept")})</li>
+		<li><span class="key key-lost" aria-hidden="true"></span>Overtaken ({count("lost")})</li>
+		<li><span class="key key-disputed" aria-hidden="true"></span>Leader in 2025 disputed, counted as kept ({count("disputed")})</li>
 	</ul>
 	<details class="figures">
-		<summary>Figures</summary>
+		<summary>Sources</summary>
 		<table>
-			<thead><tr><th scope="col">Market</th><th scope="col">Leader around 2010</th><th scope="col">Leader in 2025</th><th scope="col" class="n">Overtakes</th><th scope="col">Sources</th></tr></thead>
+			<thead><tr><th scope="col">Market</th><th scope="col">Sources for the leader around 2010 and in 2025</th></tr></thead>
 			<tbody>
-				{L.markets.map((m) => <tr><th scope="row">{m.market}</th><td>{m.then}</td><td>{m.now}</td><td class="n">{m.overtakes}</td><td>{m.source}</td></tr>)}
+				{L.markets.map((m) => <tr><th scope="row">{m.market}</th><td>{m.source}</td></tr>)}
 			</tbody>
 		</table>
 	</details>
