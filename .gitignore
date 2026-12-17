@@ -7,10 +7,10 @@ __pycache__/
 
 .DS_Store
 
-# The valuation model: the workbook and the scripts that build it are kept. The
-# documents and data behind them are too large, and some may not be passed on.
+# The valuation model: only the scripts that build the workbook are kept. The
+# workbook and the documents and data behind it hold data whose licences do not
+# allow it to be passed on; public/files/ has the abridged workbook.
 model/*
-!model/rightmove_valuation.xlsx
 !model/scripts/
 
 # Agent instructions, kept elsewhere and linked here.

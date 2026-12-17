@@ -162,3 +162,16 @@ jobs:
         run: |
           echo "Published ${IMAGE}:${SHA}"
           echo "Deploy it with:  ./deploy.sh"
+
+  # GitHub turns off the schedule of a public repository after 60 days without
+  # activity, and enabling the workflow again starts that count afresh, so the
+  # weekly rebuild keeps running between deploys.
+  keep-schedule:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/publish.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
