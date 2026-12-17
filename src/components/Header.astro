@@ -6,7 +6,7 @@ const here = (href: string) => (path === href ? "page" : undefined);
 ---
 
 <header class="top" data-header>
-	<a class="brand" href="/">Rightmove plc<span>An equity valuation</span></a>
+	<a class="brand" href="/">Rightmove PLC<span>An equity valuation</span></a>
 	<nav aria-label="Main">
 		{pages.filter((p) => p.strip).map((p) => <a class="wide-only" href={p.href} aria-current={here(p.href)}>{p.title}</a>)}
 		<button class="menu-button" type="button" popovertarget="menu">Menu</button>

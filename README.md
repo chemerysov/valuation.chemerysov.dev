@@ -1,6 +1,6 @@
 # valuation.chemerysov.dev
 
-An equity valuation of Rightmove plc, presented as a website at [valuation.chemerysov.dev](https://valuation.chemerysov.dev). Built with Astro.
+An equity valuation of Rightmove PLC, presented as a website at [valuation.chemerysov.dev](https://valuation.chemerysov.dev). Built with Astro.
 
 `src/data/valuation.json` holds the figures the site shows, written by `tools/export.py` from the valuation workbook, which `model/scripts/` builds. The workbook and the documents and data behind it are not in the repository, since the licences of some of that data do not allow it to be passed on; the abridged workbook the site offers is `public/files/rightmove-valuation.xlsx`. `pnpm build` also prints the full report as a PDF and the preview image with Playwright's Chromium.
 

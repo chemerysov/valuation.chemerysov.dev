@@ -22,7 +22,7 @@ interface Props {
 }
 const { title, description, section, noindex = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const imageAlt = `Rightmove plc, an equity valuation: an expected value of ${pence(v.expected)} a share, against a share price of ${pence(latest.price, 1)}.`;
+const imageAlt = `Rightmove PLC, an equity valuation: an expected value of ${pence(v.expected)} a share, against a share price of ${pence(latest.price, 1)}.`;
 ---
 
 <!doctype html>

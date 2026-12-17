@@ -1,4 +1,4 @@
-# Rightmove plc valuation model builder (openpyxl). Every number the model computes is an Excel formula.
+# Rightmove PLC valuation model builder (openpyxl). Every number the model computes is an Excel formula.
 # A fill says what a cell holds: F_SRC a figure typed in from a source, F_KEY one set by judgement, F_LINK a formula that takes figures from other sheets
 # (set by `links` at the end); a formula on figures of its own sheet has none. Sources are written next to inputs.
 import csv, datetime as dt, functools, json, math, re
@@ -741,7 +741,7 @@ r = section(pl, top('Peer_History'), '1. UK property portals: Rightmove, Zoopla 
 heads = ['Year', 'Rightmove revenue', 'Rightmove operating profit', 'Rightmove operating profit as % of revenue', 'Zoopla revenue', 'Zoopla operating profit', 'Zoopla operating profit as % of revenue', 'OnTheMarket revenue', 'OnTheMarket operating profit', 'OnTheMarket operating profit as % of revenue', 'OnTheMarket spending on advertising', 'Rightmove revenue as % of the revenue of all three', "Rightmove revenue as a multiple of Zoopla's", 'Rightmove employees', 'Zoopla employees', 'OnTheMarket employees', 'Notes']
 for j, h in enumerate(heads): put(pl, f'{L(j + 1)}{r}', h, bold=True, wrap=True)
 r += 1
-# Zoopla Ltd (entity: Zoopla and PrimeLocation portals); OTM plc / Ltd group; annualised where the period was not 12 months
+# Zoopla Ltd (entity: Zoopla and PrimeLocation portals); OTM PLC / Ltd group; annualised where the period was not 12 months
 ZO = {2013: (64.498, 27.962, 170), 2014: (79.825, 28.479, 213), 2015: (79.899, 37.075, 240), 2016: (79.497, 29.372, 243), 2017: (86.685, 35.789, 319), 2018: (90.769, 36.556, 276),
       2019: (89.664, 17.285, 292), 2020: ('=86.999*12/15', '=6.293*12/15', 369), 2021: (73.296, -5.979, 456), 2022: (87.294, 2.197, 483), 2023: (90.450, 18.477, 388),
       2024: (84.167, 15.679, 356), 2025: (83.185, 13.365, 240)}
@@ -790,7 +790,7 @@ for y, z, o in [(2014, 323, None), (2015, 357, None), (2016, 365, 235), (2017, N
     if z: put(pl, f'C{r}', z, fmt=NUM0); put(pl, f'E{r}', f'=B{r}/C{r}', fmt=MULT)
     if o: put(pl, f'D{r}', o, fmt=NUM0); put(pl, f'F{r}', f'=B{r}/D{r}', fmt=MULT)
     r += 1
-put(pl, f'A{r}', 'Zoopla ARPA from ZPG plc annual reports (UK agents, years to Sep); OnTheMarket ARPA from its annual reports (years to Jan, shown against the calendar year they mostly cover). Neither has published ARPA since.', color=GREY, italic=True); r += 1
+put(pl, f'A{r}', 'Zoopla ARPA from ZPG PLC annual reports (UK agents, years to Sep); OnTheMarket ARPA from its annual reports (years to Jan, shown against the calendar year they mostly cover). Neither has published ARPA since.', color=GREY, italic=True); r += 1
 put(pl, f'A{r}', 'Audience: of the time people in the UK spend on property portals, 90% is spent on Rightmove as measured by Comscore (reported by Rightmove, Sep 2026) and 76% as measured by SimilarWeb and Sensor Tower (trading statement, 6 Nov 2026).', color=GREY, italic=True); r += 1
 put(pl, f'A{r}', "What it shows: rivals have tried for ten years to win customers from Rightmove (OnTheMarket from 2015, and CoStar's spending on it since 2023), yet Rightmove's part of the revenue of the three portals rose from 66% in 2015 to 78% in 2025. It also charges more: in the last years for which the rivals published ARPA, Rightmove's was 2.3 times Zoopla's (2016) and 6.3 times OnTheMarket's (2022).", color=GREY, italic=True)
 
@@ -2958,7 +2958,7 @@ mc.add_chart(hist, f'I{RES0 + 2}')
 sm = wb.create_sheet('Background', 0)
 SMW = 14                                  # columns of the sheet, seven of which are as wide as a text may be (MAX_COL): a name is in A:B and its text
 widths(sm, [11.4] * SMW)                  # in C:I, a label in A:E, figures in F to I, a comment in H:N or J:N
-put(sm, 'A1', 'Rightmove plc (London Stock Exchange: RMV)', bold=True, size=16)
+put(sm, 'A1', 'Rightmove PLC (London Stock Exchange: RMV)', bold=True, size=16)
 put(sm, 'A2', 'Equity valuation', bold=True, size=13)
 put(sm, 'A3', f'Valuation date: {inpv("val_date").day} {inpv("val_date"):%B %Y}', italic=True)
 def across(c0, c1, v, **k):
@@ -3071,7 +3071,7 @@ for lab, what in [('Currencies', 'pounds sterling (GBP), Australian dollars (AUD
 # Results: a sheet of its own after Background.
 rs = sm = wb.create_sheet('Results', 1)
 widths(sm, [11.4] * SMW)
-title(sm, 'Results', 'Value per share of Rightmove plc in pence by each method, the range of each method, and figures of the Base scenario. Background describes the company and the method.')
+title(sm, 'Results', 'Value per share of Rightmove PLC in pence by each method, the range of each method, and figures of the Base scenario. Background describes the company and the method.')
 r = top('Results') - 2
 NEITHER = 'before the Newman claim, without a takeover bid'
 shead('Value per share (pence)', 'Value', 'Versus share price', 'What it is')

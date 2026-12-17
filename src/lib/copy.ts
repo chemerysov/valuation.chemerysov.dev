@@ -26,7 +26,7 @@ const revenue = v.base.revenue;
 const cagr = ((revenue[lastReported] as number) / (revenue[0] as number)) ** (1 / lastReported) - 1;
 
 export const copy = {
-	company: "Rightmove plc",
+	company: "Rightmove PLC",
 	listing: "London Stock Exchange: RMV",
 	title: "An equity valuation",
 	date: "4 December 2026",

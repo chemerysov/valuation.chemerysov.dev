@@ -1032,7 +1032,7 @@ math.tml-display {
 	size: A4;
 	margin: 16mm 15mm 18mm;
 	@bottom-left {
-		content: "Rightmove plc: an equity valuation";
+		content: "Rightmove PLC: an equity valuation";
 		font-family: "IBM Plex Mono", monospace;
 		font-size: 8pt;
 		color: #4d627b;
