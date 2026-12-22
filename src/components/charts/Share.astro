@@ -4,23 +4,25 @@ import { r1, type Variant } from "../../lib/chart";
 
 interface Props {
 	variant: Variant;
+	// Width of the computer layout's drawing: about the width it is shown at.
+	width?: number;
 }
-const { variant } = Astro.props;
+const { variant, width = 1120 } = Astro.props;
 const round = variant === "soft";
 function layout(W: number) {
 	const gap = 2;
 	let x0 = 0;
 	return portals.map((p, i) => {
 		const w = (W - gap * (portals.length - 1)) * p.share;
-		const part = { ...p, i, x: r1(x0), w: r1(w), fits: w > 44, tip: `${p.name}: ${gbp(p.value)}, ${pct(p.share)} of the three portals' revenue in 2025` };
+		const part = { ...p, i, x: r1(x0), w: r1(w), fits: w > 34, tip: `${p.name}: ${gbp(p.value)}, ${pct(p.share)} of the three portals' revenue in 2025` };
 		x0 += w + gap;
 		return part;
 	});
 }
 const H = 28;
 const sizes = [
-	{ cls: "wide", W: 1120, parts: layout(1120) },
-	{ cls: "mid", W: 820, parts: layout(820) },
+	{ cls: "wide", W: width, parts: layout(width) },
+	{ cls: "mid", W: Math.min(820, width), parts: layout(Math.min(820, width)) },
 	{ cls: "narrow", W: 360, parts: layout(360) },
 ];
 ---

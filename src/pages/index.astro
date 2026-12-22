@@ -42,9 +42,9 @@ const title = (slug: string) => chapters.find((ch) => ch.slug === slug)!.title;
 		</dl>
 	</section>
 
-	<section class="sec" aria-labelledby="bridge-title">
+	<section class="chapter-section" aria-labelledby="bridge-title">
 		<h2 id="bridge-title"><span class="marker">{letters[0]}</span>{c.bridge.title}</h2>
-		<p class="intro">{c.bridge.intro}</p>
+		<div class="prose"><p>{c.bridge.intro}</p></div>
 		<div class="with-notes" data-linked>
 			<figure class="fig">
 				<div class="fig-head"><span class="fig-no">Fig. A</span><h3>Value per share, from the scenarios to the expected value</h3><span class="unit">pence</span></div>
@@ -62,9 +62,9 @@ const title = (slug: string) => chapters.find((ch) => ch.slug === slug)!.title;
 		</div>
 	</section>
 
-	<section class="sec" aria-labelledby="field-title">
+	<section class="chapter-section" aria-labelledby="field-title">
 		<h2 id="field-title"><span class="marker">{letters[1]}</span>{c.field.title}</h2>
-		<p class="intro">{c.field.intro}</p>
+		<div class="prose"><p>{c.field.intro}</p></div>
 		<figure class="fig">
 			<div class="fig-head"><span class="fig-no">Fig. B</span><h3>Range of value per share by method</h3><span class="unit">pence</span></div>
 			<Field variant="drafting" width={1200} price={latest.price} />
@@ -75,13 +75,13 @@ const title = (slug: string) => chapters.find((ch) => ch.slug === slug)!.title;
 		</figure>
 	</section>
 
-	<section class="sec" aria-labelledby="case-title">
+	<section class="chapter-section" aria-labelledby="case-title">
 		<h2 id="case-title"><span class="marker">{letters[2]}</span>{c.case.title}</h2>
 		<div class="parts">
 			<article data-reveal>
 				<h3><span class="tag">{letters[2]}1</span>{c.case.points[0].title}</h3>
 				<p>{c.case.points[0].text}</p>
-				<Share variant="drafting" />
+				<Share variant="drafting" width={560} />
 				<a class="read" href={link("company")}>Read: {title("company")}</a>
 			</article>
 			<article data-reveal>
@@ -107,7 +107,7 @@ const title = (slug: string) => chapters.find((ch) => ch.slug === slug)!.title;
 		</div>
 	</section>
 
-	<section class="sec" aria-labelledby="method-title">
+	<section class="chapter-section" aria-labelledby="method-title">
 		<h2 id="method-title"><span class="marker">{letters[3]}</span>{c.method.title}</h2>
 		<ol class="process">
 			{c.method.steps.map((s, i) => (
@@ -116,9 +116,9 @@ const title = (slug: string) => chapters.find((ch) => ch.slug === slug)!.title;
 		</ol>
 	</section>
 
-	<section class="sec" aria-labelledby="runs-title">
+	<section class="chapter-section" aria-labelledby="runs-title">
 		<h2 id="runs-title"><span class="marker">{letters[4]}</span>{c.runs.title}</h2>
-		<p class="intro">{c.runs.text}</p>
+		<div class="prose"><p>{c.runs.text}</p></div>
 		<figure class="fig">
 			<div class="fig-head"><span class="fig-no">Fig. E</span><h3>Simulated value per share, Base scenario</h3><span class="unit">pence</span></div>
 			<Runs variant="drafting" width={1200} price={latest.price} />
@@ -126,7 +126,7 @@ const title = (slug: string) => chapters.find((ch) => ch.slug === slug)!.title;
 		</figure>
 	</section>
 
-	<section class="sec" aria-labelledby="research-title">
+	<section class="chapter-section" aria-labelledby="research-title">
 		<h2 id="research-title"><span class="marker">{letters[5]}</span>{c.research.title}</h2>
 		<div class="schedule-wrap">
 			<table class="schedule quantities">
@@ -138,23 +138,21 @@ const title = (slug: string) => chapters.find((ch) => ch.slug === slug)!.title;
 		</div>
 	</section>
 
-	<section class="sec" aria-labelledby="report-title">
+	<section class="chapter-section" aria-labelledby="report-title">
 		<h2 id="report-title"><span class="marker">{letters[6]}</span>{c.report.title}</h2>
-		<div class="closing">
-			<p>{c.report.text}</p>
-			<a class="button" href="/report/">Read the full report</a>
-		</div>
+		<div class="prose"><p>{c.report.text}</p></div>
+		<div class="buttons"><a class="button" href="/report/">Read the full report</a></div>
 	</section>
 
-	<section class="sec" id="download" aria-labelledby="download-title">
+	<section class="chapter-section" id="download" aria-labelledby="download-title">
 		<h2 id="download-title"><span class="marker">{letters[7]}</span>{c.download.title}</h2>
-		<div class="closing">
+		<div class="prose">
 			<p>{c.download.text}</p>
 			<p class="small">{c.download.abridged}</p>
-			<div class="buttons">
-				<a class="button" href={report.href} download>Download the full report (PDF)</a>
-				<a class="button" href={workbook.href} download>Download the workbook (Excel{workbook.size && `, ${workbook.size}`})</a>
-			</div>
+		</div>
+		<div class="buttons">
+			<a class="button" href={report.href} download>Download the full report (PDF)</a>
+			<a class="button" href={workbook.href} download>Download the workbook (Excel{workbook.size && `, ${workbook.size}`})</a>
 		</div>
 	</section>
 </Site>

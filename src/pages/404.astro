@@ -6,7 +6,8 @@ import { pages } from "../lib/pages";
 
 <Site title="Page not found: Rightmove PLC, an equity valuation" description="This page does not exist." noindex>
 	<PageHead kicker="Error 404" title="No page here" lede="The address may be mistyped, or the page may have moved. Every page of the site is listed below." />
-	<section class="chapter-section">
+	<section class="chapter-section" aria-labelledby="pages-title">
+		<h2 id="pages-title">Pages</h2>
 		<ul class="contents contents-pages">
 			{pages.map((p) => <li><a href={p.href}><span>{p.title}</span><span>{p.summary}</span></a></li>)}
 		</ul>

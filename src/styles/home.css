@@ -55,9 +55,10 @@
 }
 .verdict {
 	margin-top: calc(var(--num) * 0.2 + 8px);
-	font-size: clamp(18px, 1.8vw, 22px);
-	line-height: 1.4;
-	max-width: 40ch;
+	font-size: clamp(19px, 1.8vw, 23px);
+	line-height: 1.42;
+	max-width: 36em;
+	text-wrap: pretty;
 }
 /* The share price, measured like the value, and what the value adds to it. */
 .against {
@@ -87,7 +88,7 @@
 	letter-spacing: -0.02em;
 }
 .upside .k {
-	font-size: 14px;
+	font-size: 16px;
 	color: var(--sub);
 }
 .callouts {
@@ -102,7 +103,7 @@
 	align-items: center;
 	padding: 12px 0;
 	border-bottom: 1px solid var(--grid);
-	font-size: 14px;
+	font-size: 16px;
 }
 .callouts .k {
 	color: var(--sub);
@@ -137,7 +138,7 @@
 /* The bridge beside its notes. */
 .with-notes {
 	display: grid;
-	grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+	grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 	gap: 40px;
 }
 .notes {
@@ -165,12 +166,12 @@
 .process h3 {
 	font-family: var(--font-head);
 	font-weight: 500;
-	font-size: 17px;
+	font-size: 19px;
 }
-.notes p {
+.notes li p {
 	margin-top: 4px;
-	font-size: 14px;
-	color: var(--sub);
+	font-size: 16px;
+	text-wrap: pretty;
 }
 
 /* The case, as four details of one drawing. */
@@ -203,8 +204,8 @@
 }
 .parts p {
 	margin: 10px 0 20px;
-	font-size: 14.5px;
-	color: var(--sub);
+	font-size: 17px;
+	text-wrap: pretty;
 }
 .parts .read {
 	display: inline-block;
@@ -233,7 +234,7 @@
 }
 .pair dt {
 	margin-top: 8px;
-	font-size: 13px;
+	font-size: 15px;
 	color: var(--sub);
 }
 
@@ -263,8 +264,8 @@
 }
 .process p {
 	margin-top: 8px;
-	font-size: 14px;
-	color: var(--sub);
+	font-size: 16px;
+	text-wrap: pretty;
 }
 
 /* The schedule of the research. */
@@ -275,24 +276,28 @@
 	font-size: 22px;
 }
 
-/* The full report and the downloads. */
-.closing {
-	margin-top: 20px;
-	max-width: 70ch;
-}
-.closing p + p {
-	margin-top: 12px;
-}
-@media (max-width: 899px) {
-	.hero,
-	.with-notes,
-	.parts {
+/* Below its chart, the notes stand side by side while there is room. */
+@media (max-width: 1199px) {
+	.with-notes {
 		grid-template-columns: minmax(0, 1fr);
 	}
 	.notes {
 		border-left: 0;
 		padding-left: 0;
-		margin-top: 8px;
+		margin-top: 0;
+	}
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+	.notes ol {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 24px;
+	}
+}
+@media (max-width: 899px) {
+	.hero,
+	.parts {
+		grid-template-columns: minmax(0, 1fr);
 	}
 	.parts article {
 		border-right: 0;

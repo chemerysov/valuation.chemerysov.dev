@@ -257,7 +257,6 @@ figcaption .fig-no,
 .sec {
 	padding: clamp(44px, 6vw, 80px) var(--pad) 0;
 }
-.sec > h2,
 .chapter-section > h2 {
 	display: flex;
 	align-items: center;
@@ -269,11 +268,6 @@ figcaption .fig-no,
 	padding-bottom: 12px;
 	border-bottom: 1.5px solid var(--ink);
 	text-wrap: balance;
-}
-.intro {
-	margin-top: 16px;
-	max-width: var(--measure);
-	color: var(--sub);
 }
 .prose {
 	max-width: var(--measure);
@@ -950,9 +944,16 @@ math.tml-display {
 	.card-body {
 		font-size: 16px;
 	}
+	.chapter-section > .prose .small {
+		font-size: 16px;
+	}
 	.fig-source,
 	.card-body .source {
 		font-size: 14px;
+	}
+	.schedule:not(.years),
+	.stats dt {
+		font-size: 15px;
 	}
 	.contents {
 		font-size: 16px;
@@ -985,6 +986,8 @@ math.tml-display {
 	.chapter-section > .card,
 	.chapter-section > .formula,
 	.chapter-section > .download,
+	.chapter-section > .buttons,
+	.chapter-section > .contents,
 	.chapter-head > .finding,
 	.chapter-head > .contents,
 	.report-cover > .finding,
@@ -1007,7 +1010,7 @@ math.tml-display {
 	/* The heading stays beside the text for the whole section and passes under
 	   the figures and tables, whose space above is covered in the paper
 	   colour so that the heading never shows between them, and fades out. */
-	.chapter-section > :is(.fig, .fig-source, .schedule-wrap, .cards, .stats, .terms) {
+	.chapter-section > :is(.fig, .fig-source, .schedule-wrap, .cards, .stats, .terms, .with-notes, .parts, .process) {
 		position: relative;
 		z-index: 1;
 		background: var(--paper);
@@ -1018,9 +1021,16 @@ math.tml-display {
 	.chapter-section > .fig {
 		margin-top: 0;
 		padding-top: 32px;
+	}
+	.chapter-section > :is(.fig, .with-notes) {
 		box-shadow:
 			0 -4px 8px var(--paper),
 			0 12px 8px var(--paper);
+	}
+	/* Workings folded under a figure line up with the text. */
+	.chapter-section > .fig > .how {
+		margin-left: calc((100% - var(--gutter)) * 4 / 9 + var(--gutter));
+		max-width: none;
 	}
 	.chapter-section > .fig-source {
 		box-shadow: 0 12px 8px var(--paper);
@@ -1034,6 +1044,10 @@ math.tml-display {
 		margin-top: 20px;
 		padding-bottom: 0;
 		border-bottom: 0;
+	}
+	.chapter-section > h2 > .marker {
+		align-self: start;
+		margin-top: 0.36em;
 	}
 	.chapter-section > .download {
 		margin-top: 0;
@@ -1074,7 +1088,7 @@ math.tml-display {
 	grid-template-columns: repeat(4, minmax(0, 1fr));
 	margin-top: clamp(56px, 7vw, 96px);
 	border-top: 1.5px solid var(--ink);
-	font-size: 13px;
+	font-size: 14px;
 	line-height: 1.55;
 }
 .foot > div {
@@ -1259,7 +1273,8 @@ math.tml-display {
 	}
 	/* The text hangs in the right two thirds, out to the edge, as on a
 	   computer. By margins, since a grid's rows break badly across pages. */
-	.chapter-section > :is(.prose, .how, .card, .formula),
+	.chapter-section > :is(.prose, .how, .card, .formula, .buttons),
+	.chapter-section > .fig > .how,
 	.chapter-head > :is(.finding, .contents),
 	.report-cover > :is(.finding, .contents) {
 		margin-left: 33.3%;
