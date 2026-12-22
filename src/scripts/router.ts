@@ -7,6 +7,7 @@
 // as usual. The sheet is the colour of the page, so Safari's bands around an
 // iPhone's screen never change with it.
 import { start, stop } from "./page";
+import { close } from "./popover";
 
 const cache = new Map<string, Promise<Document>>();
 
@@ -90,7 +91,8 @@ export function initRouter() {
 		const content = next.querySelector("main");
 		if (!content) throw new Error("no main");
 		stop();
-		document.querySelector<HTMLElement>("[popover]:popover-open")?.hidePopover();
+		const menu = document.querySelector<HTMLElement>("[popover]");
+		if (menu) close(menu);
 		document.documentElement.dataset.section = next.documentElement.dataset.section ?? "";
 		// The header and the phone menu mark the page they are on.
 		for (const sel of ["[data-header]", "#menu"]) {

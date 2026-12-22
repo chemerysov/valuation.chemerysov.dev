@@ -19,9 +19,9 @@ export default defineConfig({
 		preview: { strictPort: true },
 		build: {
 			assetsInlineLimit: 0,
-			// Baseline "widely available", so that stylesheets keep the prefixes
-			// browsers of the last few years still need.
-			cssTarget: ["chrome111", "edge111", "firefox114", "safari16.4", "ios16.4"],
+			// Browsers back to March 2022. An older one drops a width range or a
+			// nested rule whole, which breaks the page.
+			cssTarget: ["chrome99", "edge99", "firefox97", "safari15.4", "ios15.4"],
 		},
 	},
 });

@@ -337,6 +337,14 @@ svg {
 	display: none;
 }
 
+@keyframes show {
+	to {
+		opacity: 1;
+		transform: none;
+		stroke-dashoffset: 0;
+	}
+}
+
 /* Charts draw in once they are on screen; without scripts they are drawn. */
 @media (prefers-reduced-motion: no-preference) {
 	.js [data-viz] .grow-y,
@@ -385,6 +393,11 @@ svg {
 	.js [data-reveal]:not(.is-in) {
 		opacity: 0;
 		transform: translateY(14px);
+	}
+	/* Shown after a while regardless, so a script that never arrives cannot
+	   leave the page blank. The script cancels this once it runs. */
+	.js:not(.motion-ready) :is([data-reveal], [data-viz] :is(.grow-y, .grow-x, .draw, .reveal-fade, .pop)) {
+		animation: show 0s 4s forwards;
 	}
 }
 

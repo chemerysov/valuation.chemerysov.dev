@@ -209,6 +209,17 @@ figcaption .fig-no,
 .drawer::backdrop {
 	background: rgb(27 49 80 / 0.18);
 }
+/* Browsers without popovers (scripts/popover.ts): closed until opened by a
+   class, and shown at once. */
+@supports not selector(:popover-open) {
+	.drawer {
+		z-index: 30;
+		display: none;
+	}
+	.drawer.is-open {
+		display: block;
+	}
+}
 .drawer-head {
 	display: flex;
 	justify-content: space-between;
@@ -1106,6 +1117,9 @@ math.tml-display {
 }
 .foot dd {
 	margin: 0;
+}
+.foot dd a {
+	color: inherit;
 }
 .foot .links {
 	display: flex;

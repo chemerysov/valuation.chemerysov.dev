@@ -5,6 +5,15 @@ export function start() {
 	const main = document.querySelector("main");
 	if (!main) return;
 
+	// The stylesheet shows everything by itself after a while. If this script
+	// came later than that, hiding it again would only flicker.
+	const root = document.documentElement;
+	const waiting = main.querySelector("[data-reveal]:not(.is-in)");
+	if (!root.classList.contains("motion-ready") && waiting && getComputedStyle(waiting).opacity === "1") {
+		main.querySelectorAll("[data-viz], [data-reveal]").forEach((el) => el.classList.add("is-in"));
+	}
+	root.classList.add("motion-ready");
+
 	// Number the marks of each chart so that they draw in one after another.
 	for (const svg of main.querySelectorAll("[data-viz] svg")) {
 		svg.querySelectorAll<SVGElement>(".grow-x, .grow-y, .pop").forEach((m, i) => m.style.setProperty("--i", String(i)));
