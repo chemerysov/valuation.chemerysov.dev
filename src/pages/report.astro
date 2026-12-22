@@ -14,7 +14,7 @@ const present = chapters.filter((ch) => bodies[`../chapters/${ch.slug}.astro`]);
 <Site title={`Full report: ${c.company}, ${c.title.toLowerCase()}`} description="The valuation of Rightmove PLC in ten sections, with every figure and chart." section="report">
 	<section class="sec report-cover">
 		<p class="kicker">Full report</p>
-		<h1 class="report-title">{c.company}: {c.title.toLowerCase()}</h1>
+		<h1 class="report-title">{c.company.replace(" ", "\u00a0")}: {c.title.toLowerCase()}</h1>
 		<p class="finding">{c.cover.verdict}</p>
 		<dl class="titleblock">
 			<div><dt>Prepared by</dt><dd>Andrii Chemerysov</dd></div>
