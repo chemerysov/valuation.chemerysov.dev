@@ -1,4 +1,4 @@
-// The ten sections of the full report, in reading order, each with its body in
+// The ten numbered sections of the full report, in reading order, after its opening part (components/report/Questions.astro), each with its body in
 // src/chapters/<slug>.astro and its opening at /report/#<slug>.
 export type Chapter = { slug: string; title: string };
 

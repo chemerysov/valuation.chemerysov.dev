@@ -59,8 +59,8 @@ const sections = [
 	slug="dcf"
 	sheets="Valuation, Bear_and_Bull"
 	finding={claim(
-		checksum && v.base.perShare < v.price,
-		`Base free cash flow, discounted at ${pct(v.wacc, 2)}, is worth ${pence(B.perShare, 1)} a share, ${pct(1 - B.perShare / v.price, 1)} below the share price of ${pence(v.price, 1)}. Thirty years of explicit forecast leave the terminal value only ${pct(B.terminalShare, 0)} of the enterprise value, and the share price asks for revenue growth only ${plain(B.reverseChange, 2)} percentage points a year higher than Base.`,
+		checksum && v.base.perShare > v.price && B.reverseChange < 0,
+		`Base free cash flow, discounted at ${pct(v.wacc, 2)}, is worth ${pence(B.perShare, 1)} a share, ${pct(B.perShare / v.price - 1, 1)} above the share price of ${pence(v.price, 1)}. Thirty years of explicit forecast leave the terminal value only ${pct(B.terminalShare, 0)} of the enterprise value. The share price stands for a Base value of ${pence(v.implied.dcf, 0)}, which the model reaches with revenue growth ${plain(-B.reverseChange, 2)} percentage points a year lower.`,
 	)}
 	sections={sections}
 />
@@ -132,7 +132,7 @@ const sections = [
 <Section id="dcf-scenarios" no="6.4" title={sections[3].title}>
 	<div class="prose">
 		<p>
-			Bear and Bull run the same model with every driver at its 10th and 90th percentile (sections 2 and 3), each with its own terminal growth rate. The value is far from symmetric: Bull is {pence(v.bull.perShare - B.perShare, 0)} above Base and Bear {pence(B.perShare - v.bear.perShare, 0)} below, because growth compounds over 30 years. Section 7 weights the three.
+			Bear and Bull run the same model with every driver at its 10th and 90th percentile (sections 2 and 3), each with its own terminal growth rate. The value is far from symmetric: Bull is {pence(v.bull.perShare - B.perShare, 0)} above Base and Bear {pence(B.perShare - v.bear.perShare, 0)} below, because growth compounds over 30 years. They are tails, not likely outcomes: section 7 takes the expected value from a simulation in which the drivers move independently.
 		</p>
 	</div>
 	<div class="schedule-wrap">
@@ -154,14 +154,17 @@ const sections = [
 <Section id="dcf-reverse" no="6.5" title={sections[4].title}>
 	<div class="prose">
 		<p>
+			The share price is compared with the expected value, which adds to the Base value the spread of outcomes and the chance of a bid and takes off the cost of the claim. Removing those three from the share price of {pence(v.price, 1)} leaves the Base value it implies: {pence(v.implied.dcf, 1)}, against {pence(B.perShare, 1)} calculated.
+		</p>
+		<p>
 			{claim(
-				B.reverseChange > 0 && B.reverseChange < 1,
-				`A reverse discounted cash flow asks what the share price assumes. Raising every year's Base revenue growth to 2036 by the same amount, an amount that then shrinks to nothing by 2056, the value reaches ${pence(v.price, 1)} at ${plain(B.reverseChange, 2)} percentage points a year. Revenue would then grow ${pct(v.reverseGrowth, 2)} a year from 2025 to 2056 instead of ${pct(v.baseGrowth, 2)}. The share price is close to Base.`,
+				B.reverseChange < 0 && B.reverseChange > -1 && v.implied.wacc > v.wacc && v.implied.fade > v.fade,
+				`Three assumptions are each moved, alone, until the Base value equals that figure. Revenue growth: lowering every year's growth to 2036 by ${plain(-B.reverseChange, 2)} percentage points, a change that shrinks to nothing by 2056, so that revenue grows ${pct(v.implied.growth)} a year from 2026 to 2036 instead of ${pct(v.implied.baseGrowth)}. The discount rate: ${pct(v.implied.wacc, 2)} instead of ${pct(v.wacc, 2)}. The loss of the excess margin: ${pct(v.implied.fade, 2)} a year instead of ${pct(v.fade, 2)}. None is far from Base; the opening part of the report sets each against the evidence.`,
 			)}
 		</p>
 	</div>
 	<How summary="How it is solved">
-		<p>Each trial recalculates revenue with the change applied, keeps free cash flow at the same share of revenue as in Base, and discounts it. The first two trials are no change and 1 percentage point less; each later one draws a straight line through the last two (the secant method) until the enterprise value equals the share price times the diluted shares, less net debt: {gbp(d.evAtPrice, 0)}.</p>
+		<p>Each is found by the secant method in ten trials: two starting values, then a straight line through the last two results, until the enterprise value equals the implied value per share times the diluted shares, less net debt: {gbp(d.evAtPrice, 0)}. The growth trials keep free cash flow at the same share of revenue as in Base; the trials of the discount rate and of the margin recalculate the terminal value as well.</p>
 	</How>
 </Section>
 

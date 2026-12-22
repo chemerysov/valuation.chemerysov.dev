@@ -30,6 +30,7 @@ F_KEY = PatternFill('solid', fgColor='FFFF00')
 F_LINK = PatternFill('solid', fgColor='FCE4D6')
 F_HIST = PatternFill('solid', fgColor='F2F2F2')
 THIN = Side(style='thin', color='BFBFBF')
+TOTAL = Border(top=Side(style='thin', color='808080'))    # the line above a total
 
 NUM = '#,##0.0;(#,##0.0);"-"'
 NUM0 = '#,##0;(#,##0);"-"'
@@ -244,6 +245,8 @@ rep('recv', lambda y: (hv('trade_receivables', y) or 0) + (hv('contract_assets',
 rep('pay', lambda y: -((hv('trade_payables', y) or 0) + (hv('contract_liabilities', y) or 0)))
 rep('ppe', lambda y: hv('ppe', y))
 rep('intang', lambda y: hv('intangibles', y))
+rep('lease_liab', lambda y: -hv('lease_liabilities_SUM', y) if hv('lease_liabilities_SUM', y) else None)
+rep('net_assets', lambda y: hv('net_assets', y))
 
 # ================================================================== THE MODEL: one operating model and valuation for each scenario
 # Base is the Valuation sheet, with the actual years and the reported detail; Bear and Bull are two blocks of Bear_and_Bull. The
@@ -298,15 +301,15 @@ exec(open(PEER_PY + '/peer_report_data.py').read())      # the figures of the pe
 # A figure typed in from a source, or set by judgement, is typed with its source on every sheet that uses it; a formula refers to
 # another sheet only for a figure calculated there. Each is defined here once, so that every copy is the same figure.
 INP = {}
-SRC_DECAY = ('Exponential decay of the gap to a long-run rate, the partial-adjustment model that Fama and French fit to profitability (Journal of Business, 2000); '
-             'revenue growth reverts towards the mean in the same way (Chan, Karceski and Lakonishok, Journal of Finance, 2003; Mauboussin, Callahan and Majd, The Base Rate Book, Credit Suisse, 2016)')
-SRC_HALF = 'the half-life of a series that keeps a fixed share of its gap from the mean each year, the measure Rogoff uses for exchange rates (Journal of Economic Literature, 1996)'
-WEIGHT = {'Bear': 0.30, 'Base': 0.40, 'Bull': 0.30}   # Swanson's 30-40-30 rule (Assumptions section 1)
+SRC_DECAY = ('Exponential decay towards a long-run rate: Fama and French (Journal of Business, 2000) for profitability; Chan, Karceski and Lakonishok (Journal of Finance, 2003) for growth')
+SRC_HALF = 'half-life of a series that keeps a fixed share of its gap each year (Rogoff, Journal of Economic Literature, 1996)'
 def inp(key, label, val, unit='', fmt=NUM, src='', fill=None):
     INP[key] = dict(label=label, val=val, unit=unit, fmt=fmt, src=src, fill=fill)
 def inpv(key): return INP[key]['val']
+INP_AT = {}                              # input -> every cell it is typed in, which Checks compares
+def placed(key, ws, ref): INP_AT.setdefault(key, []).append(f'{ws.title}!{ref}')
 inp('val_date', 'Valuation date', dt.date(2026, 12, 4), '', DATE, 'a Friday')
-inp('price', 'Rightmove closing share price on the valuation date', 547.2, 'pence', NUM, 'LSE close 4 Dec 2026 after the closing auction; Stooq shows 547.2 (second source); Yahoo\'s daily bar shows 550.0, a price traded before the closing auction; 3 Dec close 533.4p')
+inp('price', 'Rightmove closing share price on the valuation date', 547.2, 'pence', NUM, 'LSE close 4 Dec 2026, after the closing auction (Stooq shows the same; Yahoo\'s daily bar shows 550.0, a price traded before the auction)')
 inp('price_undist', 'Undisturbed price, 2026: the share price on 10 Sep 2026, the last trading day before the activist investor Sachem Head Capital Management disclosed its stake', 464.1, 'pence', NUM, "Yahoo daily close. Sachem Head's TR-1 (the UK form that discloses a holding of 3% or more of the votes, derivatives included) was published on 11 Sep 2026")
 inp('price_reapre', "Undisturbed price, 2024: the share price on 30 Aug 2024, the last trading day before REA Group's takeover approach became public", 555.6, 'pence', NUM, 'Yahoo daily close; REA\'s proposal of 23 Sep 2024 gives 556p')
 inp('hi52', '52-week closing high', 582.2, 'pence', NUM, 'closing high 13 Nov 2026, the day Reuters reported that Sachem Head held about 9% and was pressing for a sale; intraday 52-week range 391.4-612.4p per Yahoo')
@@ -315,7 +318,7 @@ inp('sh_vr', 'Total voting rights at 30 Nov 2026 (shares in issue less treasury 
 inp('tax', 'UK corporation tax rate', 0.25, '%', PCT, "main rate since Apr 2023; in 2025 Rightmove's tax was 25.1% of its profit")
 inp('dst_on', 'DST applies (1 = yes, 0 = the tax has been abolished)', 1, '1 or 0', '0', 'the company expects to pay DST once its eligible revenue passes GBP500m (Nov 2025 investor update; H1 2026 presentation p35)')
 inp('dst_rate', 'DST rate, as % of eligible revenue', 0.02, '%', PCT, 'Finance Act 2020 Part 2')
-inp('dst_thr', 'DST threshold: the tax is due only in years in which eligible revenue passes this amount', 500.0, 'GBP m', NUM, 'H1 2026 presentation p35: "payable once annual eligible revenues exceed GBP500m"; eligible revenue = the fees for listing property (Agency, New Homes, Commercial Property), since the tax covers online marketplaces (Finance Act 2020 s.43)')
+inp('dst_thr', 'DST threshold: the tax is due only in years in which eligible revenue passes this amount', 500.0, 'GBP m', NUM, 'H1 2026 presentation p35: "payable once annual eligible revenues exceed GBP500m"; eligible revenue = listing fees (Agency, New Homes, Commercial Property)')
 inp('dst_allow', 'DST allowance: the part of eligible revenue on which no tax is due', 25.0, 'GBP m', NUM, 'first GBP25m of UK digital revenue is exempt')
 inp('exc26_lo', 'Legal costs in 2026: lower end of the guided GBP4-7m, used in Bull (Base uses the middle)', 4.0, 'GBP m', NUM, 'H1 2026 results: "exceptional costs of c.GBP4m to GBP7m in 2026 related to the ongoing proposed claim" (GBP2.3m in H1)')
 inp('exc26_hi', 'Legal costs in 2026: higher end of the guided GBP4-7m, used in Bear', 7.0, 'GBP m', NUM, 'H1 2026 results')
@@ -357,6 +360,8 @@ def build_model(s, ws, rr):
             if v is None: continue
             if isinstance(v, str) and not v.startswith('='): v = expand(s, v, y)
             put(ws, f'{YCOL[y]}{rr}', v, fmt=fmt, bold=bold, fill=fill if isinstance(v, str) else None)
+        if bold:
+            for k in range(1, edge + 1): ws.cell(rr, k).border = TOTAL
     def own(line, y):
         """An actual year of Bear or Bull: the reported figure itself, or a link to the figure Valuation calculates."""
         v = ACT[line](y)
@@ -377,6 +382,7 @@ def build_model(s, ws, rr):
     def inp_(key, line=None, bold=False):
         """An input of INP, typed on this sheet because its formulas use it."""
         d = INP[key]; one(line or key, d['label'], d['val'], d['fmt'], d['unit'], d['src'], bold, d['fill'])
+        if ws is not None: placed(key, ws, f'$C${rr}')
     def text(t, bold=False, gap=0):
         nonlocal rr
         rr += 1 + gap
@@ -389,12 +395,10 @@ def build_model(s, ws, rr):
 
     rr -= 2
     head('Revenue',
-         'Agency revenue comes from estate agents and letting agents, which pay a monthly subscription per branch; New Homes revenue from housebuilders, which pay one per development. Prices depend on the package (tier) taken, and advertisers also buy products on top of it (Background, Business model).',
-         'Revenue = advertisers x ARPA x 12, an advertiser being a paying branch or development.',
-         'Actual years: the split of revenue in the annual results and, from 2022, in the financial review, which gives GBP m to one decimal place. The ARPA of Agency and of New Homes is published from 2023; Rental Services, Commercial Property and Mortgages revenue from 2024. In 2020 fees were cut by 75% from April to July (COVID-19).',
-         'Estimated years: advertisers x ARPA x 12 months for Agency and New Homes, and a growth rate for every other line. The Assumptions sheet (sections 3 to 6) gives the source and calculation of each growth rate.',
-         'The Agency ARPA that the company reports includes the Rental Services that agents buy: only about GBP2m of H1 2026 Agency revenue was outside ARPA (H1 2026 presentation p35), against GBP5.6m of Rental Services revenue. Rental Services is therefore taken out of ARPA and forecast as its own line.',
-         'The average number of advertisers is calculated: revenue / (ARPA x 12). For Agency it comes out 1-2% above the mean of the branch counts the company reports, because of the Agency revenue from outside ARPA.')
+         'Revenue = advertisers x ARPA x 12 for Agency and New Homes, an advertiser being a paying branch or development; every other line has a growth rate (Assumptions sections 3 to 6).',
+         'Actual years: annual results. The ARPA of Agency and of New Homes is published from 2023; Rental Services, Commercial Property and Mortgages revenue from 2024. Fees were cut by 75% from April to July 2020 (COVID-19).',
+         'Reported Agency ARPA includes Rental Services, which is forecast as its own line and taken out of ARPA here.',
+         'The average number of advertisers is revenue / (ARPA x 12); for Agency it is 1-2% above the reported branch counts, because some Agency revenue is outside ARPA.')
     sub('Agency')
     row('ea_adv', 'Agency advertisers (branches), average over the year', '#', from_year(2023, '[rev_ea]*1000000/([arpa_ea]*12)'), '[ea_adv<]*(1+~ea_adv_g~)', NUM0)
     growth('ea_adv_g', 'ea_adv', 2024)
@@ -434,15 +438,15 @@ def build_model(s, ws, rr):
     growth('sga_g', 'sga', 2025, '  growth (guidance: 20-30% in 2026 and again in 2027)')
 
     head('Tax rates, legal costs and the fade of the excess margin',
-         'Corporation tax, the Digital Services Tax (DST), the legal costs of the Newman claim and the fade of the operating margin above that of an ordinary company (Assumptions section 11). The DST is a UK tax of 2% on the UK revenue of online marketplaces, search engines and social media above an allowance of GBP25m, for groups whose revenue from such services passes GBP500m.', years=())
+         'Corporation tax, the DST (a UK tax of 2% on the UK revenue of large online marketplaces above an allowance of GBP25m), the legal costs of the Newman claim and the fade of the excess operating margin (Assumptions section 11).', years=())
     inp_('tax', 'tax_rate')
     for k in ('dst_on', 'dst_rate', 'dst_thr', 'dst_allow', 'exc26_lo', 'exc26_hi', 'exc27', 'm_ord'): inp_(k)
     one('fade_f', 'Fade of the excess operating margin a year, from 2028E', '{fade_%s}' % s, PCT2, '%', 'Assumptions section 11: the yearly rate at which leaders of online property and car classifieds lost the lead')
 
     head('Operating costs and operating profit',
          "Underlying operating profit is the company's headline measure, before share-based payments, the DST and one-off costs; operating profit is after them.",
-         'Actual years: income statement and the notes on operating profit and employees. Payroll is the figure in the note "stated after charging", so it excludes capitalised development (below): its increases of GBP9.9m in 2024 and GBP4.5m in 2025 match the increases in payroll costs the company reports. Other operating costs are what is left of underlying operating costs.',
-         'Estimated years: the growth rates and percentages of Assumptions section 8. Amortisation is a quarter of the capitalised development of the four years before, plus the amortisation of acquired intangibles.')
+         'Actual years: income statement and notes. Payroll excludes capitalised development; other operating costs are the rest of underlying operating costs.',
+         'Estimated years: Assumptions section 8. Amortisation is a quarter of the capitalised development of the four years before, plus that of acquired intangibles.')
     sub('Employees and payroll')
     row('heads', 'Average number of employees', '#', typed('heads'), '[heads<]*(1+~heads_g~)', NUM0)
     growth('heads_g', 'heads')
@@ -477,8 +481,8 @@ def build_model(s, ws, rr):
 
     head('Profit after tax and earnings per share',
          'From operating profit to earnings per share.',
-         'Actual years: income statement and the note on EPS; 2015 to 2017 are restated for the 10-for-1 share split of 2018, in which each share became ten (EPS divided by 10, shares multiplied by 10). The average number of shares leaves out the shares the company holds itself (treasury shares) and those that two trusts hold for employees.',
-         "Estimated years: Assumptions section 7. The DCF does not use these lines; price / earnings multiples and the comparison with the company's expectations do.")
+         'Actual years: income statement and EPS note; 2015 to 2017 are restated for the 10-for-1 share split of 2018.',
+         "Estimated years: Assumptions section 7. The DCF does not use these lines.")
     row('pbt', 'Profit before tax = operating profit + net finance income', 'GBP m', typed('pbt'), '[ebit]+~net_fin~')
     row('net_fin', 'Net finance income / (cost) = profit before tax - operating profit', 'GBP m', '[pbt]-[ebit]', '[pbt]-[ebit]')
     row('tax', 'Income tax', 'GBP m', typed('tax'), '[pbt]*[=tax_rate]')
@@ -492,7 +496,7 @@ def build_model(s, ws, rr):
 
     head('Capital expenditure and lease payments',
          'Capital expenditure on property, plant and equipment, capitalised development and lease payments.',
-         'Actual years: cash flow statement. Since 2024 almost all purchases of intangible assets have been capitalised development (software staff costs), as the annual reports state. Leases are reported under IFRS 16 from 2018. Estimated years: Assumptions section 8.')
+         'Actual years: cash flow statement; leases under IFRS 16 from 2018. Estimated years: Assumptions section 8.')
     row('capex_ppe', 'PPE capex: equipment and office fit-out', 'GBP m', typed('capex_ppe'), '[rev]*~capex_pct~')
     row('capex_pct', '  as % of revenue', '%', '[capex_ppe]/[rev]', '[capex_ppe]/[rev]', PCT2)
     row('capdev', 'Capitalised development (software staff costs; actual years: all purchases of intangible assets)', 'GBP m', typed('capdev'), '[payroll]*~cap_rate~')
@@ -512,9 +516,8 @@ def build_model(s, ws, rr):
         row('int_rec', 'Interest received on cash (the company reports it under investing activities)', 'GBP m', typed('int_rec'))
 
     head('Free cash flow to the firm',
-         'Unlevered free cash flow after share-based payments and lease payments, which the DCF below discounts.',
-         'Share-based payments are treated as a cash cost, since they dilute shareholders (Damodaran; Koller, Goedhart and Wessels, Valuation).',
-         'Actual years: from the cash flow statement. Tax is the income tax paid less the tax on interest received, at the effective rate of the year, and lease payments include the financial expenses paid, since the company had no borrowings. Estimated years: tax at the UK rate on operating profit, and working capital as a % of the increase in revenue (Assumptions section 8).')
+         'Unlevered, after lease payments and after share-based payments, which are treated as a cost since they dilute shareholders (Koller, Goedhart and Wessels, Valuation).',
+         'Actual years: from the cash flow statement, with the tax paid less the tax on interest received. Estimated years: tax at the UK rate on operating profit; working capital as % of the increase in revenue (Assumptions section 8).')
     row('f_ebit', 'Operating profit', 'GBP m', '[ebit]', '[ebit]')
     row('f_tax', 'less: tax on operating profit', 'GBP m', '-([taxpaid]-[int_rec]*[etr])', '-[f_ebit]*[=tax_rate]')
     row('f_da', 'add: depreciation and amortisation', 'GBP m', '[dep]+[amort]', '[dep]+[amort]')
@@ -572,23 +575,23 @@ def build_model(s, ws, rr):
     one('pe27', 'DCF value per share as a multiple of 2027E underlying EPS', '[=vps]/[ueps@2027]', MULT, 'x')
 
     if base:
-        head('Value per share', 'Probability-weighted scenario values, less the expected cost of the Newman claim (Litigation sheet), then with the chance of a takeover bid (Takeover sheet).', years=())
+        head('Value per share', 'The expected DCF value, less the expected cost of the Newman claim (Litigation), then with the chance of a takeover bid (Takeover).', years=())
         rr += 1
-        for c, h in zip('ABCD', ('Scenario', 'Weight', 'Value (pence)', 'Versus share price')): write(f'{c}{rr}', h, bold=True, wrap=c != 'A', align=None if c == 'A' else 'right')
+        for c, h in zip('ACDE', ('Value', 'Value (pence)', 'Versus share price', 'Simulated values below it')): write(f'{c}{rr}', h, bold=True, wrap=c != 'A', align=None if c == 'A' else 'right')
         one('px', 'Share price (close on the valuation date)', '[=price]', unit='')
         for s_ in SCEN:
             one(f'v_{s_}', f'DCF value per share: {s_}', mv('vps', s=s_).removeprefix('Valuation!') if ws is not None else '', unit='')
-            if ws is None: continue
-            put(ws, f'B{rr}', WEIGHT[s_], fmt=PCT)
-        wt = lambda k: f'{k}{R["v_Bear"]}:{k}{R["v_Bull"]}'
-        one('v_pw', 'Probability-weighted DCF value', f'SUMPRODUCT({wt("B")},{wt("C")})' if ws is not None else '', unit='', bold=True)
+            write(f'E{rr}', f'=COUNTIF({MC_V},"<"&C{rr})/{NSIM}' if ws is not None else '', fmt=PCT)
+        one('v_pw', 'Expected DCF value: the mean of the 1,000 simulated values (Monte_Carlo)', '{x.mc_mean}', unit='', bold=True)
+        one('v_skew', '  expected DCF value less the Base value', '[=v_pw]-[=v_Base]', unit='')
+        if ws is not None: write(f'E{rr}', 'outcomes above Base add more value than those below it take away', color=GREY, italic=True)
         one('v_claim', '  less: expected cost of the Newman claim, after tax', '{x.claim}', unit='')
         one('v_sa', 'Standalone value (without a takeover)', '[=v_pw]-[=v_claim]', unit='', bold=True)
         one('p_bid', '  probability of a binding takeover offer within two years', '{x.p_bid}', PCT, unit='')
         one('v_bid', '  assumed price of a takeover offer', '{x.bid}', unit='')
         one('v_exp', 'Expected value considering a chance of a takeover bid', '{x.ev_bid}', unit='', bold=True)
         for line in ['v_Bear', 'v_Base', 'v_Bull', 'v_pw', 'v_sa', 'v_bid', 'v_exp']: write(f'D{R[line]}', cell(f'[={line}]/[=px]-1'), fmt=PCT)
-        if ws is not None: write(f'E{R["v_exp"]}', 'the standalone value, raised by the chance of a bid above it; the board and shareholders would turn down a lower bid', color=GREY, italic=True)
+        if ws is not None: write(f'E{R["v_exp"]}', 'the standalone value, raised by the chance of a bid above it', color=GREY, italic=True)
 
     head('Sensitivity: DCF value per share by WACC and terminal growth rate (pence)', 'Each cell recalculates the DCF value per share at the WACC of its row and the terminal growth rate of its column; the centre cell, in bold, is the value above.', years=())
     rr += 1; hdr = R['grid'] = rr
@@ -604,16 +607,21 @@ def build_model(s, ws, rr):
             put(ws, f'{L(3 + j)}{rr}', f'=(SUMPRODUCT({cf},(1+{wc})^(-{yrs}))+(({last}-$C${R["fcf_exc"]})*(1+{gc})/({wc}-{gc})+$C${R["fcf_exc"]}*(1+{gc})*(1-$C${R["fade_f"]})/({wc}-((1+{gc})*(1-$C${R["fade_f"]})-1)))/(1+{wc})^$C${R["t_tv"]}+$C${R["netcash"]})/$C${R["shares"]}*100',
                 fmt=NUM0, bold=(i, j) == (GRID_W.index(0.0), GRID_G.index(0.0)))
 
-    head('Reverse DCF: the revenue growth that the share price assumes',
-         
-         'Solves for the change in yearly revenue growth at which the DCF value equals the share price.',
-         f'Each trial recalculates revenue 2027E-{FC_END}E with every year\'s revenue growth changed by the same number of percentage points to {RULE_END}E, a change that then shrinks in a straight line to none in {FC_END}E, as the growth rates of the forecast do (Assumptions section 9). Free cash flow stays at the same % of revenue as in the rows above, as on Monte_Carlo. '
-         'Trials 1 and 2 start from no change and from 1pp less; each later trial moves closer to the share price, by the secant method (a straight line through the last two trials).', years=())
-    one('mkt_ev', "Enterprise value at today's share price = share price x diluted shares - net cash", '[=price]/100*[=shares]-[=netcash]')
-    one('rv_tvk', f'PV of the terminal value for each GBP1 of {FC_END}E revenue', '[=pv_tv]/[rev@END]', NUM3, 'x', f'PV of the terminal value / {FC_END}E revenue: the terminal value moves in proportion to revenue, as free cash flow does')
+    head('Market-implied expectations',
+         'The DCF value that the share price implies, and the revenue growth, discount rate or fade of the excess margin at which the DCF value of this scenario would equal it, one at a time.', years=())
+    absolute = lambda t: re.sub(r'([A-Z]+)(\d+)', r'$\1$\2', expand(s, t)[1:])        # a template as a formula with fixed cells
+    secant = lambda: f'=IF(D{rr - 1}=D{rr - 2},C{rr - 1},C{rr - 1}-(D{rr - 1}-$C${R["mkt_ev"]})*(C{rr - 1}-C{rr - 2})/(D{rr - 1}-D{rr - 2}))'
+    if base: one('px_dcf', 'DCF value per share that the share price implies = share price + expected cost of the Newman claim - what the chance of a bid adds - expected DCF value less the Base value',
+                 '[=price]+[=v_claim]-([=v_exp]-[=v_sa])-[=v_skew]', unit='pence', src='the share price stands against the expected value, so what separates that value from the Base DCF value is taken out')
+    else: one('px_dcf', 'DCF value per share that the share price implies (Valuation)', mv('px_dcf'), unit='pence')
+    one('mkt_ev', 'Enterprise value at that value = value per share x diluted shares - net cash', '[=px_dcf]/100*[=shares]-[=netcash]')
+    sub('1. Revenue growth')
+    text(f'Every year\'s revenue growth changes by the same number of percentage points to {RULE_END}E, a change that shrinks to none by {FC_END}E; free cash flow keeps its % of revenue. Solved by the secant method, from no change and 1pp less.')
+    one('rv_tvk', f'PV of the terminal value for each GBP1 of {FC_END}E revenue', '[=pv_tv]/[rev@END]', NUM3, 'x')
     rr += 1; year_heads(YEARS[HY[-1] - HY[0] + 1:])
     row('rv_af', f'Part of the change that applies in the year: all to {RULE_END}E, then falling to none in {FC_END}E', '%', None, until(2027, None) if ws is None else (lambda y: f'MIN(1,{left(y)})' if y >= 2027 else None), PCT)
     row('rv_w', "PV of GBP1 of the year's revenue = free cash flow / revenue x discount factor", 'x', None, until(2027, '[fcff_m]*[df]'), NUM3)
+    row('rv_n', 'Years after 2027, in which the excess margin fades', 'years', None, lambda y: f'{y}-2027' if y >= 2027 else None, '0')
     rr += 1
     write(f'A{rr}', 'For each trial: the change in growth (pp), the enterprise value at that change, then revenue by year', bold=True)
     write(f'C{rr}', 'Change', bold=True, align='right'); write(f'D{rr}', 'Value', bold=True, align='right')
@@ -621,19 +629,58 @@ def build_model(s, ws, rr):
         rr += 1
         if ws is None: continue
         put(ws, f'A{rr}', f'Trial {k}: revenue'); put(ws, f'B{rr}', 'GBP m', color=GREY)
-        cx = '=0' if k == 1 else f'=C{rr - 1}-1' if k == 2 else f'=IF(D{rr - 1}=D{rr - 2},C{rr - 1},C{rr - 1}-(D{rr - 1}-$C${R["mkt_ev"]})*(C{rr - 1}-C{rr - 2})/(D{rr - 1}-D{rr - 2}))'
         c0 = YCOL[2027]
-        put(ws, f'C{rr}', cx, fmt=NUM2)
+        put(ws, f'C{rr}', '=0' if k == 1 else f'=C{rr - 1}-1' if k == 2 else secant(), fmt=NUM2)
         put(ws, f'D{rr}', f'=SUMPRODUCT({c0}{rr}:{YL}{rr},{c0}${R["rv_w"]}:{YL}${R["rv_w"]})+{YL}{rr}*$C${R["rv_tvk"]}', fmt=NUM)
         for y in EXPL:
             c = YCOL[y]
             prev = f'${YCOL[2026]}${R["rev"]}' if y == EXPL[0] else f'{YCOL[y - 1]}{rr}'
             put(ws, f'{c}{rr}', f'={prev}*(1+{c}${R["rev_g"]}+$C{rr}/100*{c}${R["rv_af"]})', fmt=NUM)
     last = rr
-    one('rv_chg', f'Answer: change in revenue growth each year to {RULE_END}E at which the DCF value equals the share price', f'C{last}', NUM2, 'pp', f'trial {RV_TRIALS}; the change shrinks to none in {FC_END}E', bold=True)
-    one('rv_cagr', f'Revenue growth a year 2025A-{FC_END}E (CAGR) at that change', f'({YL}{last}/[rev@2025])^(1/{FC_END - 2025})-1', PCT, '%', bold=True)
+    one('rv_chg', f'Answer: change in revenue growth each year to {RULE_END}E at which the DCF value equals the value the share price implies', f'C{last}', NUM2, 'pp', f'trial {RV_TRIALS}', bold=True)
+    one('rv_cagr10', f'Revenue growth a year 2026E-{RULE_END}E (CAGR) at that change', f'({YCOL[RULE_END]}{last}/[rev@2026])^(1/{RULE_END - 2026})-1', PCT, '%', bold=True)
+    one('rv_cagr10_s', f'Revenue growth a year 2026E-{RULE_END}E (CAGR) in this scenario', f'([rev@{RULE_END}]/[rev@2026])^(1/{RULE_END - 2026})-1', PCT, '%')
+    one('rv_cagr', f'Revenue growth a year 2025A-{FC_END}E (CAGR) at that change', f'({YL}{last}/[rev@2025])^(1/{FC_END - 2025})-1', PCT, '%')
     one('rv_cagr_s', f'Revenue growth a year 2025A-{FC_END}E (CAGR) in this scenario', f'([rev@END]/[rev@2025])^(1/{FC_END - 2025})-1', PCT, '%')
-    one('rv_gap', '  check: enterprise value at that change less the enterprise value at the share price', f'D{last}-[=mkt_ev]', NUM2)
+    one('rv_gap', '  check: enterprise value at that change less the enterprise value that the share price implies', f'D{last}-[=mkt_ev]', NUM2)
+    if base:
+        cf, yrs, lastcf, rev_, xs_, left_, df_, n_ = (absolute(t) for t in ('[fcff@2027:END]', '[t@2027:END]', '[fcff@END]', '[rev@2027:END]', '[xs@2027:END]', '[fade_left@2027:END]', '[df@2027:END]', '[rv_n@2027:END]'))
+        C = lambda line: f'$C${R[line]}'
+        sub('2. Discount rate')
+        text('Solved by the secant method, from the WACC used and 0.5pp more.')
+        rr += 1
+        write(f'A{rr}', 'For each trial: the WACC and the enterprise value at it', bold=True); write(f'C{rr}', 'WACC', bold=True, align='right'); write(f'D{rr}', 'Value', bold=True, align='right')
+        for k in range(1, RV_TRIALS + 1):
+            rr += 1
+            if ws is None: continue
+            put(ws, f'A{rr}', f'Trial {k}')
+            put(ws, f'C{rr}', f'={C("wacc")}' if k == 1 else f'=C{rr - 1}+0.005' if k == 2 else secant(), fmt=PCT2)
+            put(ws, f'D{rr}', f'=SUMPRODUCT({cf},(1+C{rr})^(-{yrs}))+(({lastcf}-{C("fcf_exc")})*(1+{C("g")})/(C{rr}-{C("g")})+{C("fcf_exc")}*(1+{C("g_exc")})/(C{rr}-{C("g_exc")}))/(1+C{rr})^{C("t_tv")}', fmt=NUM)
+        last = rr
+        one('iw', 'Answer: WACC at which the DCF value equals the value the share price implies', f'C{last}', PCT2, '%', f'trial {RV_TRIALS}', bold=True)
+        one('iw_ke', '  cost of equity at that WACC = (WACC - debt % x cost of debt after tax) / (1 - debt %)', '([=iw]-{w.dv}*{w.kd_at})/(1-{w.dv})', PCT2, '%')
+        one('iw_erp', '  equity risk premium at that cost of equity = (cost of equity - risk-free rate) / beta', '([=iw_ke]-{w.rf})/{w.beta}', PCT2, '%', 'Assumptions section 10 uses the premium of Damodaran for the UK')
+        one('iw_gap', '  check: enterprise value at that WACC less the enterprise value that the share price implies', f'D{last}-[=mkt_ev]', NUM2)
+        sub('3. Loss of the excess margin')
+        text('Solved by the secant method, from the fade used (Assumptions section 11) and 0.5pp more. A negative answer would mean a growing excess margin.')
+        rr += 1
+        write(f'A{rr}', 'For each trial: the fade a year and the enterprise value at it', bold=True); write(f'C{rr}', 'Fade', bold=True, align='right'); write(f'D{rr}', 'Value', bold=True, align='right')
+        tx = f'(1-{C("tax_rate")})'
+        for k in range(1, RV_TRIALS + 1):
+            rr += 1
+            if ws is None: continue
+            f_ = f'C{rr}'
+            last_n = FC_END - 2027
+            fe = f'{absolute("[rev@END]")}*{absolute("[xs@END]")}*(1-{f_})^{last_n}*{tx}'                                  # the excess left in the last year at this fade, after tax
+            fl = f'({lastcf}+{absolute("[rev@END]")}*{absolute("[xs@END]")}*((1-{f_})^{last_n}-{absolute("[fade_left@END]")})*{tx})'   # free cash flow of the last year at this fade
+            put(ws, f'A{rr}', f'Trial {k}')
+            put(ws, f_, f'={C("fade_f")}' if k == 1 else f'=C{rr - 1}+0.005' if k == 2 else secant(), fmt=PCT2)
+            put(ws, f'D{rr}', f'=SUMPRODUCT(({cf}+{rev_}*{xs_}*((1-{f_})^{n_}-{left_})*{tx})*{df_})'
+                              f'+(({fl}-{fe})*(1+{C("g")})/({C("wacc")}-{C("g")})+{fe}*(1+{C("g")})*(1-{f_})/({C("wacc")}-((1+{C("g")})*(1-{f_})-1)))/(1+{C("wacc")})^{C("t_tv")}', fmt=NUM)
+        last = rr
+        one('if', 'Answer: fade of the excess margin a year at which the DCF value equals the value the share price implies', f'C{last}', PCT2, '%', f'trial {RV_TRIALS}; the scenario uses the rate at which leaders of online classifieds lost the lead in 2010-2025', bold=True)
+        one('if_left', f'  part of the excess margin still left in {FC_END}E at that fade', f'(1-[=if])^{FC_END - 2027}', PCT, '%')
+        one('if_gap', '  check: enterprise value at that fade less the enterprise value that the share price implies', f'D{last}-[=mkt_ev]', NUM2)
 
     head('Cross-checks on the DCF value',
          'The value per share by other methods.', years=())
@@ -642,9 +689,9 @@ def build_model(s, ws, rr):
     one('tv_ni', f'Net investment {FC_END}E = NOPAT - free cash flow', '[=tv_nopat]-[fcff@END]', src='capex + capitalised development + working capital + lease payments - D&A')
     one('tv_rr', '  as % of NOPAT', '[=tv_ni]/[=tv_nopat]', PCT, '%')
     one('tv_ronic', 'Implied return on new invested capital = terminal growth rate / (net investment / NOPAT)', 'IF([=tv_rr]>0,[=g]/[=tv_rr],"no net investment")', PCT, '%',
-        f'more than 20 times the WACC in every scenario, because net investment is about 1% of NOPAT in {FC_END}E')
+        f'far above the WACC, since little net investment is needed')
     one('tv_alt_vps', f'Value per share if new investment after {FC_END} earned only the WACC', '([=sum_pv]+(([=tv_nopat]-[=fcf_exc])*(1+[=g])/[=wacc]+[=fcf_exc]*(1+[=g_exc])/([=wacc]-[=g_exc]))/(1+[=wacc])^[=t_tv]+[=netcash])/[=shares]*100', NUM, 'pence',
-        f'terminal value = NOPAT {FC_END + 1} at an ordinary margin / WACC (the value-driver formula of Koller, Goedhart and Wessels with the return on new investment equal to the WACC), plus the excess margin still left, fading as above')
+        f'terminal value = NOPAT at an ordinary margin / WACC (the value-driver formula of Koller, Goedhart and Wessels with a return on new investment equal to the WACC), plus the excess margin still left')
     text('2. Adjusted present value (APV; Myers, Journal of Finance, 1974): unlevered value plus the present value of interest tax shields', bold=True, gap=1)
     one('apv_bu', 'Unlevered beta = beta / (1 + (1 - tax) x debt / equity)', '{w.beta}/(1+(1-[=tax_rate])*{w.dv}/(1-{w.dv}))', NUM2, 'x')
     one('apv_ku', 'Unlevered cost of capital = risk-free rate + unlevered beta x equity risk premium', '{w.rf}+[=apv_bu]*{w.erp}', PCT2, '%')
@@ -660,12 +707,26 @@ def build_model(s, ws, rr):
     one('fe_tv', f'PV of the equity value after {FC_END}', '((([fcff@END]-[=fcf_exc])*(1+[=g])-[=fe_int]+[=g]*[=fe_d])/({w.ke}-[=g])+[=fcf_exc]*(1+[=g_exc])/({w.ke}-[=g_exc]))/(1+{w.ke})^[=t_tv]', src='if borrowing grows at the terminal growth rate; the excess margin left keeps fading')
     one('fe_vps', 'Value per share by this method', '([=fe_pv]+[=fe_tv])/[=shares]*100', NUM, 'pence', bold=True)
     one('fe_diff', '  versus the DCF value per share', '[=fe_vps]/[=vps]-1', PCT, '%',
-        'the methods differ by up to 3.5% across the three scenarios: the WACC method assumes a constant ratio of debt to value, while methods 2 and 3 fix the amount of debt')
+        'the WACC method assumes a constant ratio of debt to value; methods 2 and 3 fix the amount of debt')
+    head('Balance sheet',
+         "Net assets from the forecast above against shareholders' equity rolled forward from profit and cash returned: the check row is zero when the income statement, the cash flow and the balance sheet tie.",
+         'Estimated years: PPE and intangible assets move with capex, new leases (equal to the lease payments), depreciation and amortisation; working capital with revenue; net debt is the 2026E estimate, then the planned borrowing (Assumptions section 10); all other cash is returned. Net assets turn negative because buybacks are partly paid from borrowing.')
+    row('ppe', 'PPE, right-of-use assets (leased offices) included', 'GBP m', typed('ppe'), '[ppe<]+[capex_ppe]+[lease]-[dep]')
+    row('intang', 'Intangible assets, goodwill included', 'GBP m', typed('intang'), '[intang<]+[capdev]-[amort]')
+    row('bs_other', 'Working capital and other items, net (actual years: the rest of net assets)', 'GBP m', '[net_assets]-[ppe]-[intang]+N([lease_liab])-[bs_cash]', '[bs_other<]-[f_nwc]')
+    row('lease_liab', 'Lease liabilities', 'GBP m', typed('lease_liab'), '[lease_liab<]')
+    row('bs_cash', 'Net cash / (net debt): cash and deposits less borrowings', 'GBP m', typed('cash'), lambda y: '[=netcash]' if y == 2026 else '-{w.d_amt}')
+    row('net_assets', 'Net assets = PPE + intangible assets + working capital and other items - lease liabilities + net cash', 'GBP m', typed('net_assets'), '[ppe]+[intang]+[bs_other]-[lease_liab]+[bs_cash]', bold=True)
+    sub("Shareholders' equity")
+    row('dist', 'Cash returned to shareholders = free cash flow to equity + share-based payments (not paid in cash) - increase in net cash', 'GBP m', None, '[fcfe]+[sbp]-([bs_cash]-[bs_cash<])')
+    row('equity', "Shareholders' equity = that of the year before + profit after tax + share-based payments - cash returned", 'GBP m', typed('net_assets'), '[equity<]+[ni]+[sbp]-[dist]', bold=True)
+    row('bs_chk', "  check: net assets less shareholders' equity", 'GBP m', None, '[net_assets]-[equity]', NUM3)
+    row('nd_uop', 'Net debt as a multiple of underlying operating profit', 'x', None, '-[bs_cash]/[uop]', MULT)
     if not base: return rr
 
     head('Free cash flow to equity before share-based payments, 2015A-2025A',
          'The measure behind the peer multiples on Comps, calculated from the cash flow statement and, as a check, from profit after tax.',
-         'Share-based payments are the charge settled in shares; the national insurance on awards is paid in cash. Other adjustments are losses on disposals (2017, 2018), remeasurement of leased assets (2019, 2020), a non-cash gain and movements in provisions (2021), a fair value loss on an investment (2024) and a provision charge (2025); 2016 is the cost of an acquisition, paid under investing activities.', years=HY)
+         'Share-based payments are the charge settled in shares. Other non-cash items are losses on disposals, lease remeasurements, provisions and a fair value loss on an investment.', years=HY)
     row('fcf_cfo', 'First calculation, from the cash flow statement = net cash from operating activities + interest received - capex - lease payments', 'GBP m', '[cfo]+[int_rec]-[capex_ppe]-[capdev]-N([lease])')
     row('n_ni', 'Profit after tax', 'GBP m', '[ni]')
     row('n_da', 'add: depreciation and amortisation', 'GBP m', '[dep]+[amort]')
@@ -681,22 +742,19 @@ def build_model(s, ws, rr):
     row('fcf_chk', '  check: the first calculation less the second', 'GBP m', '[fcf_cfo]-[fcf_ni]', fmt=NUM3)
     row('fcfe_chk', '  check: free cash flow to equity in the free cash flow section above, with share-based payments added back, less this figure', 'GBP m', '[fcfe]+[n_sbc]-[fcf]', fmt=NUM3)
 
-    head('Money returned to shareholders, and cash, 2015A-2025A', 'Rightmove returns nearly all of its free cash flow as dividends and buybacks; bought-back shares are cancelled.', years=HY)
+    head('Money returned to shareholders, 2015A-2025A', 'Rightmove returns nearly all of its free cash flow as dividends and buybacks; bought-back shares are cancelled.', years=HY)
     row('div', 'Dividends paid', 'GBP m', typed('div'))
     row('bb', 'Share buybacks (shares cancelled)', 'GBP m', typed('bb'))
     row('payout', '  dividends and buybacks as % of free cash flow to equity before share-based payments', '%', '([div]+[bb])/[fcf]', fmt=PCT)
     row('ebt', 'Purchase of own shares for employee share plans', 'GBP m', typed('ebt'))
     row('opt', 'Proceeds from employee share plans', 'GBP m', typed('opt'))
     row('acq', 'Acquisitions, net of cash acquired (outside free cash flow)', 'GBP m', typed('acq'))
-    row('cash', 'Cash and money market deposits at 31 December', 'GBP m', typed('cash'))
 
-    head('Working capital and invested capital, 2015A-2025A', 'Balance sheets at 31 December.', years=HY)
+    head('Working capital and invested capital, 2015A-2025A', 'Balance sheets at 31 December; PPE and intangible assets are in the balance sheet section above.', years=HY)
     row('recv', 'Trade and other receivables, contract assets included', 'GBP m', typed('recv'))
     row('pay', 'Trade and other payables, contract liabilities included', 'GBP m', typed('pay'))
     row('nwc', 'Net working capital = receivables - payables', 'GBP m', '[recv]-[pay]')
     row('nwc_bs', '  as % of revenue', '%', '[nwc]/[rev]', fmt=PCT)
-    row('ppe', 'PPE, right-of-use assets (leased offices) included', 'GBP m', typed('ppe'))
-    row('intang', 'Intangible assets, goodwill included', 'GBP m', typed('intang'))
     row('ic', 'Invested capital = PPE + intangible assets + net working capital', 'GBP m', '[ppe]+[intang]+[nwc]')
     row('roic', 'Return on invested capital = underlying operating profit x (1 - effective tax rate) / invested capital (blank where invested capital is negative)', 'x', 'IF([ic]>0,[uop]*(1-[etr])/[ic],"")', fmt=MULT)
 
@@ -718,12 +776,12 @@ def build_model(s, ws, rr):
     head('Items outside free cash flow',
          'Debt-like items and where each is counted.', years=())
     for t in (
-        'Pensions: defined contribution plans only (GBP3.7m in 2025, inside payroll; 2025 annual report, accounting policies), so there is no pension deficit to treat as debt.',
-        'Leases: lease payments are deducted in free cash flow, so lease liabilities (GBP5.4m at 30 Jun 2026) are not treated as debt.',
-        'Employee share awards: future awards are deducted as share-based payments; awards outstanding are in the diluted share count (shares in issue less treasury shares and trust holdings, plus the dilutive effect in the H1 2026 accounts; Assumptions sheet).',
-        'Debt: a GBP200m revolving credit facility, signed 21 Jul 2026 (SONIA + 1% when fully drawn, H1 2026 presentation p35; runs to July 2029), which the company intends to use for buybacks. Net debt at 31 Dec 2026E is estimated on the Assumptions sheet; the WACC uses the debt calculated from the guided interest cost of 2027 (Assumptions section 10).',
-        "Litigation: the Newman claim is valued separately as an expected cost after tax (Litigation sheet). The legal costs of 2026 (GBP4-7m guided) are deducted in 2026E operating profit and therefore lower the net cash at 31 Dec 2026E.",
-        'Deferred tax (GBP1.0m) and provisions (GBP1.7m) at the end of 2025 are small and are left in working capital.'):
+        'Pensions: defined contribution only (GBP3.7m in 2025, inside payroll), so there is no deficit.',
+        'Leases: payments are deducted in free cash flow, so lease liabilities (GBP5.4m at 30 Jun 2026) are not debt.',
+        'Employee share awards: future awards are deducted as share-based payments; awards outstanding are in the diluted share count.',
+        'Debt: a GBP200m revolving credit facility signed 21 Jul 2026 (SONIA + 1%, to July 2029), used for buybacks; net debt at 31 Dec 2026E is on Assumptions.',
+        "Litigation: the Newman claim is valued on Litigation; the legal costs of 2026 are in 2026E operating profit.",
+        'Deferred tax (GBP1.0m) and provisions (GBP1.7m) at the end of 2025 are left in working capital.'):
         rr += 1; write(f'A{rr}', t, color=BLACK)
     return rr
 
@@ -737,7 +795,7 @@ pl = wb.create_sheet('Peer_History')
 title(pl, 'Peer history', 'Rightmove against its UK rivals since 2013, long-run growth and cash conversion of 11 listed peers, and ARPA growth against Auto Trader.')
 NPL = 33                                 # columns of the widest table, the long run
 r = section(pl, top('Peer_History'), '1. UK property portals: Rightmove, Zoopla and OnTheMarket (GBP m)',
-      'The three websites (portals) on which estate agents, letting agents and housebuilders list homes in the UK. Zoopla has been owned by the private-equity firm Silver Lake since 2018 (its group is now called Houseful); OnTheMarket by CoStar Group, a US property data and listings company, since Dec 2023. Zoopla and OnTheMarket from their Companies House accounts; Rightmove from its annual reports. Each financial year is shown in the calendar year in which most of it falls.', NPL) + 1
+      'The three UK property portals. Zoopla has been owned by Silver Lake since 2018 (its group is now called Houseful) and OnTheMarket by CoStar Group, a US property data company, since Dec 2023. Zoopla and OnTheMarket: Companies House accounts; Rightmove: annual reports. Each financial year is shown in the calendar year in which most of it falls.', NPL) + 1
 heads = ['Year', 'Rightmove revenue', 'Rightmove operating profit', 'Rightmove operating profit as % of revenue', 'Zoopla revenue', 'Zoopla operating profit', 'Zoopla operating profit as % of revenue', 'OnTheMarket revenue', 'OnTheMarket operating profit', 'OnTheMarket operating profit as % of revenue', 'OnTheMarket spending on advertising', 'Rightmove revenue as % of the revenue of all three', "Rightmove revenue as a multiple of Zoopla's", 'Rightmove employees', 'Zoopla employees', 'OnTheMarket employees', 'Notes']
 for j, h in enumerate(heads): put(pl, f'{L(j + 1)}{r}', h, bold=True, wrap=True)
 r += 1
@@ -790,9 +848,9 @@ for y, z, o in [(2014, 323, None), (2015, 357, None), (2016, 365, 235), (2017, N
     if z: put(pl, f'C{r}', z, fmt=NUM0); put(pl, f'E{r}', f'=B{r}/C{r}', fmt=MULT)
     if o: put(pl, f'D{r}', o, fmt=NUM0); put(pl, f'F{r}', f'=B{r}/D{r}', fmt=MULT)
     r += 1
-put(pl, f'A{r}', 'Zoopla ARPA from ZPG PLC annual reports (UK agents, years to Sep); OnTheMarket ARPA from its annual reports (years to Jan, shown against the calendar year they mostly cover). Neither has published ARPA since.', color=GREY, italic=True); r += 1
+put(pl, f'A{r}', 'Zoopla ARPA: ZPG PLC annual reports (UK agents, years to Sep). OnTheMarket ARPA: its annual reports (years to Jan). Neither has published ARPA since.', color=GREY, italic=True); r += 1
 put(pl, f'A{r}', 'Audience: of the time people in the UK spend on property portals, 90% is spent on Rightmove as measured by Comscore (reported by Rightmove, Sep 2026) and 76% as measured by SimilarWeb and Sensor Tower (trading statement, 6 Nov 2026).', color=GREY, italic=True); r += 1
-put(pl, f'A{r}', "What it shows: rivals have tried for ten years to win customers from Rightmove (OnTheMarket from 2015, and CoStar's spending on it since 2023), yet Rightmove's part of the revenue of the three portals rose from 66% in 2015 to 78% in 2025. It also charges more: in the last years for which the rivals published ARPA, Rightmove's was 2.3 times Zoopla's (2016) and 6.3 times OnTheMarket's (2022).", color=GREY, italic=True)
+r -= 1
 
 # ================================================================== PEER HISTORY: 2. the long run (annual reports of 11 listed classifieds, plus Rightmove)
 PLH = list(csv.DictReader(open(f'{DATA_OUT}/peer_long_run_history.csv')))
@@ -834,7 +892,7 @@ for j, (k, h, w) in enumerate(plcols):
     PLC[k] = L(j + 1); put(pl, f'{L(j + 1)}{PLT + 2}', h, bold=True, wrap=True); pl.column_dimensions[L(j + 1)].width = w
 assert len(plcols) == NPL
 section(pl, PLT, '2. Long-run history of similar companies (millions of the currency of the reports)',
-      f'How fast companies like Rightmove have grown, and how much of their profit arrived as cash, year by year; table A uses it to see how quickly fast growth fades. Each row is taken from that company\'s own annual report or 10-K, the US form of one (column {PLC["src"]} names the report and page). Growth uses the figure of the year before that the same report shows, so both are on the same basis after restatements and disposals. Free cash flow to equity is calculated twice: from operating cash flow, as operating cash flow - capex - lease principal - interest paid in financing, and from the profit each cash flow statement starts from, as that profit + the depreciation and amortisation, share-based payments and other items the statement prints down to operating cash flow - capex - lease principal - interest paid in financing (column {PLC["rec_src"]} names that report and page). The figure used is the mean of the two.', NPL)
+      f'Growth and cash conversion of similar companies, year by year, from each company\'s annual report or 10-K (column {PLC["src"]}). Growth uses the prior-year figure of the same report. Free cash flow to equity = operating cash flow - capex - lease principal - interest paid in financing, calculated a second time from the profit the cash flow statement starts from (column {PLC["rec_src"]}); the mean of the two is used.', NPL)
 PL0 = PLT + 3
 for i, rw in enumerate(PLH):
     rr = PL0 + i
@@ -885,12 +943,12 @@ r0 = r
 pls('sxy', 'covariance of the two', f'=SUMPRODUCT({f_},IF(ISNUMBER({x_}),{x_},0),IF(ISNUMBER({y_}),{y_},0))/{n_}-$E${r0 - 2}*$E${r0 - 1}', '0.00000')
 pls('sxx', 'variance of the growth of the year before', f'=SUMPRODUCT({f_},IF(ISNUMBER({x_}),{x_},0)^2)/{n_}-$E${r0 - 2}^2', '0.00000')
 pls('b', "slope b: change in a year's growth for each 1pp of the growth of the year before = covariance / variance", f'={PLS["sxy"].split("!")[1]}/{PLS["sxx"].split("!")[1]}', NUM3,
-    'below 1, growth moves from year to year towards the rate two rows below: if it is 10pp above that rate this year, 10 x b pp of that are expected to be left next year')
+    'below 1: growth moves from year to year towards the rate two rows below')
 pls('a', "intercept a: a year's growth if that of the year before were zero = mean of the growth of the year - b x mean of the growth of the year before", f'={PLS["my"].split("!")[1]}-{PLS["b"].split("!")[1]}*{PLS["mx"].split("!")[1]}', PCT)
 pls('mu', 'rate towards which growth moves = a / (1 - b)', f'={PLS["a"].split("!")[1]}/(1-{PLS["b"].split("!")[1]})', PCT,
     'raised by the early, faster years of the younger companies; not used as a terminal growth rate anywhere in the model')
 pls('sd', 'standard error of the regression (n - 2 degrees of freedom)', f'=SQRT(SUMPRODUCT({f_},(IF(ISNUMBER({y_}),{y_},0)-{PLS["a"].split("!")[1]}-{PLS["b"].split("!")[1]}*IF(ISNUMBER({x_}),{x_},0))^2)/({n_}-2))', PCT)
-pls('k', 'decay rate k = -ln(b)', f'=-LN({PLS["b"].split("!")[1]})', NUM3, "each year keeps the share b of the year before's growth above that rate, so that part shrinks by the factor b = exp(-k) a year. " + SRC_DECAY)
+pls('k', 'decay rate k = -ln(b)', f'=-LN({PLS["b"].split("!")[1]})', NUM3, "growth above that rate shrinks by the factor b = exp(-k) a year. " + SRC_DECAY)
 pls('half', 'years in which growth above that rate halves (half-life) = ln(2) / k', f'=LN(2)/{PLS["k"].split("!")[1]}', NUM2, SRC_HALF)
 # the SUMPRODUCT terms above use IF over ranges: write them as array formulas
 for key in ('mx', 'my', 'sxy', 'sxx', 'sd'):
@@ -932,12 +990,11 @@ for key, lab, fx, fm in [('mat_n', 'number of years used (company-years)', f'=SU
     else: arrf(pl, f'E{r}', fx, fm)
     PLS[key] = f'Peer_History!$E${r}'; r += 1
 r += 1
-put(pl, f'A{r}', 'What it shows: across the 11 companies and Rightmove, over up to 20 years, the slope in table A is 0.54. Of each point by which growth is above 12.6% this year, 0.54 points are left next year. The forecast therefore lets growth above the terminal growth rate shrink from year to year and does not hold it constant. In the 70 company-years of table C, median revenue growth was 10.5% and median free cash flow to equity was 83% of operating profit.', color=GREY, italic=True)
-PLEND = r
+PLEND = r - 1
 
 # ================================================================== ASSUMPTIONS
 ins = wb.create_sheet('Assumptions')
-title(ins, 'Assumptions and the evidence behind them', 'Where every estimate of the model comes from: figures typed in from documents, calculations on them and judgements. A figure typed in from a source is typed again, with its source, on every other sheet that uses it.')
+title(ins, 'Assumptions and the evidence behind them', 'Where every estimate comes from: figures typed in from documents, calculations on them and judgements.')
 IY = list(range(2006, FC_END + 1))              # the years of this sheet, columns D to BB: actual to 2025, estimated from 2026
 ICOL = {y: L(4 + i) for i, y in enumerate(IY)}
 NI = 3 + len(IY)                                # columns in use; the layout step gives every column its width (UNMERGED)
@@ -950,7 +1007,7 @@ def gi(key, label, val, unit='', fmt=NUM, src=''):
     if src: under(src)
 def gi_inp(key):
     """An input of INP, typed here because a formula of this sheet uses it."""
-    d = INP[key]; gi(key, d['label'], d['val'], d['unit'], d['fmt'], d['src'])
+    d = INP[key]; gi(key, d['label'], d['val'], d['unit'], d['fmt'], d['src']); placed(key, ins, GI[key])
 def under(text):
     """The source or reasoning of the figure in row r, in the row under it."""
     global r
@@ -1065,7 +1122,7 @@ part(ins, 'Diluted shares', first=True)
 gi_inp('sh_vr')
 gi('bb_dec', 'Share buybacks still to be made in December 2026', 31.5, 'GBP m', NUM, 'Trading statement 6 Nov 2026: further GBP80m by year-end; GBP48.5m done in November')
 gi('sh_ebt', "Shares held by the two employee benefit trusts (excluded from the share count, as in the company's EPS)", 3.17668, 'm', NUM, 'H1 2026 note on EPS: shares in issue at 1 Jan 2026 773,281,827 less 770,105,147 after the shares the two trusts hold')
-gi('sh_dil', "Dilutive effect of employee share awards, as in the company's diluted EPS", 2.58671, 'm', NUM, 'H1 2026 note on EPS: 2,586,710, the company\'s own calculation, which is lower than the number of awards outstanding (5,587,198 at 31 Dec 2025, 2025 annual report note 23); awards are met from trust and treasury shares')
+gi('sh_dil', "Dilutive effect of employee share awards, as in the company's diluted EPS", 2.58671, 'm', NUM, 'H1 2026 note on EPS: 2,586,710, the company\'s own calculation (5,587,198 awards were outstanding at 31 Dec 2025)')
 r += 1; put(ins, f'A{r}', 'Diluted shares at 31 Dec 2026E'); GI['sh_dil_ye'] = f'$C${r}'
 put(ins, f'C{r}', f'={GI["sh_vr"]}-{GI["sh_ebt"]}-{GI["bb_dec"]}/({GI["price"]}/100)+{GI["sh_dil"]}', fmt=NUM, bold=True); put(ins, f'D{r}', 'm', color=GREY)
 under('total voting rights less trust holdings, less the shares that the December buybacks cancel at the valuation-date price, plus the dilutive effect')
@@ -1095,6 +1152,9 @@ under('both of January-June 2026; applied to the buybacks of July-December')
 r += 1; put(ins, f'A{r}', 'Net cash / (net debt) at 31 Dec 2026E, leases excluded', bold=True); GI['netcash'] = f'$C${r}'
 put(ins, f'C{r}', f'={GI["cash_jun"]}+{GI["fcf_h2"]}-{GI["div_h2"]}-{GI["bb_jun_paid_jul"]}-({GI["bb_jul"]}+{GI["bb_aug_nov"]}+{GI["bb_dec"]})*(1+{GI["bb_cost"]})', fmt=NUM, bold=True)
 put(ins, f'D{r}', 'GBP m', color=GREY); under('net debt, drawn on the GBP200m revolving credit facility. Base figure, with the midpoint of the guided legal costs; Bear_and_Bull adjusts it for the legal costs of those two scenarios')
+r += 1; put(ins, f'A{r}', 'For comparison: dividends and buybacks of 2026, paid or announced, with stamp duty and broker expenses'); GI['dist26'] = f'$C${r}'
+put(ins, f'C{r}', f'=D{HT["div"]}+{GI["bb_h1_paid"]}+{GI["sh_exp_h1"]}+{GI["div_h2"]}+{GI["bb_jun_paid_jul"]}+({GI["bb_jul"]}+{GI["bb_aug_nov"]}+{GI["bb_dec"]})*(1+{GI["bb_cost"]})', fmt=NUM); put(ins, f'D{r}', 'GBP m', color=GREY)
+under('H1 2026 as paid, then the interim dividend and the buybacks of July to December; Checks compares it with the cash returned in 2026E on the balance sheet of Valuation')
 
 gsub('Corporation tax', 'The UK rate of tax on company profits, which gives the cost of debt after tax (section 10).')
 gi_inp('tax')
@@ -1147,11 +1207,12 @@ def drivers():
     for k in [p_ for p_ in PENDING if (p_[0], p_[1]) in DR]:
         PENDING.remove(k); dput(*k)
     r += 1
-def decay(key, start_key, k_key):
-    """A driver whose growth decays from its 2027E rate towards the scenario's terminal growth rate."""
+def decay(key, start_key, k_key, first_key):
+    """A driver whose growth is guided for 2027E and then decays from its starting rate towards the scenario's terminal growth rate."""
     for s in SCEN:
         st_, kk, fl = one(EV[start_key], s), one(EV[k_key], s), one(EV['g_T'], s)
-        for y in EXPL: dput(key, s, y, f'={fl}+({st_}-{fl})*EXP(-{kk}*{y - 2027})' + (f'*{left(y)}' if y in FADE else ''))
+        dput(key, s, 2027, f'={one(EV[first_key], s)}')
+        for y in EXPL[1:]: dput(key, s, y, f'={fl}+({st_}-{fl})*EXP(-{kk}*{y - 2027})' + (f'*{left(y)}' if y in FADE else ''))
 def est26(key, f):
     """The 2026E figure of a driver, one for all scenarios."""
     for s in SCEN: dput(key, s, 2026, f)
@@ -1224,16 +1285,12 @@ def ein(key, label, val, unit, fmt, src):
 
 r += 2; band(ins, r, 'Operating forecast', ncols=NI)
 r += 1
-put(ins, f'A{r}', f'Each section gives the data and calculations behind its forecast drivers, then the drivers, each one line from the actual years to {FC_END}E. 2026E is the same in every scenario, from the H1 2026 results and the guidance of 6 Nov 2026. Bear and Bull are the 10th and 90th percentile outcomes.', color=GREY, italic=True)
+put(ins, f'A{r}', f'Each section gives the data and calculations behind its forecast drivers, then the drivers, each one line from the actual years to {FC_END}E. 2026E is the same in every scenario, from the H1 2026 results and the guidance of 6 Nov 2026.', color=GREY, italic=True)
 r += 1
 
 # ---------------------------------------------------------------- 1. the scenarios
-esub('1. Scenarios and their weights', 'A three-point approximation of the distribution of outcomes, and the weight of each point.')
-for s, w in WEIGHT.items():
-    ein(f'w_{s}', f'Weight of the {s} scenario', w, '%', PCT, 'Swanson\'s 30-40-30 rule for 10th / 50th / 90th percentile scenarios (Keefer and Bodily, Management Science 1983; Hurst, Brown and Swanson, Bulletin of the American Association of Petroleum Geologists, 2000)')
-ein('w_sum', 'Check: the weights add up to 100%', f'={GI["w_Bear"]}+{GI["w_Base"]}+{GI["w_Bull"]}', '%', PCT, '')
-erow('z', 'z-score of the 90th percentile of a normal distribution', '=NORMSINV(0.9)', NUM3,
-     'sets Bear and Bull, the 10th and 90th percentiles, below and above Base. With weights of 30/40/30 the three scenarios give the mean of a normal distribution exactly and 98.5% of its variance (Keefer and Bodily 1983)')
+esub('1. Scenarios', 'Base sets every driver at its central estimate; Bear and Bull set every driver at its 10th or 90th percentile at the same time. The expected value is the mean of the simulation on Monte_Carlo, which draws the drivers independently.')
+erow('z', 'z-score of the 90th percentile of a normal distribution', '=NORMSINV(0.9)', NUM3, 'the distance of Bear and Bull from Base, in standard errors of each driver')
 
 # ---------------------------------------------------------------- 2. terminal growth rate
 esub('2. Terminal growth rate', f'Perpetual growth of free cash flow after {FC_END} (g), set from UK inflation and UK GDP growth, since no business can outgrow the economy indefinitely.')
@@ -1257,20 +1314,20 @@ erow('target', 'Bank of England inflation target', 0.02, PCT, 'CPI 2%, set by th
 erow('obr', "Long-run UK productivity growth a year expected by the OBR (the UK's official fiscal forecaster)", 0.014, PCT, 'OBR Fiscal risks and sustainability, July 2026: central scenario productivity growth "about 1.4%" (David Miles of the OBR to the Lords Economic Affairs Committee, 21 Jul 2026)')
 hdr3()
 erow('g_T', f'Terminal growth rate (g) of free cash flow after {FC_END}', (f'={loc(EV["target"])}', f'={loc(EV["target"])}+{loc(EV["obr"])}', f'={loc(EV["target"])}+{loc(EV["real_97"])}'), PCT,
-     f'free cash flow, revenue and every cost grow at this rate by {FC_END}E (section 9). Bear: the inflation target alone (no real growth); Base: the inflation target + the productivity growth the OBR expects; Bull: the inflation target + the growth of UK real GDP a year 1997-2025', bold=True)
+     f'Bear: the inflation target; Base: the target + the productivity growth the OBR expects in the long run; Bull: the target + UK real GDP growth 1997-2025. Revenue and every cost grow at this rate by {FC_END}E (section 9)', bold=True)
 for s in SCEN: GI[f'g_{s}'] = loc(EV['g_T'][s])     # the terminal growth rate each scenario uses
 
 # ---------------------------------------------------------------- 3. advertisers and developments
 esub('3. Advertiser numbers', 'Agency branches and New Homes developments advertising on Rightmove.')
 drv('ea_adv_g', 'Agency advertisers: growth of the average number over the year', '%',
-    src=f'Actual years: average number = Agency revenue / (Agency ARPA x 12) (Valuation). 2026E: H1 2026 results and the guided growth in branches. 2027E-{RULE_END}E: growth of branches 2013-2025, in line with the "broadly flat Core membership" (number of agents\' branches and developments) guided for 2027. {FADE_YRS}: section 9.')
+    src=f'2026E: H1 2026 and the guided growth in branches. 2027E-{RULE_END}E: growth of branches 2013-2025, in line with the "broadly flat Core membership" guided for 2027. {FADE_YRS}: section 9.')
 memo('m_br', 'For comparison: growth of the number of Agency branches at 31 December. It differs from the row above when branches join early or late in the year: in 2025 most joined by June')
 drv('nh_dev_g', 'New Homes developments: growth of the average number over the year', '%',
-    src=f'Actual years: average number = New Homes revenue / (New Homes ARPA x 12) (Valuation). 2026E: H1 2026 results and the guided fall. 2027E: mean of the 2026E and 2028E rates. 2028E-{RULE_END}E: growth of developments 2013-2025. {FADE_YRS}: section 9.')
+    src=f'2026E: H1 2026 and the guided fall. 2027E: mean of the 2026E and 2028E rates. 2028E-{RULE_END}E: growth of developments 2013-2025. {FADE_YRS}: section 9.')
 memo('m_dev', 'For comparison: growth of the number of New Homes developments at 31 December')
 KB = {y: (known('br', y, kp(f'FY{y}', 'agency_branches')), known('dev', y, kp(f'FY{y}', 'new_homes_developments'))) for y in range(2013, 2026)}
 NOMIS_LU = {2010: 22020, 2011: 21590, 2012: 22125, 2013: 22410, 2014: 23795, 2015: 25485, 2016: 26265, 2017: 26785, 2018: 27120, 2019: 27495, 2020: 26995, 2021: 27960, 2022: 30225, 2023: 30560, 2024: 30530, 2025: 30885, 2026: 31430}
-enote("Rightmove's branches and developments: annual results (2015 branch count not disclosed; 2016 growth is over two years). Offices of all UK agents: NOMIS (official UK labour-market and business statistics), UK Business Counts, local units in SIC 68310 (real estate agencies), March each year.")
+enote("Rightmove: annual results (2015 branch count not disclosed). All UK agents: NOMIS, UK Business Counts, local units in SIC 68310 (real estate agencies), March each year.")
 BY = sorted(KB)
 by_yr = years_row(BY)
 def a_year(row, y, back):
@@ -1311,8 +1368,9 @@ erow('dev_g', f'New Homes developments: growth a year 2028E-{RULE_END}E',
 drivers()
 
 # ---------------------------------------------------------------- 4. Strategic Growth Areas and other revenue
-esub('4. Strategic Growth Areas and other revenue', "Revenue outside Agency and New Homes. Strategic Growth Areas is the company's name for three of the lines: Rental Services (checks on prospective tenants and rent guarantee insurance), Commercial Property (listings of business premises) and Mortgages. The others are property data, listings of homes abroad and advertising sold to other companies.")
-SGA27 = f'2027E: the 2026E rate, at which the three services together grow by the guided 20-30%. 2028E-{RULE_END}E: the part above the terminal growth rate shrinks every year. {FADE_YRS}: section 9.'
+esub('4. Strategic Growth Areas and other revenue', "Revenue outside Agency and New Homes. Strategic Growth Areas is the company's name for Rental Services, Commercial Property and Mortgages together.")
+NOV26 = 'Rightmove trading update, 6 Nov 2026, Outlook and guidance'
+SGA27 = f'2027E: the 2026E rate (Bear and Bull: scaled to the ends of the guided 20-30%). 2028E-{RULE_END}E: decay towards the terminal growth rate. {FADE_YRS}: section 9.'
 drv('rental_g', 'Rental Services: growth of revenue', '%', src='2026E: H1 2026 results and guidance for H2. ' + SGA27)
 drv('comm_g', 'Commercial Property: growth of revenue', '%', src='2026E: the H1 2026 growth rate. ' + SGA27)
 drv('mort_g', 'Mortgages: growth of revenue', '%', src='2026E: H1 2026 results and guidance for H2. ' + SGA27)
@@ -1327,19 +1385,27 @@ for k_ in ('rental', 'comm', 'mort', 'data'): est26(f'{k_}_g', f'={loc(EV[k_ + "
 r += 1
 sect('Estimates for 2027E and later')
 erow('k_young', 'Decay rate k of the three Strategic Growth Areas', f'={PLS["k"]}', NUM3,
-     "they keep their 2026E growth rate in 2027E, in line with guidance. After that their growth slows as the revenue growth of similar listed companies has: the regression of each year's revenue growth on that of the year before (11 companies and Rightmove, 153 company-years; Peer_History section 2, table A) gives a slope b: each year keeps the share b of the year before's growth above the long-run rate, so that part shrinks by the factor b a year, which equals exp(-k) for k = -ln(b). " + SRC_DECAY)
+     "growth above the terminal growth rate shrinks by the factor b = exp(-k) a year, b being the slope of each year's revenue growth on that of the year before across 11 listed peers and Rightmove (Peer_History section 2, table A). " + SRC_DECAY)
 erow('b_panel', '  slope of that regression', f'={PLS["b"]}', NUM3)
 erow('sd_panel', '  standard error of the regression (standard deviation of the residuals)', f'={PLS["sd"]}', PCT)
+SGA3 = ('rental', 'comm', 'mort')
+erow('sga_lo', 'Growth of the three services together in 2027, guidance: lower end', 0.20, PCT, f'{NOV26}: "Strategic Growth Areas growth of 20-30%"')
+erow('sga_hi', 'Growth of the three services together in 2027, guidance: higher end', 0.30, PCT, NOV26)
+erow('sga27', 'Growth of the three services together in 2027E if each keeps its 2026E rate',
+     '=(' + '+'.join(f'{hc(k_, 2025)}*(1+{at(k_ + "26")})*{at(k_ + "26")}' for k_ in SGA3) + ')/(' + '+'.join(f'{hc(k_, 2025)}*(1+{at(k_ + "26")})' for k_ in SGA3) + ')', PCT, 'the 2026E rates weighted by 2026E revenue')
 hdr3()
+erow('sga_f', 'Factor on the 2026E rate of each service in 2027E', (f'=MIN(1,{at("sga_lo")}/{at("sga27")})', '=1', f'=MAX(1,{at("sga_hi")}/{at("sga27")})'), NUM3,
+     'Base keeps the 2026E rates; Bear and Bull scale them so that the three together grow at the lower and the higher end of guidance')
 for key, lab in [('rental_g', 'Rental Services'), ('comm_g', 'Commercial Property'), ('mort_g', 'Mortgages')]:
     base26 = loc(EV[key.replace('_g', '26')])
-    erow(f'{key}_start', f'{lab}: growth of revenue 2027E (Base: the 2026E rate; Bear and Bull: Base -/+ z x the standard error above)',
+    erow(f'{key}_27', f'{lab}: growth of revenue 2027E = the 2026E rate x that factor', tuple(f'={base26}*{one(EV["sga_f"], s)}' for s in SCEN))
+    erow(f'{key}_start', f'{lab}: rate from which the decay starts (Base: the 2026E rate; Bear and Bull: Base -/+ z x the standard error above)',
          (f'={base26}-{zz}*{loc(EV["sd_panel"])}', f'={base26}', f'={base26}+{zz}*{loc(EV["sd_panel"])}'))
 r += 1
-put(ins, f'A{r}', f'After 2027E the part of growth above the terminal growth rate g shrinks every year: growth in year t = g + (growth 2027E - g) x exp(-k x (t - 2027)), for each of the three services, to {RULE_END}E; from {RULE_END + 1}E the part after g is also multiplied by ({FC_END} - t) / {FC_END - RULE_END} (section 9)', bold=True)
+put(ins, f'A{r}', f'From 2028E: growth in year t = g + (starting rate - g) x exp(-k x (t - 2027)); from {RULE_END + 1}E the part above g is also multiplied by ({FC_END} - t) / {FC_END - RULE_END} (section 9)', bold=True)
 r += 1
 enote(SRC_DECAY)
-for key in ('rental_g', 'comm_g', 'mort_g'): decay(key, f'{key}_start', 'k_young')
+for key in ('rental_g', 'comm_g', 'mort_g'): decay(key, f'{key}_start', 'k_young', f'{key}_27')
 hdr3()
 erow('data_g', 'Property data, listings of homes abroad and advertising sold to other companies: growth of revenue a year from 2027E', tuple(f'={loc(EV["g_T"][s])}' for s in SCEN), PCT, 'the terminal growth rate of each scenario', bold=True)
 drivers()
@@ -1347,13 +1413,13 @@ drivers()
 # ---------------------------------------------------------------- 5. ARPA
 esub('5. Average revenue per advertiser (ARPA)', 'ARPA has outgrown the economy through price rises and product upsell, which cannot last indefinitely, so its growth above the terminal growth rate decays exponentially.')
 drv('ea_arpa_g', 'Agency ARPA without Rental Services: growth', '%',
-    src=f'Rental Services has its own driver (section 4), so it is taken out of the Agency ARPA that the company reports. 2026E: growth in H1 2026. 2027E: the growth at which the ARPA of agents and housebuilders together rises by the middle of the guided GBP100-110. 2028E-{RULE_END}E: the part above the terminal growth rate shrinks every year. {FADE_YRS}: section 9.')
+    src=f'Without Rental Services, which has its own driver (section 4). 2026E: growth in H1 2026. 2027E: the guided rise of GBP100-110 (Bear the lower end, Base the middle, Bull the higher end). 2028E-{RULE_END}E: decay towards the terminal growth rate from a starting rate that differs by scenario. {FADE_YRS}: section 9.')
 drv('nh_arpa_g', 'New Homes ARPA: growth', '%',
-    src=f'2026E: the growth at which the ARPA of agents and housebuilders together rises by the middle of the guided GBP100-110. 2027E: changed by the same factor as Agency ARPA. 2028E-{RULE_END}E: the part above the terminal growth rate shrinks every year. {FADE_YRS}: section 9.')
+    src=f'2026E: the guided rise in ARPA. 2027E: changed by the same factor as Agency ARPA. 2028E-{RULE_END}E: decay towards the terminal growth rate. {FADE_YRS}: section 9.')
 KPI_ARPA = {y: known('arpa_tot', y, kp(f'FY{y}', 'arpa_gbp_per_month')) for y in range(2006, 2026)}
 ATARPR = {2014: 1181, 2015: 1252, 2016: 1384, 2017: 1546, 2018: 1695, 2019: 1844, 2020: 1949, 2021: 1324, 2022: 2210, 2023: 2437, 2024: 2721, 2025: 2854, 2026: 2995}
-enote("Rightmove ARPA: annual results (12-month average basis from 2008). Auto Trader, the UK's largest online car marketplace, sells the same product: car dealers pay it a monthly subscription for each forecourt, as estate agents pay Rightmove for each branch. It reports the same measure, average revenue per retailer (ARPR), in its full-year results, so its years are a second record of how fast such prices grow. Left out: Rightmove before 2010 (the way of counting changed, and the financial crisis of 2008-09) and the Covid years 2020-22 for both; years in which growth is less than 0.2pp above the terminal growth rate (the logarithm is then undefined or unstable).")
-enote('How k is estimated: if the part of growth above the terminal growth rate shrinks by the same share every year, its natural logarithm falls by the same amount every year, so the logarithms lie on a straight line against the year, and minus the slope of that line, fitted by least squares, is k. Each scenario has its own terminal growth rate, so each has its own row of logarithms. ' + SRC_DECAY)
+enote("Rightmove ARPA: annual results. Auto Trader, the UK's largest online car marketplace, charges dealers a monthly subscription per forecourt and reports the same measure (ARPR), so its years are a second record. Left out: Rightmove before 2010, the Covid years 2020-22, and years in which growth is less than 0.2pp above the terminal growth rate.")
+enote('k is minus the slope of ln(growth - terminal growth rate) against the year, fitted by least squares: a gap that shrinks by the same share every year lies on a straight line in logarithms. ' + SRC_DECAY)
 AY = list(range(2006, 2027))
 ar_yr = years_row(AY)
 LEVEL = {}                               # company -> the row of its revenue per advertiser
@@ -1404,7 +1470,6 @@ for k_ in ('pp_n', 'pp_mx', 'pp_my', 'pp_b', 'pp_a', 'sig_p'):
     ins[ref] = ArrayFormula(ref, fx); ins[ref].font = font(bold=(k_ == 'sig_p')); ins[ref].number_format = fm
 r += 1
 sect('Estimate for 2026E')
-NOV26 = 'Rightmove trading update, 6 Nov 2026, Outlook and guidance'
 erow('g26_lo', 'Rise in ARPA over 2026, guidance: lower end', 100, NUM, f'{NOV26}: "ARPA growth of GBP100-GBP110 (previously GBP110-GBP120) entirely reflects the dynamics in New Homes ..., with no change to our Estate Agency ARPA expectations"', unit='GBP')
 erow('g26_hi', 'Rise in ARPA over 2026, guidance: higher end', 110, NUM, NOV26, unit='GBP')
 erow('t26', 'ARPA of agents and housebuilders together 2026E, at the midpoint of guidance', f'={hc("arpa_tot", 2025)}+AVERAGE({at("g26_lo")},{at("g26_hi")})', NUM, unit='GBP')
@@ -1425,36 +1490,55 @@ sect('Estimate for 2027E')
 erow('g_lo', 'Rise in ARPA over 2027, guidance: lower end', 100, NUM, f'{NOV26}: "ARPA growth of GBP100-GBP110", "broadly flat Core membership", "Strategic Growth Areas growth of 20-30%"', unit='GBP')
 erow('g_hi', 'Rise in ARPA over 2027, guidance: higher end', 110, NUM, NOV26, unit='GBP')
 erow('t27', 'ARPA of agents and housebuilders together 2027E, at the midpoint of guidance', f'={at("t26")}+AVERAGE({at("g_lo")},{at("g_hi")})', NUM, unit='GBP')
+erow('t27_lo', '  at the lower end of guidance (Bear)', f'={at("t26")}+{at("g_lo")}', NUM, unit='GBP')
+erow('t27_hi', '  at the higher end of guidance (Bull)', f'={at("t26")}+{at("g_hi")}', NUM, unit='GBP')
 erow('adv27', 'Agency advertisers 2027E, average over the year (Base)', f'={at("adv26n")}*(1+{dref("ea_adv_g", "Base", 2027)})', NUM0, unit='#')
 erow('dev27', 'New Homes developments 2027E, average over the year (Base)', f'={at("dev26n")}*(1+{dref("nh_dev_g", "Base", 2027)})', NUM0, unit='#')
 erow('rent27', 'Rental Services revenue 2027E (Base, section 4)', f'={at("rent26")}*(1+{dref("rental_g", "Base", 2027)})', NUM, unit='GBP m')
-erow('g_ratio', 'Factor that turns the 2026E growth of Agency ARPA and of New Homes ARPA into their 2027E growth',
-     f'=({at("t27")}*({at("adv27")}+{at("dev27")})-{at("rent27")}*1000000/12-{at("adv27")}*{at("a26")}-{at("dev27")}*{at("n26")})/({at("adv27")}*{at("a26")}*{EA26}+{at("dev27")}*{at("n26")}*{NA26})', NUM3,
-     'the factor at which the ARPA of agents and housebuilders together comes to the 2027E figure above: (advertisers x Agency ARPA without Rental Services + developments x New Homes ARPA + monthly Rental Services revenue) / (advertisers + developments)', bold=True)
+def _ratio(t):
+    return (f'=({at(t)}*({at("adv27")}+{at("dev27")})-{at("rent27")}*1000000/12-{at("adv27")}*{at("a26")}-{at("dev27")}*{at("n26")})/({at("adv27")}*{at("a26")}*{EA26}+{at("dev27")}*{at("n26")}*{NA26})')
 hdr3()
-erow('ea_start', 'Agency ARPA without Rental Services: growth 2027E',
-     (f'={EA26}*{loc(EV["g_ratio"])}-{loc(EV["z"])}*{loc(EV["sig_p"])}', f'={EA26}*{loc(EV["g_ratio"])}', f'={EA26}*{loc(EV["g_ratio"])}+{loc(EV["z"])}*{loc(EV["sig_p"])}'), PCT, 'Base: the 2026E rate x the factor above. Bear and Bull: Base -/+ z x the standard error of the regression above', bold=True)
-erow('nh_start', 'New Homes ARPA: growth 2027E',
-     (f'={NA26}*{loc(EV["g_ratio"])}-{loc(EV["z"])}*{loc(EV["sig_p"])}', f'={NA26}*{loc(EV["g_ratio"])}', f'={NA26}*{loc(EV["g_ratio"])}+{loc(EV["z"])}*{loc(EV["sig_p"])}'), PCT, 'calculated in the same way', bold=True)
+erow('g_ratio', 'Factor that turns the 2026E growth of Agency ARPA and of New Homes ARPA into their 2027E growth', (_ratio('t27_lo'), _ratio('t27'), _ratio('t27_hi')), NUM3,
+     'the factor at which the ARPA of agents and housebuilders together comes to the 2027E figure above: Bear the lower end of guidance, Base the middle, Bull the higher end', bold=True)
+erow('ea_27', 'Agency ARPA without Rental Services: growth 2027E = the 2026E rate x that factor', tuple(f'={EA26}*{one(EV["g_ratio"], s)}' for s in SCEN), PCT, bold=True)
+erow('nh_27', 'New Homes ARPA: growth 2027E = the 2026E rate x that factor', tuple(f'={NA26}*{one(EV["g_ratio"], s)}' for s in SCEN), PCT, bold=True)
+BASE27 = one(EV['ea_27'], 'Base'), one(EV['nh_27'], 'Base')
+erow('ea_start', 'Agency ARPA without Rental Services: rate from which the decay starts',
+     (f'={BASE27[0]}-{loc(EV["z"])}*{loc(EV["sig_p"])}', f'={BASE27[0]}', f'={BASE27[0]}+{loc(EV["z"])}*{loc(EV["sig_p"])}'), PCT, 'Base: its 2027E rate. Bear and Bull: Base -/+ z x the standard error of the regression above; 2027E itself is guided, so the scenarios part from 2028E', bold=True)
+erow('nh_start', 'New Homes ARPA: rate from which the decay starts',
+     (f'={BASE27[1]}-{loc(EV["z"])}*{loc(EV["sig_p"])}', f'={BASE27[1]}', f'={BASE27[1]}+{loc(EV["z"])}*{loc(EV["sig_p"])}'), PCT, 'calculated in the same way', bold=True)
 r += 1
-put(ins, f'A{r}', f'After 2027E the part of growth above the terminal growth rate g shrinks every year: ARPA growth in year t = g + (growth 2027E - g) x exp(-k x (t - 2027)), for Agency and for New Homes, to {RULE_END}E; from {RULE_END + 1}E the part after g is also multiplied by ({FC_END} - t) / {FC_END - RULE_END} (section 9)', bold=True)
+put(ins, f'A{r}', f'From 2028E: ARPA growth in year t = g + (starting rate - g) x exp(-k x (t - 2027)); from {RULE_END + 1}E the part above g is also multiplied by ({FC_END} - t) / {FC_END - RULE_END} (section 9)', bold=True)
 r += 1
 enote(SRC_DECAY)
-decay('ea_arpa_g', 'ea_start', 'k')
-decay('nh_arpa_g', 'nh_start', 'k')
+decay('ea_arpa_g', 'ea_start', 'k', 'ea_27')
+decay('nh_arpa_g', 'nh_start', 'k', 'nh_27')
 drivers()
 hdr3()
 erow('ea_cagr_chk', f'For comparison: Agency ARPA without Rental Services, growth a year 2027E-{RULE_END}E',
      tuple(f'=PRODUCT(1+{dref("ea_arpa_g", s, 2027)}:{dref("ea_arpa_g", s, RULE_END)})^(1/{RULE_END - 2026})-1' for s in SCEN), PCT,
      "ARPA grew 8.0% a year at Rightmove over 2015-2025, and Auto Trader's ARPR 8.1% a year over FY2014-FY2026")
+r += 1
+sect("Rightmove's fees against the revenue of agents")
+enote('How much of an estate agent\'s revenue goes to Rightmove, and how far each scenario lets that share rise. An order of magnitude: the offices counted include commercial agents and agencies that do not advertise on Rightmove.')
+erow('ag_rev', 'Revenue of UK estate and letting agents, 2026 (estimate)', 15500, NUM0, 'IBISWorld, Estate Agents in the UK, market size 2026: GBP15.5bn', unit='GBP m')
+erow('ag_off', 'Offices of UK estate and letting agents, March 2026', NOMIS_LU[2026], NUM0, 'NOMIS, UK Business Counts, local units in SIC 68310', unit='#')
+erow('ag_per', 'Revenue of an average office', f'={at("ag_rev")}*1000000/{at("ag_off")}', NUM0, unit='GBP')
+erow('ag_fee', "Rightmove's fees for one branch, 2026E = Agency ARPA as the company reports it x 12", f'={at("ar26")}*12', NUM0, unit='GBP')
+erow('ag_share', "Rightmove's fees as % of the revenue of an average office, 2026E", f'={at("ag_fee")}/{at("ag_per")}', PCT, bold=True)
+hdr3()
+for key_, y_ in (('ag_share36', RULE_END), ('ag_share56', FC_END)):
+    erow(key_, f'The same in {y_}E, if the revenue of an office grows at the Base terminal growth rate',
+         tuple(f'={at("ag_share")}*PRODUCT(1+{dref("ea_arpa_g", s, 2027)}:{dref("ea_arpa_g", s, y_)})/(1+{one(EV["g_T"], "Base")})^{y_ - 2026}' for s in SCEN), PCT)
 for s, col in zip(SCEN, 'CDE'):
-    ref = one(EV['ea_cagr_chk'], s).replace('$', ''); fx = ins[ref].value
-    ins[ref] = ArrayFormula(ref, fx); ins[ref].font = font(); ins[ref].number_format = PCT
+    for key_ in ('ea_cagr_chk', 'ag_share36', 'ag_share56'):
+        ref = one(EV[key_], s).replace('$', ''); fx = ins[ref].value
+        ins[ref] = ArrayFormula(ref, fx); ins[ref].font = font(); ins[ref].number_format = PCT
 
 # ---------------------------------------------------------------- 6. new growth initiatives
-esub('6. New Growth initiatives', 'New businesses that Rightmove plans to announce in 2027 and 2028. It has not said what they will earn, so their size follows the example of REA Group, the Australian property website, which went into mortgage broking: Bear counts no revenue from them, Base half of what REA Group reached and Bull all of it.')
+esub('6. New Growth initiatives', 'New businesses that Rightmove plans to announce in 2027 and 2028, sized on REA Group\'s move into mortgage broking: none of its percentage of revenue in Bear, half in Base, all in Bull.')
 drv('newg', 'New Growth initiatives: revenue', 'GBP m', fmt=NUM,
-    src="Bear: none. Base and Bull: revenue rises in a straight line from 2028E to half (Base) or all (Bull) of the percentage of total revenue that REA Group's financial services reached nine years after it entered that business.")
+    src="Bear: none. Base and Bull: a straight line from 2028E to half (Base) or all (Bull) of the percentage of revenue that REA Group's financial services reached in nine years.")
 erow('rea_fs', 'REA Group: revenue of its financial services (mortgage broking), after commissions, FY2026', 114.4, NUM, 'REA Annual Report 2026 p88 (AUD m)', unit='AUD m')
 erow('rea_tot', 'REA Group: total revenue (operating income), FY2026', 1730.4, NUM, 'REA Annual Report 2026 p88', unit='AUD m')
 erow('rea_share', 'REA Group: revenue of its financial services as % of the total, FY2026', f'={loc(EV["rea_fs"])}/{loc(EV["rea_tot"])}', PCT)
@@ -1470,9 +1554,9 @@ drivers()
 # ---------------------------------------------------------------- 7. net finance cost and the average share count
 esub('7. Net finance cost and average share count', 'Net interest and the basic share count, used for EPS only.')
 drv('net_fin', 'Net finance income / (cost) (GBP m)', 'GBP m', fmt=NUM,
-    src='2026E: H1 2026 as reported and the guided H2 cost. 2027E: guidance, the higher end in Bear, the middle in Base and the lower end in Bull. Later years: the 2027E cost. From 2027E it is used for EPS only: the DCF values free cash flow before interest.')
+    src='2026E: H1 2026 and the guided H2 cost. 2027E: guidance (Bear the higher end, Base the middle, Bull the lower end). Later years: the 2027E cost. Used for EPS; the DCF values free cash flow before interest.')
 drv('avg_sh', 'Weighted average number of shares, basic (m)', 'm', fmt=NUM, common=True,
-    src=f'Used for EPS only. Actual years: as reported. 2026E: H1 2026 as reported and the monthly share counts of H2. 2027E: the count in the middle of the year after the planned buybacks. 2028E-{RULE_END}E: the yearly fall of 2015-2025. {FADE_YRS}: the fall shrinks in a straight line to none.')
+    src=f'Used for EPS only. 2026E: H1 2026 and the monthly share counts of H2. 2027E: the mid-year count after the planned buybacks. 2028E-{RULE_END}E: the yearly fall of 2015-2025. {FADE_YRS}: the fall shrinks to none.')
 ein('int_h2', 'Guided net interest cost of H2 2026, about GBP1m', -1.0, 'GBP m', NUM, 'H1 2026 presentation p35')
 ein('int27_lo', 'Net interest cost of 2027: lower end of the guided GBP6-10m, used in Bull (Base uses the middle)', 6.0, 'GBP m', NUM, 'H1 2026 presentation p35: "GBP6-10m in 2027"')
 ein('int27_hi', 'Net interest cost of 2027: higher end of the guided GBP6-10m, used in Bear', 10.0, 'GBP m', NUM, 'H1 2026 presentation p35; the revolving credit facility costs SONIA + 1% when fully drawn')
@@ -1507,9 +1591,9 @@ esub('8. Operating costs, capital expenditure and working capital', 'Drivers of 
 H1G = '2026E: H1 2026 results. '
 drv('heads_g', 'Number of employees: growth of the average over the year', '%', src=f"{H1G}2027E-{RULE_END}E: a fixed part of the scenario's revenue growth. {FADE_YRS}: section 9.")
 drv('cph_g', 'Payroll per employee: growth', '%', src=f'{H1G}2027E-{RULE_END}E: growth in UK average weekly earnings and in Rightmove\'s payroll per employee. {FADE_YRS}: section 9.')
-drv('cap_rate', 'Capitalised development as % of payroll', '%', common=True, src='2026E: the investment that the company has announced. From 2029E: the 2025A percentage. 2027E and 2028E: one third and two thirds of the way between the two, since the higher investment announced on 7 Nov 2025 covers 2026 to 2028.')
+drv('cap_rate', 'Capitalised development as % of payroll', '%', common=True, src='2026E: the investment announced on 7 Nov 2025, which covers 2026 to 2028. From 2029E: the 2025A percentage. 2027E and 2028E: one third and two thirds of the way.')
 drv('oth_pct', 'Other operating costs (marketing, cloud and technology, offices, professional fees) as % of revenue', '%',
-    src='2026E: the percentage at which underlying operating profit and underlying EPS grow in line with guidance. From 2029E: percentages of past years. 2027E and 2028E: one third and two thirds of the way between the two.')
+    src='2026E: the percentage at which underlying operating profit and EPS meet guidance. From 2029E: percentages of past years. 2027E and 2028E: one third and two thirds of the way.')
 drv('sbp_pct', 'Share-based payments as % of revenue', '%', src='2026E: the H1 2026 percentage. From 2027E: percentages of past years. Deducted from free cash flow as a cost.')
 drv('capex_pct', 'PPE capex as % of revenue', '%', common=True, src='2026E: the H1 2026 percentage. From 2027E: mean of 2016-2025 without 2020.')
 drv('dep', 'Depreciation, leased offices included (GBP m)', 'GBP m', fmt=NUM, common=True, src='2026E: twice the H1 2026 charge, which includes a new office floor. From 2027E it grows at the inflation target.')
@@ -1599,14 +1683,14 @@ erow('cost_infl', 'Lease payments and depreciation: growth a year from 2027E (al
 drivers()
 
 # ---------------------------------------------------------------- 9. the years after the rules
-esub(f'9. Convergence to the steady state, {RULE_END + 1}E-{FC_END}E', f"Over {RULE_END + 1}E-{FC_END}E every driver moves in a straight line to the steady state that the terminal value assumes, as growth does in the transition stage of Damodaran's three-stage discounted cash flow model (Investment Valuation).")
-for t_ in (f'The growth of Agency advertisers, of New Homes developments and of the number of employees falls in a straight line from its {RULE_END}E rate to zero in {FC_END}E: rate in year t = rate {RULE_END}E x ({FC_END} - t) / {FC_END - RULE_END}.',
-           f"The growth of payroll per employee moves in a straight line from its {RULE_END}E rate to the scenario's terminal growth rate in {FC_END}E, so that payroll grows with revenue once the number of employees stays the same: rate in year t = g + (rate {RULE_END}E - g) x ({FC_END} - t) / {FC_END - RULE_END}.",
-           f'The growth of ARPA and of Rental Services, Commercial Property and Mortgages keeps coming down towards the terminal growth rate (sections 4 and 5), and the part above that rate is also multiplied by ({FC_END} - t) / {FC_END - RULE_END}, so that none is left in {FC_END}E.',
-           'Property data, listings of homes abroad and advertising sold to other companies keep growing at the terminal growth rate (section 4); costs keep their percentages (section 8); lease payments and depreciation keep growing at the inflation target, since no more offices are needed once the number of employees stays the same.'):
+esub(f'9. Convergence to the steady state, {RULE_END + 1}E-{FC_END}E', f"Every driver moves in a straight line to the steady state that the terminal value assumes, as in the transition stage of a three-stage DCF (Damodaran, Investment Valuation).")
+for t_ in (f'Growth of Agency advertisers, New Homes developments and employees falls in a straight line from its {RULE_END}E rate to zero in {FC_END}E.',
+           f"Growth of payroll per employee moves in a straight line from its {RULE_END}E rate to the terminal growth rate in {FC_END}E.",
+           f'Growth of ARPA and of the Strategic Growth Areas above the terminal growth rate is also multiplied by ({FC_END} - t) / {FC_END - RULE_END}, so that none is left in {FC_END}E.',
+           'Other revenue keeps growing at the terminal growth rate, costs keep their percentages, and lease payments and depreciation grow at the inflation target.'):
     put(ins, f'A{r}', t_); r += 1
 r += 1
-put(ins, f'A{r}', "Figures set by judgement: the part of REA Group's percentage that New Growth initiatives reach (section 6), the years left out of the regression in section 5, which revenue lines count for the DST, the peers and years used on Comps and Peer_History, and the yellow cells on the Litigation and Takeover sheets. The scenario weights follow Swanson's 30/40/30 rule, the beta the Vasicek method and the risk-free rate the usual choice of 10-year bonds.", color=GREY, italic=True)
+put(ins, f'A{r}', "Figures set by judgement: the part of REA Group's percentage that New Growth initiatives reach (section 6), the years left out of the regression in section 5, which revenue lines count for the DST, the peers and years used on Comps and Peer_History, and the yellow cells on the Litigation and Takeover sheets.", color=GREY, italic=True)
 
 # ---------------------------------------------------------------- the forecast drivers from 2027E, and their actual years, from the evidence
 def from_evidence(key, ev_key, years=EXPL):
@@ -1657,7 +1741,7 @@ put(ins, GI['fcf_h2'].replace('$', '').replace('C', 'D'), 'GBP m', color=GREY)
 # ================================================================== PRICE DATA: weekly and monthly prices, and the peer betas calculated from them
 bd = wb.create_sheet('Price_Data')
 title(bd, 'Share prices, indices and interest rates',
-      "Prices behind the betas and the interest rate sensitivities. Section 2 runs from Rightmove's listing (10 Mar 2006) to 4 Dec 2026. Shares and indices: Yahoo Finance daily closes (RMV.L, ^FTAS, ^FTMC, AUTO.L), last close of each week or month; 4 Dec 2026 Rightmove close 547.2p from the closing auction (Stooq). Yield of UK government bonds (gilts) and Bank Rate: Bank of England database (IUDMNPY 10-year nominal par yield, IUDBEDR). Year-end prices are compared with those in Rightmove's annual reports on the Checks sheet.")
+      "Prices behind the betas and the interest rate sensitivities, from Rightmove's listing (10 Mar 2006) to 4 Dec 2026. Shares and indices: Yahoo Finance, last close of each week or month (Rightmove on 4 Dec 2026: 547.2p from the closing auction, Stooq). Gilt yields and Bank Rate: Bank of England (IUDMNPY, IUDBEDR).")
 widths(bd, [26, 10, 24, 11, 10, 9, 10, 10, 10, 10, 11, 9, 3, 12, 10, 11, 9, 10, 10, 3, 10])
 PEER0 = top('Price_Data') + 2             # section 1, the peer betas, is written with the peers further down
 BAND2 = PEER0 + 18                       # section 2 starts here; its data start at B0
@@ -1699,7 +1783,7 @@ M5Y = MN - 59
 
 # ================================================================== COST OF CAPITAL: section 10 of the Assumptions sheet
 r += 1
-esub('10. Cost of capital', "WACC from a CAPM cost of equity (10-year gilt yield, Damodaran's UK equity risk premium, Vasicek-adjusted beta) and the cost of the revolving credit facility, at the borrowing that the company's interest guidance implies.")
+esub('10. Cost of capital', "CAPM cost of equity (10-year gilt yield less the UK default spread, Damodaran's UK equity risk premium, Vasicek-adjusted beta) and the cost of the revolving credit facility, weighted at the borrowing that the interest guidance implies.")
 r -= 1
 def wrow(key, label, val, fmt=PCT2, src='', fill=None, bold=False, unit='%'):
     assert key not in EV, key
@@ -1708,16 +1792,18 @@ def wsub(t, note=''):
     global r
     r += 1; sect(t)
     if note: enote(note)
-wsub('Risk-free rate', 'Yields of gilts, UK government bonds.')
-wrow('g10', INP['g10']['label'], inpv('g10'), src=INP['g10']['src'])
+wsub('Risk-free rate', 'Gilt yields (UK government bonds), less the default spread of the UK.')
+wrow('g10', INP['g10']['label'], inpv('g10'), src=INP['g10']['src']); placed('g10', ins, W['g10'])
 wrow('g20', 'Yield of 20-year gilts, 27 Nov 2026 (par yield)', 0.05417, src='Bank of England IUDLNPY')
 wrow('s10', 'Yield of 10-year gilts, 30 Nov 2026 (zero-coupon yield)', 0.05169, src='BoE yield curve archive, month-end GLC nominal spot curve')
 wrow('s20', 'Yield of 20-year gilts, 30 Nov 2026 (zero-coupon yield)', 0.05666, src='BoE yield curve archive')
-wrow('rf', 'Risk-free rate used: the par yield of 10-year gilts', f'={W["g10"]}', bold=True, src='the usual choice is the 10-year government bond (Koller, Goedhart and Wessels, Valuation, ch. 15; Damodaran); the result with 20-year gilts is in the cross-checks below')
+wrow('dspread', "Default spread of UK government debt, from its credit rating (Moody's Aa3)", 0.0051, src='Damodaran ctryprem.xlsx (Jan 2026 update), adjusted default spread')
+wrow('rf', 'Risk-free rate used: the 10-year gilt yield less that default spread', f'={W["g10"]}-{W["dspread"]}', bold=True,
+     src="the country premium below is built from the same default spread, so the spread comes out of the gilt yield, as in Damodaran's method; left in, the UK's default risk would count twice")
 wsub('Equity risk premium', 'Damodaran, January 2026 update.')
 wrow('erp_m', 'Premium for a mature stock market, calculated from share prices at the start of 2026 (implied equity risk premium)', 0.0423, src='Damodaran ctryprem.xlsx (Jan 2026 update)')
-wrow('crp', "Extra premium for the UK, from its credit rating (Moody's Aa3)", 0.00776, src='Damodaran ctryprem.xlsx; the measure based on CDS prices gives 0.35%')
-wrow('erp', 'Equity risk premium used: the two added up', f'={W["erp_m"]}+{W["crp"]}', bold=True, src='Damodaran\'s published UK total premium (implied mature-market premium + rating-based country premium), Jan 2026; the alternative based on CDS prices is 4.58%')
+wrow('crp', "Country premium for the UK: its default spread x the volatility of shares relative to government bonds", 0.00776, src='Damodaran ctryprem.xlsx; the measure based on CDS prices gives 0.35%')
+wrow('erp', 'Equity risk premium used: the two added up', f'={W["erp_m"]}+{W["crp"]}', bold=True, src="Damodaran's UK total premium, Jan 2026; the alternative based on CDS prices is 4.58%")
 wsub('Beta: regressions', "Regression betas of Rightmove's weekly and monthly returns on UK indices, from the prices on Price_Data, and the adjustments considered.")
 def _rng(c, a_, b_): return f'Price_Data!{c}{a_}:{c}{b_}'
 wrow('b_ftas5', 'Rightmove against the FTSE All-Share (the broad UK market index), weekly returns over 5 years (Dec 2021 - Dec 2026)', f'=SLOPE({_rng("G", B5Y, BN)},{_rng("H", B5Y, BN)})', fmt=NUM2, unit='x', src="the starting point of the beta used below. Five years follow Koller, Goedhart and Wessels (Bloomberg's default is two years of weekly returns)")
@@ -1761,7 +1847,7 @@ wrow('beta', "Beta used: Rightmove's own 5-year beta, moved towards the mean of 
 wsub('Cost of equity', 'Capital asset pricing model (CAPM).')
 wrow('ke', 'Cost of equity = risk-free rate + beta x equity risk premium', f'={W["rf"]}+{W["beta"]}*{W["erp"]}', bold=True)
 wsub('Cost of debt', 'The cost of the revolving credit facility, before and after tax relief on interest.')
-wrow('sonia', INP['sonia']['label'], inpv('sonia'), src=INP['sonia']['src'])
+wrow('sonia', INP['sonia']['label'], inpv('sonia'), src=INP['sonia']['src']); placed('sonia', ins, W['sonia'])
 wrow('margin', 'Margin over SONIA on the GBP200m revolving credit facility', 0.01, src='H1 2026 presentation p35: "SONIA + 1% margin when fully drawn"')
 wrow('kd', 'Cost of debt before tax = SONIA + that margin', f'={W["sonia"]}+{W["margin"]}')
 wrow('kd_at', 'Cost of debt after tax = cost of debt before tax x (1 - tax rate)', f'={W["kd"]}*(1-{GI["tax"]})')
@@ -1774,8 +1860,10 @@ wrow('x_zoopla', 'Zoopla: the rate before tax at which its owner discounts its c
 wrow('x_zoopla_pt', '  roughly the same after tax = that rate x (1 - tax rate)', f'={W["x_zoopla"]}*(1-{GI["tax"]})', src='an approximation: the exact post-tax rate depends on the timing of the cash flows and of the tax payments')
 wrow('x_damo', 'WACC of European internet software companies published by Damodaran ("Software (Internet)"), Jan 2026', 0.0705, src='calculated in US dollars with the yield of US government bonds as the risk-free rate; the gilt yield used here is about 0.7pp higher')
 wrow('x_ke_alt', 'Cost of equity with the median beta of the closest peers', f'={W["rf"]}+{W["b_yahoo_med"]}*{W["erp"]}')
+wrow('x_ke_mature', 'Cost of equity with the unadjusted gilt yield and the premium of a mature market, without a country premium', f'={W["g10"]}+{W["beta"]}*{W["erp_m"]}', src="the other consistent treatment of the UK's default risk: left in the gilt yield, and out of the premium")
+wrow('x_ke_double', 'Cost of equity with the unadjusted gilt yield and the country premium together', f'={W["g10"]}+{W["beta"]}*{W["erp"]}', src="counts the UK's default risk twice; shown for comparison")
 wrow('x_wacc_blume', 'WACC with the Blume-adjusted beta', f'=(1-{W["dv"]})*({W["rf"]}+{W["b_blume"]}*{W["erp"]})+{W["dv"]}*{W["kd_at"]}')
-wrow('x_wacc_20y', 'WACC with the yield of 20-year gilts as the risk-free rate', f'=(1-{W["dv"]})*({W["g20"]}+{W["beta"]}*{W["erp"]})+{W["dv"]}*{W["kd_at"]}')
+wrow('x_wacc_20y', 'WACC with the yield of 20-year gilts, less the default spread, as the risk-free rate', f'=(1-{W["dv"]})*({W["g20"]}-{W["dspread"]}+{W["beta"]}*{W["erp"]})+{W["dv"]}*{W["kd_at"]}')
 
 INS_R = r                                 # Assumptions resumes here with section 11, after Peer_History section 4
 
@@ -1800,7 +1888,7 @@ ccols = [('name', 'Company', 26), ('tk', 'Ticker', 10), ('grp', 'Group', 40), ('
          ('conv', 'FCF after share-based payments as % of net profit', 8), ('ndf', 'Net debt / unlevered FCF', 8), ('rpe', 'Revenue per employee (GBP 000)', 9), ('emp', 'Employees', 8), ('beta', 'Beta: weekly returns over 5 years against the home index (Price_Data)', 9),
          ('nan', 'Number of analysts behind the EPS forecast', 7), ('note', 'Note', 70), ('f1', 'Counted in regression 1 (1 = yes)', 6), ('f2', 'Counted in regression 2 (1 = yes)', 6), ('f3', 'Counted in regression 3 (1 = yes)', 6)]
 title(cp, 'Comparable companies',
-      f"Trading multiples of 14 listed peers, and what Rightmove would be worth at them. Section 1 gives the multiples and, from column {L(len(ccols) + 2)} on, the figures they use, each taken from the company's own annual report, interim report or SEC filing, which section 5 names. Amounts are in millions of the currency of those reports. LTM = latest full year + the part of the current year already reported - the same part of the year before. Share prices, exchange rates, betas and forecasts are market data (Yahoo Finance, 4 Dec 2026); Rightmove's forecasts are the mean of those of the analysts who follow it (the consensus, collected by Modular Finance for its investor site). Every multiple and statistic is a formula.")
+      f"Trading multiples of 14 listed peers and what Rightmove would be worth at them. From column {L(len(ccols) + 2)} on: the figures behind them, from each company's own reports (section 5), in millions of the currency of the reports. LTM = latest full year + current year to date - the same part of the year before. Prices, exchange rates and forecasts: market data of 4 Dec 2026; Rightmove's forecasts: the analysts' consensus collected by Modular Finance.")
 CPHEAD = top('Comps') + 10               # the column headers of section 1, under its exchange rates
 for j, (k, h, w) in enumerate(ccols):
     CPC[k] = L(j + 1)
@@ -1871,7 +1959,7 @@ MKT = {
     'EBAY': ('USD', 107.56, 1, D26, *FC['EBAY'], 'online marketplace that earns a part of each sale; sold its classified advertising websites in 2021'),
 }
 # ---------------------------------------------------------------- PEER BETAS: computed from weekly prices against each home market (replaces the vendor betas)
-section(bd, PEER0 - 2, '1. Peer betas', 'Betas of the peers against their home indices (Assumptions section 10). Calculated from the weekly prices below (Dec 2016 - Dec 2026, local currency; Yahoo Finance daily prices, last close of each week). A return is used only when the share and its index both traded that week and the week before. Betas with fewer than 104 weekly returns are left out of the mean of the peers (Assumptions section 10): Swiss Marketplace Group was listed in September 2025, so its beta over all weeks is shown but not used.', 80)
+section(bd, PEER0 - 2, '1. Peer betas', 'Each peer against its home index, from the weekly prices below (Dec 2016 - Dec 2026, local currency), for Assumptions section 10. A return counts only when the share and its index both traded that week and the week before; betas with fewer than 104 weekly returns are left out of the mean (Swiss Marketplace Group, listed in September 2025).', 80)
 PBMAP = [('REA.AX', 'REA', 'IX_AXJO', 'S&P/ASX 200'), ('G24.DE', 'G24', 'IX_GDAXI', 'DAX'), ('HEM.ST', 'HEM', 'IX_OMXSPI', 'OMX Stockholm PI'), ('SMG.SW', 'SMG', 'IX_SSHI', 'Swiss Performance Index'),
          ('Z', 'Z', 'IX_GSPC', 'S&P 500'), ('CSGP', 'CSGP', 'IX_GSPC', 'S&P 500'), ('AUTO.L', 'AUTO', 'IX_FTAS', 'FTSE All-Share'), ('CAR.AX', 'CAR', 'IX_AXJO', 'S&P/ASX 200'),
          ('CARG', 'CARG', 'IX_GSPC', 'S&P 500'), ('CARS', 'CARS', 'IX_GSPC', 'S&P 500'), ('SEK.AX', 'SEK', 'IX_AXJO', 'S&P/ASX 200'), ('BCG.L', 'BCG', 'IX_FTAS', 'FTSE All-Share'),
@@ -2040,14 +2128,9 @@ for tk, rr in CPROW.items():
     put(cp, c['f2'], f'={c["reg"]}*ISNUMBER({c["evr"]})*ISNUMBER({c["revg"]})*ISNUMBER({c["fcfm"]})', fmt='0')
     put(cp, c['f3'], f'={c["reg"]}*ISNUMBER({c["evfs"]})*ISNUMBER({c["revg"]})', fmt='0')
 r += 1
-put(cp, f'A{r}', "EV = market capitalisation + borrowings - cash + non-controlling interests - non-operating investments (REA India held for sale, SEEK's Growth Fund and Zhaopin, Vend's Adevinta stake). Lease liabilities are left out because lease payments are deducted from free cash flow. Market capitalisations use the latest share counts in the reports, so those of companies that have bought back shares since (Auto Trader, Scout24, Vend, BCG, REA) are overstated by the shares bought back. The closest peers (column D = 1) are chosen by judgement, with no formula behind the choice: REA Group, Scout24, Hemnet, Swiss Marketplace Group, Auto Trader, CAR Group and Baltic Classifieds Group.", color=GREY, italic=True)
+put(cp, f'A{r}', "EV = market capitalisation + borrowings - cash + non-controlling interests - non-operating investments (REA India, SEEK's Growth Fund and Zhaopin, Vend's Adevinta stake); lease liabilities are left out because lease payments are deducted from free cash flow. Market capitalisations use the latest share counts in the reports. The closest peers (column D = 1) are chosen by judgement: REA Group, Scout24, Hemnet, Swiss Marketplace Group, Auto Trader, CAR Group and Baltic Classifieds Group.", color=GREY, italic=True)
 r += 1
-put(cp, f'A{r}', 'Definitions: free cash flow to equity is calculated from operating cash flow as operating cash flow - capex - lease principal - net interest paid (deducted only where the company reports interest outside operating cash flow). '
-    'Unlevered free cash flow = free cash flow to equity + net interest paid x (1 - tax rate). Leases are treated as an operating cost in both the cash flow and the enterprise value: '
-    'lease principal is deducted here and lease liabilities are left out of enterprise value. "After share-based payments" deducts the share-based payment expense as a cash cost. '
-    'The same free cash flow to equity is calculated a second way, from the profit each cash flow statement starts from: '
-    'that profit + the depreciation and amortisation and the share-based payments the statement itself adds back + its other items between that profit and operating cash flow - capex - lease principal - net interest paid outside operating cash flow. '
-    'The two agree, apart from rounding in the printed statements. The free cash flow to equity used is the mean of the two calculations.', color=GREY, italic=True)
+put(cp, f'A{r}', 'Free cash flow to equity = operating cash flow - capex - lease principal - net interest paid outside operating cash flow; unlevered free cash flow adds back net interest paid x (1 - tax rate). "After share-based payments" deducts that expense as a cost. Each is calculated a second time from the profit the cash flow statement starts from, and the mean of the two is used.', color=GREY, italic=True)
 r += 1
 put(cp, f'A{r}', 'Companies left out, with the reason: LIFULL, Info Edge, Recruit and Kakaku.com (reports mainly in Japanese or Indian formats, and weak comparability); Allegro (online shop with its own deliveries; full-year figures not reachable); Autohome (controlled by Haier, net cash close to market value); UK subscription businesses in other industries (not similar enough).', color=GREY, italic=True)
 
@@ -2091,8 +2174,7 @@ for key, lab, cond, fn in stat_rows:
         elif fn == 'Q3': arrf(cp, ref, f'=QUARTILE(IF({cnd},{rg}),3)', SFMT[k])
         elif fn == 'COUNT': put(cp, ref, f'=SUMPRODUCT({cnd})', fmt='0')
     CPS[key] = r; r += 1
-put(cp, f'A{r}', 'What it shows: Rightmove turns 49% of its revenue into unlevered FCF after share-based payments, more than the median of its closest peers (32%) and second among the 15 companies, after Baltic Classifieds Group (67%). Investors still pay less for it: its price / FCF after share-based payments (18.0x) is 30% below that median (25.7x). Its forecast growth is lower too: revenue 7.5% against 10.4%, EPS 10.8% against 17.8%.', color=GREY, italic=True)
-r += 2
+r += 1
 
 # ---------------------------------------------------------------- regressions
 r = section(cp, r, '3. Multiples adjusted for growth and FCF margin', "Cross-sectional regressions of multiples on forecast growth and FCF margin across the peers marked 1 in column E, applied to Rightmove's own growth and margin.", len(ccols)) + 1
@@ -2147,7 +2229,7 @@ regblock('R3', 'Regression 3: EV / unlevered FCF after share-based payments, exp
 
 # ---------------------------------------------------------------- implied values
 r = section(cp, r, '4. Rightmove value per share at the multiples of its peers (pence)', "Peer multiple x Rightmove's own figure.", len(ccols)) + 1
-put(cp, f'A{r}', "Rightmove's figures come from its own reports (LTM to June 2026) and the analysts' consensus on its investor site, calculated with the same definitions as those of the peers. Net cash is the 31 Dec 2026 estimate, and the number of shares is that of diluted shares after the December buybacks (Assumptions).", color=GREY, italic=True); r += 1
+put(cp, f'A{r}', "Rightmove's figures: its own reports (LTM to June 2026) and the analysts' consensus, on the same definitions as the peers. Net cash and diluted shares are the 31 Dec 2026 estimates (Assumptions).", color=GREY, italic=True); r += 1
 CPV = {}
 def cpv(key, label, fx, fmt=NUM, note_='', bold=False, fill=None):
     global r
@@ -2190,7 +2272,7 @@ imp('ef_q3', 'EV / unlevered FCF after share-based payments: closest peers, 75th
 imp('pe_med', 'P/E on forecast EPS 2027: median of the closest peers', S_('cl_med', 'pe'), 'pe', IN_MEAN)
 imp('pfb_med', 'Price / FCF before share-based payments: median of the closest peers', S_('cl_med', 'pfcf'), 'pfcf', 'cross-check')
 imp('pel_med', 'P/E on reported EPS, LTM: median of the closest peers', S_('cl_med', 'pel'), 'pel', 'cross-check')
-imp('evr_med', 'EV / forecast revenue 2027: median of the closest peers', S_('cl_med', 'evr'), 'ev_rev', 'not used: it ignores that Rightmove turns more of its revenue into cash (FCF margin 49%) than the median of its closest peers (32%)')
+imp('evr_med', 'EV / forecast revenue 2027: median of the closest peers', S_('cl_med', 'evr'), 'ev_rev', 'not used: it ignores Rightmove\'s higher FCF margin')
 imp('pf_all', 'Price / FCF after share-based payments: median of all 14 peers', S_('all_med', 'pfcfs'), 'pfcfs', 'cross-check')
 imp('ef_all', 'EV / unlevered FCF after share-based payments: median of all 14 peers', S_('all_med', 'evfs'), 'evfs', 'cross-check')
 imp('r1', 'Regression 1: P/E, adjusted for EPS growth', f'={REG["R1"]["pred"]}', 'pe', IN_MEAN)
@@ -2211,7 +2293,7 @@ cpv('v_ef_hi', 'EV / unlevered FCF after share-based payments of the closest pee
 cpv('v_reg_lo', 'Three regressions: lowest value', f'=MIN({CPV["r1"]},{CPV["r2"]},{CPV["r3"]})', NUM0)
 cpv('v_reg_hi', 'Three regressions: highest value', f'=MAX({CPV["r1"]},{CPV["r2"]},{CPV["r3"]})', NUM0)
 r += 1
-put(cp, f'A{r}', "Limitations of these values: free cash flow covers the last 12 reported months, so a large bill or tax payment that falls in or out of them changes it (Scout24, eBay); Scout24's cash items run to June, its profit items to September; Zillow's share-based payments exceed its free cash flow, so it has no positive multiple after them; the forecasts are those of analysts, not of this model; financial years ending in March, April, June or September are converted to calendar 2027 by weighting the two forecast years by months; each regression uses only 12 companies.", color=GREY, italic=True)
+put(cp, f'A{r}', "Limitations: free cash flow covers the last 12 reported months, so one-off payments move it (Scout24, eBay); Zillow has no positive multiple after share-based payments; the forecasts are analysts'; financial years not ending in December are converted to calendar 2027 by months; each regression uses 12 companies.", color=GREY, italic=True)
 r = section(cp, r + 2, '5. Notes on the figures from company reports', 'The documents each figure comes from, and what it includes.', NCP)
 for _, tks in order:
     for tk in tks:
@@ -2224,7 +2306,7 @@ for key, fn, fm in (('b_yahoo_med', 'MEDIAN', NUM2), ('pb_mean', 'AVERAGE', NUM2
     arrf(ins, W[key].replace('$', ''), f'={fn}(IF(ISNUMBER({PBR}),{PBR}))', fm)
 
 # ================================================================== PEER HISTORY: 3. revenue per advertiser
-r = section(pl, PLEND + 2, '3. Growth in revenue per advertiser', "How fast the mean monthly revenue from one advertiser has grown at Rightmove and at Auto Trader, the most similar company. Rightmove's ARPA and Auto Trader's ARPR are the same measure: the average monthly revenue from one advertiser (Assumptions section 5).", NPL) + 1
+r = section(pl, PLEND + 2, '3. Growth in revenue per advertiser', "Mean monthly revenue from one advertiser at Rightmove (ARPA) and at Auto Trader (ARPR), the same measure (Assumptions section 5).", NPL) + 1
 for j, h in enumerate(['Calendar year', 'Rightmove ARPA (GBP a month)', 'Rightmove growth', 'Auto Trader year', 'Auto Trader ARPR (GBP a month)', 'Auto Trader growth', 'Rightmove index (2014 = 100)', 'Auto Trader index (FY2015 = 100)']):
     put(pl, f'{L(j + 1)}{r}', h, bold=True, wrap=True)
 r += 1
@@ -2287,7 +2369,7 @@ LEADERS = [
 ]
 r += 3
 r = section(pl, r, '4. Leaders of online property and car classifieds markets, 2010-2025',
-            "How often the national leader of an online classifieds market lost the lead: the reference class for the fade of Rightmove's excess operating margin (Assumptions section 11). Property and cars are the two kinds of classifieds in which professional advertisers, estate agents and car dealers, pay a subscription, as at Rightmove. Thirteen countries; the leader is the most visited site for that kind of listing, general sites included. A market counts from 2010, when sources first name the leader in most of them; an overtake counts only where a source documents it. Spain, Italy, the Netherlands and Switzerland for cars are left out: no source was found that names the leader.", NPL) + 1
+            "How often the national leader of an online property or car classifieds market lost the lead, in 13 countries: the reference class for the fade of the excess margin (Assumptions section 11). The leader is the most visited site for that kind of listing. A market counts from 2010; an overtake counts only where a source documents it. Spain, Italy, the Netherlands and Switzerland for cars are left out: no source names their leader.", NPL) + 1
 pl_inp = {}
 for key, lab, v in (('first', 'First year observed', 2010), ('last', 'Last year observed', 2025)):
     put(pl, f'A{r}', lab); put(pl, f'E{r}', v, fmt='0', **({'fill': F_KEY} if key == 'first' else {'color': BLACK})); pl_inp[key] = f'$E${r}'; r += 1
@@ -2318,11 +2400,11 @@ lds('lead_lo', '  80% confidence interval: lower end', f'=IF({E_("lead_k")}>0,CH
 lds('lead_hi', '  higher end', f'=CHIINV(0.1,2*{E_("lead_k")}+2)/2/{E_("lead_T")}', PCT2)
 lds('lead_hd', 'For comparison: the rate if each disputed market counted one overtake', f'=({E_("lead_k")}+SUM(I{LD0}:I{LD1}))/{E_("lead_T")}', PCT2)
 r += 1
-put(pl, f'A{r}', 'What it shows: the leaders of these markets lost the lead about once in every 120 market-years. Each documented loss went to a company with a larger audience: Zillow, CarGurus and leboncoin, a general site. The leaders that the long-run panel of section 2 follows are all still listed, so they show none of the losses; this count includes the leaders that lost.', color=GREY, italic=True)
+put(pl, f'A{r}', 'Each documented loss went to a company with a larger audience: Zillow, CarGurus and leboncoin, a general site. The companies of section 2 are all still listed, so that panel shows none of these losses.', color=GREY, italic=True)
 
 # ================================================================== ASSUMPTIONS: 11. the fade of the excess operating margin
 r = INS_R
-esub('11. Fade of the excess operating margin', "The part of the operating margin above that of an ordinary company shrinks by a share f every year from 2028E. A leader keeps such a margin only while it keeps the lead, and Peer_History section 4 counts how often leaders of online property and car classifieds lost it. A yearly chance f of losing the whole excess leaves, on average, the same margin as a fade of f a year. The period in which a company earns more than its cost of capital is its competitive advantage period (Mauboussin and Johnson, Financial Management, 1997); McKinsey finds that almost half of the companies in the top fifth by economic profit leave it within ten years, and Mueller (Profits in the Long Run, Cambridge University Press, 1986) that the profits of large firms with high market shares stay above the average for decades. The operating margin of an ordinary company is typed on Valuation, where it is used.")
+esub('11. Fade of the excess operating margin', "The operating margin above that of an ordinary company shrinks by a share f every year from 2028E: a yearly chance f of losing the lead, and the excess with it, leaves the same margin on average. f is the rate at which leaders of online property and car classifieds lost the lead (Peer_History section 4). The period of excess returns is the competitive advantage period of Mauboussin and Johnson (Financial Management, 1997).")
 erow('lead_h', 'Yearly rate at which leaders of national online property and car classifieds lost the lead, 2010-2025', f'={PLS["lead_h"]}', PCT2, 'overtakes documented / market-years observed (Peer_History section 4)')
 erow('lead_lo', '  80% confidence interval: lower end', f'={PLS["lead_lo"]}', PCT2)
 erow('lead_hi', '  higher end', f'={PLS["lead_hi"]}', PCT2)
@@ -2365,14 +2447,14 @@ for y in range(2007, 2026):
     put(mh, f'H{r}', ('price: Rightmove annual report' if x['annual_report_close_p'] else 'price: Yahoo (not stated in the report)'), color=GREY, italic=True)
     OWNROW[y] = r; r += 1
 OWNLAST = r - 1
-put(mh, f'A{r}', 'Sources: year-end price from the remuneration report or share-based payment note of each annual report (2009-2025), Yahoo for 2007-08; basic EPS from annual results; 10-year gilt par yield at the last business day (Bank of England IUDMNPY). 2006 left out: the listing year\'s EPS (3.55p basic, 7.37p from continuing operations, pre-split) is not comparable with later years. 2020 EPS was reduced by the 75% fee discount of April to July 2020.', color=GREY, italic=True); r += 1
+put(mh, f'A{r}', 'Sources: year-end price from each annual report (2009-2025), Yahoo for 2007-08; basic EPS from annual results; 10-year gilt par yield on the last business day (Bank of England IUDMNPY). 2020 EPS was reduced by the fee discount of April to July 2020.', color=GREY, italic=True); r += 1
 put(mh, f'A{r}', '4 Dec 2026, on LTM EPS'); put(mh, f'B{r}', inpv('price'), fmt=NUM); put(mh, f'C{r}', f'={lit(rv("eps", 2025))}-{lit(rv("eps", H25))}+{lit(rv("eps", H26))}', fmt=NUM2); put(mh, f'D{r}', f'=B{r}/C{r}', fmt=MULT)
 put(mh, f'E{r}', f'=C{r}/B{r}', fmt=PCT); put(mh, f'F{r}', f'=Assumptions!{W["g10"]}', fmt=PCT2); put(mh, f'G{r}', f'=E{r}-F{r}', fmt=PCT)
 put(mh, f'H{r}', 'LTM EPS = FY2025 - H1 2025 + H1 2026', color=GREY, italic=True)
 OWN1 = r
 hsub("2. Rightmove's P/E compared with Auto Trader's", "Auto Trader, the UK's largest online car marketplace, has the same subscription model. A ratio above 1 means a higher P/E for Rightmove. At each calendar year-end.")
 r += 1
-put(mh, f'A{r}', 'Auto Trader\'s year ends in March, so its calendar-year EPS = 1/4 of the year ending that March + 3/4 of the year ending the next March. Both companies on basic (statutory) EPS; Auto Trader\'s FY2018 EPS is the restated one (17.74p). Both discounted fees in 2020 (COVID-19), which reduced Auto Trader\'s FY2021 EPS and the calendar 2020 EPS of both.', color=GREY, italic=True); r += 1
+put(mh, f'A{r}', 'Auto Trader\'s year ends in March: calendar-year EPS = 1/4 of the year to that March + 3/4 of the year to the next. Basic EPS for both; both discounted fees in 2020.', color=GREY, italic=True); r += 1
 for j, h in enumerate(['Year', 'Rightmove share price at year-end (pence)', 'Rightmove basic EPS (pence)', 'Rightmove P/E', 'Auto Trader share price at year-end (pence)', 'Auto Trader EPS, year to March (pence)', 'Auto Trader EPS, year to the next March (pence)', 'Auto Trader EPS, calendar year (pence)', 'Auto Trader P/E', "Rightmove's P/E divided by Auto Trader's", 'Yield of 10-year gilts']):
     put(mh, f'{L(j + 1)}{r}', h, bold=True, wrap=True)
 r += 1
@@ -2447,8 +2529,8 @@ for k, dlt in [('v_m100', -0.01), ('v_m50', -0.005), ('v_0', 0.0), ('v_p50', 0.0
     fx = (f'=(SUMPRODUCT({mv("fcff", 2027, FC_END)},(1+{wcell})^(-{mv("t", 2027, FC_END)}))'
           f'+{mv("fcff", FC_END)}*(1+{gcell})/({wcell}-{gcell})/(1+{wcell})^{mv("t_tv")}+{mv("netcash")})/{mv("shares")}*100')
     hrow(k, f'Value per share with the WACC changed by {dlt * 100:+.1f}pp', fx, NUM, unit='pence')
-hrow('dur', 'Duration: fall in the value per share for each 1pp by which the WACC rises', f'=-({MH["v_p100"]}-{MH["v_m100"]})/(2*0.01*{MH["v_0"]})/100', PCT, '(value at -1pp - value at +1pp) / (2 x value). If gilt yields rose by 1pp, the WACC by as much, and the cash flows stayed the same, the value per share would fall by about this percentage', bold=True)
-hrow('dur_mkt', 'For comparison: fall in the share price for each 1pp by which the gilt yield rises (section 4, 5 years)', f'=-{MH["b_y"]}', PCT, 'about one third of the DCF figure in the row above; a rise in yields often comes with higher expected growth in prices and incomes, which the DCF figure leaves out')
+hrow('dur', 'Duration: fall in the value per share for each 1pp by which the WACC rises', f'=-({MH["v_p100"]}-{MH["v_m100"]})/(2*0.01*{MH["v_0"]})/100', PCT, '(value at -1pp - value at +1pp) / (2 x value)', bold=True)
+hrow('dur_mkt', 'For comparison: fall in the share price for each 1pp by which the gilt yield rises (section 4, 5 years)', f'=-{MH["b_y"]}', PCT, 'lower than the DCF figure: a rise in yields often comes with higher expected growth in prices and incomes')
 hsub('6. Earnings yield against the 10-year gilt yield', "Regression of Rightmove's year-end earnings yield on the 10-year gilt yield, 2007-2025 (section 1), and the P/E and share price it implies at the gilt yield of the valuation date.")
 ey = f'E{OWN0}:E{OWNLAST}'; gy = f'F{OWN0}:F{OWNLAST}'
 hrow('ey_slope', 'Slope', f'=SLOPE({ey},{gy})', NUM2, unit='x')
@@ -2508,9 +2590,9 @@ for k_, dec in enumerate(range(1900, 2030, 10)):
     put(mh, f'D{rr}', f'=COUNTIFS($I${GA0}:$I${GA0 + len(GL) - 1},">="&{dec},$I${GA0}:$I${GA0 + len(GL) - 1},"<="&{dec + 9})', fmt='0')
 r = r + 1 + 13
 hrow('g_lr_avg', 'Yield of long gilts, mean of 1900-2025', f'=AVERAGEIFS($J${GA0}:$J${GA0 + len(GL) - 1},$I${GA0}:$I${GA0 + len(GL) - 1},"<=2025")/100', PCT2)
-hrow('g_lr_now', 'Yield of 10-year gilts used as the risk-free rate (27 Nov 2026)', f'=Assumptions!{W["g10"]}', PCT2)
+hrow('g_lr_now', 'Yield of 10-year gilts (27 Nov 2026)', f'=Assumptions!{W["g10"]}', PCT2)
 hrow('g_lr_pct', 'Part of the years 1900-2025 in which long gilts yielded more than that', f'=COUNTIFS($J${GA0}:$J${GA0 + len(GL) - 1},">"&{MH["g_lr_now"]}*100,$I${GA0}:$I${GA0 + len(GL) - 1},"<=2025")/COUNTIFS($I${GA0}:$I${GA0 + len(GL) - 1},"<=2025")', PCT,
-     'the WACC uses the market yield in the row above; this row only compares that yield with the history')
+     'compares the yield in the row above with the history')
 put(mh, f'I{GA0 - 1}', 'Year', bold=True); put(mh, f'J{GA0 - 1}', 'Yield of long gilts (%)', bold=True); put(mh, f'K{GA0 - 1}', 'Bank Rate (%)', bold=True); put(mh, f'L{GA0 - 1}', 'Series and source', bold=True)
 for k_, x in enumerate(GL):
     rr = GA0 + k_
@@ -2521,7 +2603,7 @@ r = max(r, GA0 + len(GL)) + 1
 # ================================================================== LITIGATION (Newman v Rightmove)
 lt = wb.create_sheet('Litigation')
 title(lt, 'Newman v Rightmove: expected cost of the claim',
-      "A lawsuit brought by Jeremy Newman on behalf of the estate agents, letting agents and housebuilders that paid Rightmove's fees. The claim alleges that Rightmove used its strong position in the market to charge too much and to weaken rival portals (abuse of a dominant position). The case, number 1771/7/7/26, is before the CAT, the UK tribunal for such claims. This sheet sets out how the case could end, how likely each outcome is and what each would cost. It draws on the claim documents, the hearing of 2-3 Nov 2026 and the outcomes of all 78 collective actions at the tribunal, claims that one person brings on behalf of a whole group.")
+      "Jeremy Newman's collective action for the estate agents, letting agents and housebuilders that paid Rightmove's fees, alleging abuse of a dominant position through excessive fees (case 1771/7/7/26 at the CAT, the UK tribunal for such claims). Outcomes, probabilities and costs, from the claim documents, the hearing of 2-3 Nov 2026 and the 78 collective actions brought at the tribunal.")
 widths(lt, [44, 12, 12, 12, 10] + [12] * 9)
 LI = {}
 r = top('Litigation') - 2
@@ -2537,7 +2619,7 @@ def lsub(t, note=''):
 lsub('The claim', 'How much is claimed, and for whom.')
 lrow('claim', 'Amount claimed, with interest', 1600.0, NUM, 'claim filed 1 Apr 2026; CAT summary (16 Apr 2026): "in the region of GBP1.6 billion"; at the hearing the group was put at c.13,400 agents and developers; the claim asks that all of them are in it unless they leave (opt-out); Innsworth, a company that finances lawsuits, pays for it', unit='GBP m')
 lrow('corp_share', 'Part of that amount that belongs to about 200 large companies', 0.33, PCT, 'hearing transcript Day 2: they hold roughly a third of the value; in a hybrid claim they would have to sign up')
-lsub('Stage 1: certification', 'The tribunal first decides whether the claim may go ahead for the whole group (certification) and who is in it: everyone who does not leave (opt-out), only those who sign up (opt-in), or a mix of the two (hybrid). The hearing was on 2-3 Nov 2026; the decision had not been given at the valuation date.')
+lsub('Stage 1: certification', 'The tribunal first decides whether the claim may go ahead for the whole group (certification) and in what form: opt-out (everyone is in unless they leave), opt-in (only those who sign up) or a hybrid. Heard on 2-3 Nov 2026; no decision at the valuation date.')
 lrow('p_cert', 'Probability that the claim is allowed to go ahead, in any form (opt-out, hybrid or opt-in)', 0.85, PCT, 'all 15 decided claims most like this one were allowed to go ahead, and 80% of all decided claims about abuse of a dominant position; Rightmove conceded that the claim suits a collective action; the Supreme Court made opt-out claims harder in Evans (a foreign-exchange claim against banks, Dec 2025)', fill=F_KEY)
 lrow('p_out', '  if it is: probability of opt-out (every business that paid the fees is in unless it leaves)', 0.45, PCT, 'the hearing was mostly about the choice between opt-out and opt-in, so the narrower forms get 55% of the probability between them', fill=F_KEY)
 lrow('p_hyb', '  if it is: probability of a hybrid (small businesses are in unless they leave, large companies must sign up)', 0.35, PCT, 'chair: "what are the chances of converting 13,500 of these sort of businesses ... to opt in?"', fill=F_KEY)
@@ -2558,7 +2640,7 @@ lrow('yrs_nc', 'Years from the valuation date to the end of the case: claim stop
 lrow('yrs_settle', 'Years from the valuation date to the end of the case: settlement', 3.0, NUM2, 'judgement: before the end of a trial; claims at the CAT that went ahead typically ended 4-5 years after they were filed (median), and this one was filed in Apr 2026', unit='years', fill=F_KEY)
 lrow('yrs_trial', 'Years from the valuation date to the end of the case: decision at trial', 4.5, NUM2, 'judgement: claims that went ahead ended 61 months after they were filed (median), and this one was filed in Apr 2026', unit='years', fill=F_KEY)
 def linp(key, k2=None):
-    d = INP[key]; lrow(k2 or key, d['label'], d['val'], d['fmt'], d['src'], d['fill'], unit=d['unit'])
+    d = INP[key]; lrow(k2 or key, d['label'], d['val'], d['fmt'], d['src'], d['fill'], unit=d['unit']); placed(key, lt, LI[k2 or key])
 linp('exc26_lo'); linp('exc26_hi')
 lrow('def_rate', "Rightmove's own legal costs a year: the middle of the guided GBP4-7m for 2026", f'=AVERAGE({LI["exc26_lo"]},{LI["exc26_hi"]})', NUM, 'H1 2026 results; GBP2.3m spent in H1 2026', unit='GBP m')
 lrow('def_nc', "Rightmove's own legal costs if the claim is stopped at stage 1 = costs a year x years", f'={LI["def_rate"]}*{LI["yrs_nc"]}', NUM, unit='GBP m')
@@ -2567,18 +2649,18 @@ lrow('def_trial', "Rightmove's own legal costs if the case goes to trial = costs
 lrow('disc', 'Rate at which these later payments are discounted: the cost of debt before tax', f'=Assumptions!{W["kd"]}', PCT2, 'an amount that is owed is as certain as a debt, so it is discounted as one')
 linp('tax')
 lrow('tax_relief', 'Part of damages and settlement deductible for tax', 1.0, PCT, 'HMRC Business Income Manual BIM38510 and BIM38540: damages that arise from normal trading lower the taxed profit, penalties do not. Damages paid to customers are compensation, not a penalty')
-lsub('Lower listing fees after a loss at trial', 'If the tribunal finds that the fees were too high, Rightmove also has to lower them afterwards. The model lowers them by the percentage that the tribunal would find.')
+lsub('Lower listing fees after a loss at trial', 'If the tribunal finds that the fees were too high, the model also lowers them afterwards, by the percentage found.')
 for y in range(2020, 2026):
     lrow(f'fees{y}', f'Agency and New Homes revenue together, {y}', round(rv('rev_ea', y) + rv('rev_nh', y), 6), NUM, 'Rightmove annual report: revenue by segment' if y == 2020 else '', unit='GBP m')
 lrow('aff_rev', 'Fees that the group paid in the years of the claim, 1 Apr 2020 - 1 Apr 2026 (Agency and New Homes revenue)',
      f'=0.75*{LI["fees2020"]}+SUM({LI["fees2021"]}:{LI["fees2025"]})+0.25*({mv("rev_ea", 2026)}+{mv("rev_nh", 2026)})',
      NUM, "years of the claim from the announcement of 2026 (Today's Conveyancer, Apr 2026)", unit='GBP m')
-lrow('oc_claim', 'Part of those fees that the claim says was too much = amount claimed / fees', f'={LI["claim"]}/{LI["aff_rev"]}', PCT, "the claim starts from Rightmove's profit margins and counts 86% of the fees as too much")
+lrow('oc_claim', 'Part of those fees that the claim says was too much = amount claimed / fees', f'={LI["claim"]}/{LI["aff_rev"]}', PCT, "the claim starts from Rightmove's profit margins")
 lrow('oc_found', 'Part of the fees that the tribunal would find too much if Rightmove loses = damages % x the percentage above', f'={LI["dmg_pct"]}*{LI["oc_claim"]}', PCT)
 lrow('rem_pv', 'PV of lowering the listing fees by that percentage from the decision at trial on, after tax',
      f'={LI["oc_found"]}*(1-{LI["tax"]})*(SUMPRODUCT(({mv("t", 2027, FC_END)}>={LI["yrs_trial"]}-0.5)*({mv("ea_core", 2027, FC_END)}+{mv("rev_nh", 2027, FC_END)})*{mv("df", 2027, FC_END)})'
      f'+({mv("ea_core", FC_END)}+{mv("rev_nh", FC_END)})*(1+{mv("g")})/({mv("wacc")}-{mv("g")})/(1+{mv("wacc")})^{mv("t_tv")})',
-     NUM, 'discounted at the WACC. If the fees stayed as they were, the same damages would arise again every year; costs are unchanged', unit='GBP m')
+     NUM, 'discounted at the WACC; if the fees stayed as they were, the same damages would arise again every year', unit='GBP m')
 lrow('ev_base', 'Enterprise value, Base scenario', f'={mv("ev")}', NUM, '', unit='GBP m')
 lrow('remedy', '  that PV as % of the enterprise value', f'={LI["rem_pv"]}/{LI["ev_base"]}', PCT)
 
@@ -2623,12 +2705,12 @@ lrow('worst_ps', '  for each share', f'={LI["worst"]}/Assumptions!{GI["sh_dil_ye
 lrow('p_over100', 'Probability that the claim costs more than GBP100m (after tax, PV)', f'=SUMPRODUCT((B{T0}:B{T1})*(F{T0}:F{T1}>100))', PCT)
 lrow('claim_ps', 'For comparison: the whole GBP1.6bn claimed, for each share, before tax', f'={LI["claim"]}/Assumptions!{GI["sh_dil_ye"]}*100', NUM, unit='pence')
 r += 2
-put(lt, f'A{r}', 'What it shows: the expected cost is a small part of the amount claimed, because Rightmove is unlikely to lose at trial: the claim may be stopped at stage 1, it may be settled, or Rightmove may win. The worst outcome is a claim that goes ahead as opt-out and that Rightmove loses, after which it also has to lower its listing fees.', color=GREY, italic=True)
+put(lt, f'A{r}', 'The worst outcome is a claim that goes ahead as opt-out and that Rightmove loses at trial, after which its listing fees also fall.', color=GREY, italic=True)
 
 # ================================================================== TAKEOVER: the chance and the price of a bid, then the deals behind them
 ma = wb.create_sheet('Takeover')
 title(ma, 'Takeover bid: past takeovers, probability and price',
-      "What buyers paid for similar companies, the probability and price of a takeover bid for Rightmove and what the chance of one adds to the value per share, from Takeover Panel (the UK takeover regulator) and law-firm statistics and academic studies. Sachem Head Capital Management, a US activist hedge fund, disclosed 5.96% on 11 Sep 2026, held through CFDs, which carry no votes; Reuters reported on 13 Nov 2026 that it held about 9% and was pressing Rightmove to consider a sale (no regulatory filing confirms the 9% at the valuation date).")
+      "What buyers paid for similar companies, the probability and price of a takeover bid for Rightmove, and what the chance of one adds to the value per share. Sachem Head Capital Management, a US activist hedge fund, disclosed 5.96% on 11 Sep 2026, held through CFDs; Reuters reported on 13 Nov 2026 that it held about 9% and was pressing for a sale.")
 widths(ma, [44, 11, 10, 14, 11, 10, 10, 10, 10, 9, 9, 9, 10, 10, 10, 10, 10, 80, 60, 80])
 M = {}
 r = top('Takeover') - 2
@@ -2642,7 +2724,7 @@ def msub(t, note=''):
     global r
     r = section(ma, r + 2, t, note, 20)
 r = section(ma, top('Takeover'), '1. Past takeovers of similar companies (millions of the deal currency)',
-            'What buyers paid for whole companies similar to Rightmove, as a multiple of free cash flow and as a premium to the share price. Deal terms: offer documents and company announcements. Cash flows: the last full-year cash flow statement published before each offer (column T).', 20)
+            'Multiples of free cash flow and premiums paid for whole companies. Deal terms: offer documents and announcements. Cash flows: the last full-year statement before each offer (column T).', 20)
 deals = [
     # name, ann, ccy, type, EV, rev, ocf, capex, lease, nint, iocf, tax, prem, lead, basis, deal src, cf src
     ('ZPG (Zoopla) by Silver Lake', '2018-05', 'GBP', 'private equity', 2540, 244.5, 80.984, 7.100, 0, 5.852, 0, 0.19, 0.31, 'no',
@@ -2685,7 +2767,7 @@ PREC_REC = [
 ]
 OCF_REP = {d[0]: d[6] for d in deals}     # the operating cash flow each statement reports
 part(ma, 'Operating cash flow of the companies bought, calculated two ways', first=True)
-r += 1; put(ma, f'A{r}', 'Calculated a second time from the profit each cash flow statement starts from, as a check on the operating cash flow it reports. The table of takeovers below uses the mean of the two.', color=GREY, italic=True)
+r += 1; put(ma, f'A{r}', 'Calculated a second time from the profit each cash flow statement starts from; the table of takeovers uses the mean of the two.', color=GREY, italic=True)
 r += 1
 for j, h in enumerate(['Deal', 'Profit the cash flow statement starts from', 'Depreciation and amortisation', 'Share-based payments', 'Other items between that profit and operating cash flow',
                        'Operating cash flow calculated from profit', 'Operating cash flow as reported', 'Difference', 'Operating cash flow used: the mean of the two', 'Source']):
@@ -2747,19 +2829,19 @@ pv_('v_rea', "Value per share at the EV / unlevered FCF of REA Group's 2024 prop
 pv_('v_prem', 'Value per share from similar listed companies = mean of six peer-multiple values (Comps) x (1 + median premium) (pence)', f'=Comps!{CPV["v_mid"]}*(1+{PS["prem"]})')
 pv_('trade_prem', 'For comparison: median EV / unlevered FCF of all deals versus that of the closest peers at the valuation date', f'={PS["med_all"]}/Comps!{C_["evf"]}{CPS["cl_med"]}-1', PCT)
 r += 1
-put(ma, f'A{r}', "Why free cash flow and not EBITDA: the companies bought differ in how much software development they count as an investment, how many offices they rent and how much they borrow. Unlevered free cash flow is after capex, lease payments and tax and before interest, so these choices do not change it. The cash flows of the deals are before share-based payments, because operating cash flow adds them back; Rightmove's is calculated in the same way here.", color=GREY, italic=True); r += 1
-put(ma, f'A{r}', "Limitation: the five deals with a cash flow multiple were announced between May 2018 and February 2025. At the year-ends of 2018-2024 the yield of 10-year gilts was between 0.3% and 4.5% and Rightmove's own P/E between 21.8x and 51.7x (Market_History), against 5.2% and 19.0x on the valuation date. The multiples show what buyers paid for whole companies then, not what Rightmove is worth now.", color=GREY, italic=True)
+put(ma, f'A{r}', "Unlevered free cash flow, after capex, leases and tax and before interest, is used in place of EBITDA, since the companies bought differ in what they capitalise, rent and borrow. It is before share-based payments, as operating cash flow adds them back.", color=GREY, italic=True); r += 1
+put(ma, f'A{r}', "Limitation: the five deals with a cash flow multiple were announced between May 2018 and February 2025, when 10-year gilts yielded 0.3% to 4.5% at year-ends, against 5.2% on the valuation date.", color=GREY, italic=True)
 
-msub('2. Probability of a firm offer within two years', 'A firm offer is one that binds the buyer (announced under Rule 2.7 of the UK Takeover Code). The estimate starts from how often UK companies receive one, is raised because an activist investor is pressing for a sale, and is lowered because few companies could buy Rightmove.')
+msub('2. Probability of a firm offer within two years', 'A firm offer binds the buyer (Rule 2.7 of the UK Takeover Code). The estimate starts from how often UK companies receive one, is raised for the activist investor and lowered for the small number of possible buyers.')
 mrow('base_yr', 'UK-listed companies that receive an offer in a year, as % of all', 0.05, PCT, 'Travers Smith, "Public M&A Trends 2024": about 1 in 20')
 mrow('base_2y', 'Probability of an offer within two years for a typical company = 1 - (1 - that percentage) ^ 2', f'=1-(1-{M["base_yr"]})^2', PCT)
 mrow('act_mult', 'Factor for the activist investor, who makes an offer more likely', 3.0, NUM, 'Boyson, Gantchev and Shivdasani (Journal of Financial Economics, 2017): an offer within two years is 3-6 times more likely with one; the lower end is used', fill=F_KEY, unit='x')
-mrow('buyer_adj', 'Factor for the small number of possible buyers, which makes an offer less likely', 0.6, NUM, 'the owners of the other two UK portals, CoStar (OnTheMarket) and Silver Lake (Zoopla), would be unlikely to be allowed to buy a rival; REA Group withdrew in 2024; a buyer that pays mostly with borrowed money needs GBP4.9bn at the assumed bid price, fees included (section 5)', fill=F_KEY, unit='x')
+mrow('buyer_adj', 'Factor for the small number of possible buyers, which makes an offer less likely', 0.6, NUM, 'judgement: CoStar (OnTheMarket) and Silver Lake (Zoopla) would be unlikely to be allowed to buy a rival, REA Group withdrew in 2024, and a leveraged buyer would have to finance the whole price (section 5)', fill=F_KEY, unit='x')
 mrow('p_bid', 'Probability of a firm offer within two years = the three figures multiplied (at most 95%)', f'=MIN(0.95,{M["base_2y"]}*{M["act_mult"]}*{M["buyer_adj"]})', PCT, '', bold=True)
 mrow('conv', 'For comparison: possible offers that became firm offers in the UK in 2025, as % of all (a possible offer is an approach made public under Rule 2.4)', 0.52, PCT, 'LexisNexis: 30 of 58')
 msub('3. Assumed bid price', "Mean of two estimates: the undisturbed price plus the median premium of comparable takeovers, and REA Group's last 2024 proposal at REA's current share price.")
 def minp(key, k2=None, label=None):
-    d = INP[key]; mrow(k2 or key, label or d['label'], d['val'], d['fmt'], d['src'], d['fill'], unit=d['unit'])
+    d = INP[key]; mrow(k2 or key, label or d['label'], d['val'], d['fmt'], d['src'], d['fill'], unit=d['unit']); placed(key, ma, M[k2 or key])
 minp('price_undist', 'undist', 'Undisturbed price: the share price on 10 Sep 2026, the last trading day before the activist investor Sachem Head Capital Management disclosed its stake')
 mrow('prem', 'Median takeover premium to the undisturbed price', f'={PS["prem"]}', PCT, "section 1; median of the 7 takeovers with a disclosed premium (ZPG, OnTheMarket, REA's 2024 proposal, Adevinta, Scout24, Trade Me, PropertyGuru)")
 mrow('bid_prem', 'First estimate = undisturbed price x (1 + premium)', f'={M["undist"]}*(1+{M["prem"]})', NUM, unit='pence')
@@ -2772,12 +2854,12 @@ mrow('rea_now', "Second estimate: what that proposal is worth at REA's share pri
 mrow('bid', 'Assumed bid price = the mean of the two estimates', f'=AVERAGE({M["bid_prem"]},{M["rea_now"]})', NUM, '', unit='pence', bold=True)
 msub('4. Value per share with and without a bid', 'A bid adds to the value only if it is above what the share is worth without one, since the board and the shareholders can turn down a lower price.')
 mrow('standalone', 'Standalone value per share: Rightmove on its own', f'={mv("v_sa")}', NUM, 'Valuation sheet: the probability-weighted DCF value less the expected cost of the Newman claim', unit='pence')
-mrow('ev_bid', 'Expected value considering a chance of a takeover bid', f'={M["p_bid"]}*MAX({M["bid"]},{M["standalone"]})+(1-{M["p_bid"]})*{M["standalone"]}', NUM, "probability x the higher of the assumed bid price and the standalone value + (1 - probability) x standalone value. A bid below the standalone value counts as refused, as the board turned down all four of REA Group's proposals in 2024", unit='pence', bold=True)
+mrow('ev_bid', 'Expected value considering a chance of a takeover bid', f'={M["p_bid"]}*MAX({M["bid"]},{M["standalone"]})+(1-{M["p_bid"]})*{M["standalone"]}', NUM, "probability x the higher of the assumed bid price and the standalone value + (1 - probability) x standalone value; a bid below the standalone value counts as refused", unit='pence', bold=True)
 mrow('bid_uplift', '  how much the chance of a bid adds to the standalone value', f'={M["ev_bid"]}-{M["standalone"]}', NUM, unit='pence')
 minp('price', 'px')
-mrow('implied_p', 'Probability of a bid at which the expected value would equal the share price', f'=IF({M["bid"]}>{M["standalone"]},MAX(0,({M["px"]}-{M["standalone"]})/({M["bid"]}-{M["standalone"]})),"not applicable")', PCT, '(share price - standalone value) / (assumed bid price - standalone value), with a minimum of zero; n/a when the assumed bid price is not above the standalone value, since a bid would then not raise the expected value')
+mrow('implied_p', 'Probability of a bid at which the expected value would equal the share price', f'=IF({M["bid"]}>{M["standalone"]},MAX(0,({M["px"]}-{M["standalone"]})/({M["bid"]}-{M["standalone"]})),"not applicable")', PCT, '(share price - standalone value) / (assumed bid price - standalone value), at least zero')
 mrow('run_up', 'Share price on the valuation date versus the undisturbed price', f'={M["px"]}/{M["undist"]}-1', PCT)
-mrow('implied_p_undist', 'The same probability if the share without a bid were worth only the undisturbed price', f'=MAX(0,({M["px"]}-{M["undist"]})/({M["bid"]}-{M["undist"]}))', PCT, 'treats the whole share price rise since 10 Sep 2026 as the expectation of a bid; it overstates the probability because the FTSE All-Share also rose over the period (row below) and Rightmove published a trading statement on 6 Nov 2026')
+mrow('implied_p_undist', 'The same probability if the share without a bid were worth only the undisturbed price', f'=MAX(0,({M["px"]}-{M["undist"]})/({M["bid"]}-{M["undist"]}))', PCT, 'treats the whole rise in the share price since 10 Sep 2026 as the expectation of a bid, so it overstates the probability')
 _i0 = max(i for i, d_ in WKDATE.items() if d_ <= dt.date(2026, 9, 10))
 mrow('ftas0', f'FTSE All-Share index: last weekly close before the disclosure ({WKDATE[_i0].day} {WKDATE[_i0]:%b %Y})', f'=Price_Data!C{B0 + _i0}', NUM, 'Yahoo Finance weekly close (Price_Data)', unit='index')
 mrow('ftas1', f'FTSE All-Share index: last week in Price_Data ({WKDATE[BN - B0].day} {WKDATE[BN - B0]:%b %Y})', f'=Price_Data!C{BN}', NUM, 'Yahoo Finance weekly close (Price_Data)', unit='index')
@@ -2806,8 +2888,7 @@ mrow('lbo_exit_eq', 'Exit equity value = exit enterprise value - debt left', f'=
 mrow('lbo_moic', '  as a multiple of sponsor equity', f'={M["lbo_exit_eq"]}/{M["lbo_eq"]}', MULT, unit='x')
 mrow('lbo_irr', 'Sponsor IRR over five years', f'=({M["lbo_exit_eq"]}/{M["lbo_eq"]})^(1/5)-1', PCT, 'buyout funds usually aim for 15-20% a year', bold=True)
 r += 2
-put(ma, f'A{r}', 'Context: Sachem Head\'s campaigns usually end in board seats or a new chief executive rather than a sale (the main exception: Whitbread sold Costa Coffee in 2018). '
-    'Boyson, Gantchev and Shivdasani find bids after activism complete 96% of the time and carry premiums more than 10pp above those of other deals.', color=GREY, italic=True)
+put(ma, f'A{r}', "Context: Sachem Head's campaigns usually end in board seats or a new chief executive, not a sale (exception: Whitbread's sale of Costa Coffee, 2018). Bids after activism complete 96% of the time (Boyson, Gantchev and Shivdasani).", color=GREY, italic=True)
 
 
 # ================================================================== MONTE CARLO (fixed draws, so the workbook recalculates to the same answer every time)
@@ -2819,7 +2900,7 @@ _rnd7 = _rnd.Random(20261215)              # the fade of the excess margin, adde
 for row_ in DRAWS: row_.append(_rnd7.gauss(0.0, 1.0))
 mc = wb.create_sheet('Monte_Carlo')
 title(mc, 'Monte Carlo simulation of the value per share',
-      f'1,000 valuations of the Base scenario, each with seven inputs drawn from normal distributions whose spreads come from the Assumptions sheet. With every draw at zero the result equals the Base DCF value per share (first row under Results). Each row calculates revenue 2027E-{FC_END}E, free cash flow and the terminal value from its own draws, in the last seven columns: standard normal draws, generated once (Python random.gauss, seed 20261204, and seed 20261215 for the fade of the excess margin) and stored as values, so that the results stay the same each time the workbook recalculates.')
+      f'1,000 valuations of the Base scenario, each with seven drivers drawn independently from normal distributions; their spreads are the standard errors of separate estimates on Assumptions. The draws were generated once (Python random.gauss, seeds 20261204 and 20261215) and are stored as values, so the results do not change on recalculation.')
 NY = len(EXPL)                     # simulated years 2027E..FC_END
 widths(mc, [14, 12, 12, 12, 12, 12, 12, 12] + [9] * (3 * NY + 2) + [3] + [11] * 7)
 MC = {}
@@ -2831,12 +2912,12 @@ def mrw(key, label, fx, fmt=NUM3, note_='', bold=False, fill=None):
     r += 1
 r = section(mc, r, 'The seven figures drawn at random', 'Base value and standard deviation of each input; the last rows are constants used in every run.', 12) + 1
 mrw('z', 'z-score of the 90th percentile of a normal distribution', f'={EV["z"]}')
-mrw('p_start', 'ARPA growth 2027E: standard deviation', f'={EV["sig_p"]}', PCT, "standard error of the regression of each year's ARPA growth on that of the year before (Assumptions section 5)")
+mrw('p_start', 'ARPA growth, starting rate of the decay: standard deviation', f'={EV["sig_p"]}', PCT, "standard error of the regression of each year's ARPA growth on that of the year before (Assumptions section 5)")
 mrw('k0', 'Decay rate k of ARPA growth: Base', f'={EV["k"]["Base"]}')
 mrw('sd_k', 'Decay rate k: standard deviation', f'=ABS({EV["k_rmv"]["Base"]}-{EV["k_at"]["Base"]})/2', NUM3, 'half the difference between the rates of Rightmove and of Auto Trader (Assumptions section 5)')
 mrw('g0', 'Terminal growth rate: Base', f'={EV["g_T"]["Base"]}', PCT)
 mrw('sd_g', 'Terminal growth rate: standard deviation', f'=({EV["g_T"]["Bull"]}-{EV["g_T"]["Bear"]})/(2*{MC["z"]})', PCT, '(Bull - Bear) / (2 x z), since Bear and Bull stand for the 10th and 90th percentiles')
-mrw('ea0', 'ARPA growth 2027E: Base (Agency ARPA without Rental Services)', f'={EV["ea_start"]["Base"]}', PCT)
+mrw('ea0', 'ARPA growth, starting rate of the decay: Base (Agency ARPA without Rental Services; the rate of 2027E, which is guided)', f'={EV["ea_start"]["Base"]}', PCT)
 mrw('adv0', 'Growth of Agency advertisers a year: Base', f'={EV["adv_g"]["Base"]}', PCT)
 mrw('sd_adv', 'Growth of Agency advertisers a year: standard deviation', f'={EV["br_sd"]}/SQRT(10)', PCT, note_='standard error of a ten-year mean = standard deviation of the yearly changes / sqrt(10)')
 mrw('oth0', 'Other operating costs as % of revenue: Base', f'={EV["oth_pct"]["Base"]}', PCT)
@@ -2848,8 +2929,8 @@ mrw('sd_f', 'Fade a year: standard deviation', f'=(Assumptions!{GI["fade_Bear"]}
 mrw('wp', 'Part of 2026E revenue that the drawn ARPA growth changes (Agency listings and New Homes)', f'=({mv("ea_core", 2026)}+{mv("rev_nh", 2026)})/{mv("rev", 2026)}', PCT)
 mrw('wa', 'Part of 2026E revenue that the drawn growth of advertisers changes (Agency listings)', f'={mv("ea_core", 2026)}/{mv("rev", 2026)}', PCT)
 mrw('rev26', 'Revenue 2026E (GBP m)', f'={mv("rev", 2026)}', NUM)
-mrw('tax', INP['tax']['label'], inpv('tax'), PCT, note_=INP['tax']['src'])
-mrw('px', INP['price']['label'] + ' (pence)', inpv('price'), NUM, note_=INP['price']['src'])
+mrw('tax', INP['tax']['label'], inpv('tax'), PCT, note_=INP['tax']['src']); placed('tax', mc, MC['tax'])
+mrw('px', INP['price']['label'] + ' (pence)', inpv('price'), NUM, note_=INP['price']['src']); placed('price', mc, MC['px'])
 mrw('netcash', 'Net cash at 31 Dec 2026E (GBP m)', f'=Assumptions!{GI["netcash"]}', NUM)
 mrw('shares', 'Diluted shares at 31 Dec 2026E (m)', f'=Assumptions!{GI["sh_dil_ye"]}', NUM)
 mrw('t_tv', f'Years from the valuation date to 31 Dec {FC_END}', f'={mv("t_tv")}', NUM2)
@@ -2864,8 +2945,8 @@ for key, lab, fx, fm in [('g', 'revenue growth', lambda y: f'={mv("rev_g", y)}',
                          ('t', 'years from the valuation date to 1 July of the year', lambda y: f'={mv("t", y)}', NUM2),
                          ('xs', 'operating margin above that of an ordinary company, before the fade', lambda y: f'={mv("xs", y)}', PCT),
                          ('left', 'part of that excess still left at the Base fade', lambda y: f'={mv("fade_left", y)}', PCT),
-                         ('af', f'part of the way to the steady state still to go: all to {RULE_END}E, then falling in a straight line to none in {FC_END}E (Assumptions section 9); it multiplies the ARPA growth above the terminal growth rate and the drawn change in the growth of advertisers', None, PCT),
-                         ('pb', 'ARPA growth = g + (2027E growth - g) x exp(-k x years after 2027) x the part in the row above, where g = terminal growth rate (exponential decay: Fama and French, Journal of Business, 2000; Assumptions section 5)', None, PCT)]:
+                         ('af', f'part of the way to the steady state still to go: all to {RULE_END}E, then falling to none in {FC_END}E (Assumptions section 9)', None, PCT),
+                         ('pb', 'ARPA growth = g + (starting rate - g) x exp(-k x years after 2027) x the part in the row above (Assumptions section 5)', None, PCT)]:
     put(mc, f'A{r}', lab)
     for j, y in enumerate(EXPL):
         if key == 'pb':
@@ -2879,9 +2960,9 @@ for key, lab, fx, fm in [('g', 'revenue growth', lambda y: f'={mv("rev_g", y)}',
 r += 1
 # result block placeholder rows (filled after the simulation table)
 RES0 = r
-r += 34
+r += 50
 SIM_HDR = r
-cols = ['Simulation', 'ARPA growth 2027E', 'Decay rate k', 'Terminal growth rate', 'Growth of Agency advertisers', 'Other operating costs as % of revenue', 'WACC', 'Fade of the excess margin a year'] + [f'Revenue growth {y}' for y in EXPL] + [f'Revenue {y}' for y in EXPL] + [f'PV of FCF {y}' for y in EXPL] + ['PV of terminal value', 'Value per share (pence)', None] + ['Draw: ' + h for h in ('ARPA growth 2027E', 'decay rate k', 'terminal growth rate', 'growth of Agency advertisers', 'other operating costs as % of revenue', 'WACC', 'fade of the excess margin')]
+cols = ['Simulation', 'ARPA growth, starting rate', 'Decay rate k', 'Terminal growth rate', 'Growth of Agency advertisers', 'Other operating costs as % of revenue', 'WACC', 'Fade of the excess margin a year'] + [f'Revenue growth {y}' for y in EXPL] + [f'Revenue {y}' for y in EXPL] + [f'PV of FCF {y}' for y in EXPL] + ['PV of terminal value', 'Value per share (pence)', None] + ['Draw: ' + h for h in ('ARPA growth, starting rate', 'decay rate k', 'terminal growth rate', 'growth of Agency advertisers', 'other operating costs as % of revenue', 'WACC', 'fade of the excess margin')]
 for j, h in enumerate(cols):
     if h: put(mc, f'{L(1 + j)}{r}', h, bold=True, wrap=True)
 r += 1
@@ -2891,11 +2972,13 @@ def rcol(j): return L(9 + NY + j)         # revenue -> AM..BP
 def pcol(j): return L(9 + 2 * NY + j)     # PV -> BQ..CT
 TVC, VC = L(9 + 3 * NY), L(10 + 3 * NY)   # CU, CV
 def zcol(j): return L(12 + 3 * NY + j)    # the draws -> CX..DD, after an empty column
-for i in range(NSIM + 1):          # row SIM0 is the zero-shock check
-    rr = SIM0 + i
+def sim_row(rr, name, draws):
+    """One valuation: the seven drawn drivers, revenue, the present values and the value per share, from the draws in the last seven columns."""
     zz = lambda j: f'${zcol(j)}{rr}'
-    for j in range(7): put(mc, f'{zcol(j)}{rr}', round(DRAWS[i - 1][j], 6) if i else 0, fmt='0.0000')
-    put(mc, f'A{rr}', 'all draws = 0' if i == 0 else i, fmt='0', color=BLACK)
+    for j in range(7):
+        d = draws[j]
+        put(mc, f'{zcol(j)}{rr}', d, fmt='0.0000', color=BLACK if d == 0 or isinstance(d, str) else None)
+    put(mc, f'A{rr}', name, fmt='0', color=BLACK)
     put(mc, f'B{rr}', f'={MC["ea0"]}+{zz(0)}*{MC["p_start"]}', fmt=PCT)
     put(mc, f'C{rr}', f'=MAX(0.005,{MC["k0"]}+{zz(1)}*{MC["sd_k"]})', fmt=NUM3)
     put(mc, f'D{rr}', f'={MC["g0"]}+{zz(2)}*{MC["sd_g"]}', fmt=PCT2)
@@ -2910,31 +2993,57 @@ for i in range(NSIM + 1):          # row SIM0 is the zero-shock check
     for j, y in enumerate(EXPL):
         anc = f'{ycol(j)}$'
         pricing = f'($D{rr}+($B{rr}-$D{rr})*EXP(-$C{rr}*{y - 2027})*{anc}{ANC["af"]}-{anc}{ANC["pb"]})'
-        put(mc, f'{gcol(j)}{rr}', f'={anc}{ANC["g"]}+{MC["wp"]}*{pricing}+{MC["wa"]}*($E{rr}-{MC["adv0"]})*{anc}{ANC["af"]}', fmt=PCT)
+        put(mc, f'{gcol(j)}{rr}', f'={anc}{ANC["g"]}' + (f'+{MC["wp"]}*{pricing}' if y > 2027 else '') + f'+{MC["wa"]}*($E{rr}-{MC["adv0"]})*{anc}{ANC["af"]}', fmt=PCT)
         prev = MC['rev26'] if j == 0 else f'{rcol(j - 1)}{rr}'
         put(mc, f'{rcol(j)}{rr}', f'={prev}*(1+{gcol(j)}{rr})', fmt=NUM0)
         put(mc, f'{pcol(j)}{rr}', f'={rcol(j)}{rr}*{fm(j)}/(1+$G{rr})^{anc}{ANC["t"]}', fmt=NUM0)
     last = pcol(NY - 1)
     xe = f'({ycol(NY - 1)}${ANC["xs"]}-($F{rr}-{MC["oth0"]}))*(1-$H{rr})^{FC_END - 2027}*(1-{MC["tax"]})'     # the excess left in the last year, after tax
     put(mc, f'{TVC}{rr}', f'={rcol(NY - 1)}{rr}*(({fm(NY - 1)}-{xe})*(1+$D{rr})/($G{rr}-$D{rr})+{xe}*(1+$D{rr})*(1-$H{rr})/($G{rr}-((1+$D{rr})*(1-$H{rr})-1)))/(1+$G{rr})^{MC["t_tv"]}', fmt=NUM0)
-    put(mc, f'{VC}{rr}', f'=(SUM({pcol(0)}{rr}:{last}{rr})+{TVC}{rr}+{MC["netcash"]})/{MC["shares"]}*100', fmt=NUM0, bold=(i == 0))
+    put(mc, f'{VC}{rr}', f'=(SUM({pcol(0)}{rr}:{last}{rr})+{TVC}{rr}+{MC["netcash"]})/{MC["shares"]}*100', fmt=NUM0, bold=name == 'all draws = 0')
+for i in range(NSIM + 1):          # row SIM0 is the zero-shock check
+    sim_row(SIM0 + i, 'all draws = 0' if i == 0 else i, [round(x, 6) for x in DRAWS[i - 1]] if i else [0] * 7)
 SIM1 = SIM0 + NSIM
 V = f'${VC}${SIM0 + 1}:${VC}${SIM1}'
 for k, (lab, f_) in enumerate((('Mean of the draws', 'AVERAGE'), ('Standard deviation of the draws', 'STDEV'))):
     put(mc, f'{VC}{SIM1 + 2 + k}', lab, align='right')
     for j in range(6): put(mc, f'{zcol(j)}{SIM1 + 2 + k}', f'={f_}({zcol(j)}{SIM0 + 1}:{zcol(j)}{SIM1})', fmt=NUM3)
 put(mc, f'{VC}{SIM1 + 4}', 'expected 0 and 1; the sampling error of 1,000 draws is about 0.03 and 0.02', color=GREY, italic=True, align='right')
+# one driver at a time: its draw at -z and at +z, every other draw at zero
+DRIVERS = ['ARPA growth from 2028E (starting rate of its decay)', 'Decay rate k of ARPA growth', 'Terminal growth rate', 'Growth of Agency advertisers', 'Other operating costs as % of revenue', 'WACC', 'Fade of the excess margin a year']
+put(mc, f'A{SIM1 + 6}', 'One driver at its 10th or 90th percentile, every other driver at Base', bold=True)
+ONE = {}                                  # driver -> its two rows
+for j, name_ in enumerate(DRIVERS):
+    for k, sign in enumerate(('-', '')):
+        rr_ = SIM1 + 7 + 2 * j + k
+        sim_row(rr_, f'{name_}: {"10th" if k == 0 else "90th"} percentile', [f'={sign}{MC["z"]}' if q == j else 0 for q in range(7)])
+        ONE[j, k] = rr_
 # results
 r = RES0
-r = section(mc, r, 'Results', 'Distribution of the 1,000 values in pence per share, before the Newman claim and without a takeover bid.', 12) + 1
+r = section(mc, r, 'Results', 'Distribution of the 1,000 values in pence per share, before the Newman claim and without a takeover bid. The mean is the expected DCF value on Valuation.', 12) + 1
 mrw('chk', 'Check: the value with all draws at 0 less the Base DCF value per share (0 = pass)', f'={VC}{SIM0}-{mv("vps")}', NUM2)
-mrw('mean', 'Mean value', f'=AVERAGE({V})', NUM0, bold=True)
+mrw('mean', 'Mean value: the expected DCF value', f'=AVERAGE({V})', NUM0, bold=True)
 mrw('median', 'Median value', f'=MEDIAN({V})', NUM0, bold=True)
 mrw('sd', 'Standard deviation', f'=STDEV({V})', NUM0)
 for p_ in (5, 10, 25, 75, 90, 95):
     mrw(f'p{p_}', f'{p_}th percentile', f'=PERCENTILE({V},{p_ / 100})', NUM0, bold=p_ in (10, 90))
 mrw('p_above', 'Share of the 1,000 values above the share price', f'=COUNTIF({V},">"&{MC["px"]})/{NSIM}', PCT, bold=True)
 mrw('mean_vs_px', 'Mean value versus the share price', f'={MC["mean"]}/{MC["px"]}-1', PCT)
+mrw('swanson', "For comparison: 30% x 10th percentile + 40% x median + 30% x 90th percentile", f'=0.3*{MC["p10"]}+0.4*{MC["median"]}+0.3*{MC["p90"]}', NUM0, "Swanson's rule for the mean of a skewed distribution (Keefer and Bodily, Management Science, 1983)")
+mrw('below_bear', 'Share of the 1,000 values below the Bear DCF value', f'=COUNTIF({V},"<"&{mv("vps", s="Bear")})/{NSIM}', PCT, 'Bear and Bull set every driver at its 10th or 90th percentile at once, a combination far less likely than one in ten when the drivers move independently')
+mrw('above_bull', 'Share of the 1,000 values above the Bull DCF value', f'=COUNTIF({V},">"&{mv("vps", s="Bull")})/{NSIM}', PCT)
+MC_V = f'Monte_Carlo!{V}'
+r += 1
+put(mc, f'A{r}', 'Value per share with one driver at its 10th or 90th percentile and every other driver at Base (pence)', bold=True); r += 1
+for c, h in zip('ACDEFG', ('Driver', 'Driver at its 10th percentile', 'Driver at its 90th percentile', 'Value at the 10th percentile', 'Value at the 90th percentile', 'Difference')): put(mc, f'{c}{r}', h, bold=True, wrap=c != 'A', align=None if c == 'A' else 'right')
+r += 1
+SENS0 = r
+for j, name_ in enumerate(DRIVERS):
+    lo_, hi_ = ONE[j, 0], ONE[j, 1]; dcol = 'BCDEFGH'[j]; f_ = (PCT, NUM3, PCT2, PCT2, PCT2, PCT2, PCT2)[j]
+    put(mc, f'A{r}', name_); put(mc, f'C{r}', f'={dcol}{lo_}', fmt=f_); put(mc, f'D{r}', f'={dcol}{hi_}', fmt=f_)
+    put(mc, f'E{r}', f'={VC}{lo_}', fmt=NUM0); put(mc, f'F{r}', f'={VC}{hi_}', fmt=NUM0); put(mc, f'G{r}', f'=ABS(F{r}-E{r})', fmt=NUM0)
+    r += 1
+SENS1 = r - 1
 r += 1
 put(mc, f'A{r}', f'How many of the {NSIM:,} values fall into each band of 100p', bold=True); r += 1
 put(mc, f'A{r}', 'Band of 100p, starting at (pence)', bold=True, wrap=True); put(mc, f'B{r}', 'Number of values', bold=True, wrap=True); put(mc, f'C{r}', 'Part of all values', bold=True, wrap=True); r += 1
@@ -2951,6 +3060,7 @@ hist.set_categories(Reference(mc, min_col=1, min_row=HB0, max_row=HB1))
 hist.legend = None; hist.roundedCorners = False; hist.x_axis.delete = False; hist.y_axis.delete = False; hist.title.overlay = False
 hist.height = 7; hist.width = 16; hist.y_axis.majorGridlines = gridlines()
 mc.add_chart(hist, f'I{RES0 + 2}')
+assert r < SIM_HDR, (r, SIM_HDR)
 
 # ================================================================== BACKGROUND, then RESULTS: the company, the method and what each sheet holds; then, on a sheet of its own, the results
 # Both sheets are laid out on small columns of one width, and a text takes as many of them as it needs as one merged cell, so that the
@@ -2983,6 +3093,8 @@ def sline(label, fx, fmt=NUM, what='', bold=False, fill=None, versus=False):
     global r
     r += 1
     across('A', 'E', label, bold=bold); put(sm, f'F{r}', fx, fmt=fmt, bold=bold, fill=fill)
+    if bold and versus:
+        for k in range(1, SMW + 1): sm.cell(r, k).border = TOTAL
     if versus: put(sm, f'G{r}', f'=F{r}/{PX}-1', fmt=PCT, bold=bold)
     if what: across('H', 'N', what, color=GREY, italic=True)
 def linked(ref, sheet, text=None):
@@ -2995,19 +3107,20 @@ r = 4
 # model, never basic finance.
 shead('Background')
 background = [('Rightmove', "Rightmove runs the UK's largest property portal (website and app). Consumers search its listings free of charge, while estate agents, letting agents and housebuilders pay to advertise; it has been listed on the London Stock Exchange since March 2006"),
-              ('Business model', "Estate agents (residential sales brokers) and letting agents (rental brokers, often also managing the lets) pay a monthly subscription per branch, and housebuilders one per new-homes development, however many properties they list. Subscriptions are tiered into packages that differ in listing prominence, branding and tools: 35% of agency advertisers were on the top package, Optimiser Edge, at the end of 2025, and 52% of agents also bought products above their package during the year. At the end of 2025 there were 16,385 agency branches and 2,887 developments, and ARPA was GBP1,530 a month for Agency and GBP2,135 for New Homes (2025 annual report)"),
+              ('Business model', "Estate agents and letting agents (UK residential sales and rental brokers) pay a monthly subscription per branch, and housebuilders one per development, however many properties they list. Subscriptions are tiered into packages that differ in prominence, branding and tools: 35% of agency advertisers were on the top package, Optimiser Edge, at the end of 2025. At that date there were 16,385 agency branches and 2,887 developments; ARPA was GBP1,530 a month for Agency and GBP2,135 for New Homes (2025 annual report)"),
               ("Rightmove's revenue", "Revenue was GBP425.1m in 2025: Agency GBP304.7m (71.7%), New Homes GBP75.3m (17.7%) and Other GBP45.1m (10.6%: Commercial Property listings, mortgage fees from a partner lender, data services and third-party advertising). The underlying operating margin was 70%"),
               ("Rightmove's UK rivals", "Zoopla, owned by Silver Lake since 2018, and OnTheMarket, owned by CoStar Group since December 2023, are the other two UK portals. Rightmove took 78% of the three portals' combined revenue in 2025 (Peer_History)"),
               ('Most similar listed company', "Auto Trader, the UK's largest online car marketplace, runs the same model: dealers pay a monthly subscription per forecourt (sales site)"),
               ('Takeover attempt, 2024', "REA Group, operator of Australia's largest property portal, made four proposals to buy Rightmove in September 2024, the last worth about 781p a share. The board rejected all four and REA withdrew (Takeover)"),
               ('Activist investor, 2026', "Sachem Head Capital Management, a US activist hedge fund, disclosed a 5.96% interest on 11 September 2026. On 13 November 2026 Reuters reported that it held about 9% and was pressing for a sale (Takeover)"),
+              ('Artificial intelligence', "Under 1% of Rightmove's traffic came from AI assistants in 2026, and it plans about GBP60m of investment in 2026-28, much of it in AI (company). The model carries the risk in the spread of ARPA growth and in the fade of the excess margin"),
               ('Newman claim', "Jeremy Newman filed a GBP1.6bn opt-out collective action at the Competition Appeal Tribunal in April 2026 on behalf of the agents and housebuilders that paid Rightmove's fees, alleging abuse of a dominant position through excessive fees and the exclusion of rivals. Certification is pending (Litigation)")]
 for a_, b_ in background: named(a_, b_)
 shead('How the valuation works')
-for a_, b_ in [('1. Forecast', f'An explicit forecast to {FC_END} in three scenarios, Bear, Base and Bull, set at the 10th, 50th and 90th percentiles and weighted 30/40/30. From {RULE_END + 1} every driver fades in a straight line to the steady state of the terminal value. From 2028 the operating margin above that of an ordinary company shrinks a little every year, at the rate at which leaders of online property and car classifieds lost the lead in 2010-2025'),
+for a_, b_ in [('1. Forecast', f'An explicit forecast to {FC_END}. Base sets every driver at its central estimate; Bear and Bull set every driver at its 10th or 90th percentile at once. From {RULE_END + 1} every driver moves in a straight line to the steady state of the terminal value; from 2028 the excess operating margin fades at the rate at which leaders of online classifieds lost the lead'),
                ('2. Discounted cash flow', f'Free cash flow to the firm, after share-based payments and lease payments, is discounted at the WACC from 2027 with a mid-year convention, with a growing-perpetuity terminal value after {FC_END}. Net cash and diluted shares are taken at 31 December 2026'),
-               ('3. Value per share', 'The probability-weighted scenario value, less the expected after-tax cost of the Newman claim, plus the expected gain from a takeover bid above the standalone value'),
-               ('4. Cross-checks', 'Trading multiples of 14 listed peers, precedent transactions, a Monte Carlo simulation of 1,000 runs, a reverse DCF, and APV and free cash flow to equity valuations')]:
+               ('3. Value per share', 'The expected DCF value, which is the mean of 1,000 simulations that draw seven drivers independently, less the expected after-tax cost of the Newman claim, plus the expected gain from a takeover bid above the standalone value'),
+               ('4. Cross-checks', 'Trading multiples of 14 listed peers, precedent transactions, what the share price implies for growth, the discount rate and the loss of the lead, and APV and free cash flow to equity valuations')]:
     named(a_, b_)
 shead('Terms')
 terms = [
@@ -3041,7 +3154,7 @@ terms = [
         ('Decay rate k', 'the yearly rate at which growth above the terminal growth rate shrinks, by the same share every year (Fama and French, Journal of Business, 2000); the half-life is ln(2) / k'),
         ('Fade of the excess margin', "the share of the operating margin above an ordinary company's that the model takes away every year from 2028, set from how often leaders of online classifieds markets lost the lead"),
         ('Blume and Vasicek adjustments', "two ways of moving a regression beta towards a prior: Blume one third of the way to 1, Vasicek towards the peers' mean, weighted by the precision of each"),
-        ("Swanson's 30-40-30 rule", 'weights of 30%, 40% and 30% for the 10th, 50th and 90th percentile outcomes, which keep the mean of a normal distribution')])]
+        ('Expected DCF value', 'the mean of the 1,000 simulated DCF values on Monte_Carlo, before the Newman claim and without a takeover bid')])]
 for i_, (t_, group_) in enumerate(terms):
     ssub(t_, first=i_ == 0)
     for a_, b_ in group_: named(a_, b_)
@@ -3050,7 +3163,7 @@ guide = [('Results', 'the value per share by each method, the range of each meth
          ('Valuation', f'the main sheet: financials 2015A-{FC_END}E, free cash flow, DCF, reverse DCF and cross-checks (Base scenario)'),
          ('Assumptions', 'every forecast driver with its sources and calculations, the share count and net cash at 31 December 2026, and the cost of capital'),
          ('Bear_and_Bull', 'the Valuation sheet for the Bear and Bull scenarios'),
-         ('Monte_Carlo', 'a simulation of 1,000 runs of the Base value over seven uncertain inputs'),
+         ('Monte_Carlo', 'a simulation of 1,000 runs of the Base value over seven uncertain drivers; its mean is the expected DCF value'),
          ('Comps', 'trading multiples of 14 listed peers, three regressions, and the values they imply for Rightmove'),
          ('Market_History', "Rightmove's P/E since 2007 and against Auto Trader, total shareholder returns, sensitivity to gilt yields, and gilt yields and Bank Rate since 1900"),
          ('Peer_History', 'Rightmove against its UK rivals since 2013, long-run growth and cash conversion of 11 peers, and ARPA growth against Auto Trader'),
@@ -3075,19 +3188,19 @@ title(sm, 'Results', 'Value per share of Rightmove PLC in pence by each method, 
 r = top('Results') - 2
 NEITHER = 'before the Newman claim, without a takeover bid'
 shead('Value per share (pence)', 'Value', 'Versus share price', 'What it is')
-sline('Share price', inpv('price'), what='closing price on the valuation date: ' + INP['price']['src'])
-PX = f'$F${r}'
-for s_, outcome in zip(SCEN, ('10th percentile outcome', '50th percentile outcome', '90th percentile outcome')):
+sline('Share price', inpv('price'), what=INP['price']['src'])
+PX = f'$F${r}'; placed('price', sm, PX)
+for s_, outcome in zip(SCEN, ('every driver at its 10th percentile at once', 'every driver at its central estimate', 'every driver at its 90th percentile at once')):
     sline(f'DCF value: {s_} scenario', f'={mv("vps", s=s_)}', versus=True)
-    put(sm, f'H{r}', f'="{outcome}, weight {WEIGHT[s_]:.0%}; terminal growth rate "&TEXT(Assumptions!{GI["g_" + s_]},"0.0%")', color=GREY, italic=True)
-sline('Probability-weighted DCF value', f'={mv("v_pw")}', what=f'the three scenario values, probability-weighted; {NEITHER}', bold=True, versus=True)
+    put(sm, f'H{r}', f'="{outcome}; terminal growth rate "&TEXT(Assumptions!{GI["g_" + s_]},"0.0%")', color=GREY, italic=True)
+sline('Expected DCF value', f'={mv("v_pw")}', what=f'mean of 1,000 simulated values, each drawing seven drivers independently (Monte_Carlo); {NEITHER}', bold=True, versus=True)
 sline('  less: expected cost of the Newman claim', f'={mv("v_claim")}', what='probability-weighted, after tax, present value (Litigation)')
 sline('Standalone value', f'={mv("v_sa")}', what='after the Newman claim, without a takeover bid', bold=True, versus=True)
 sline('  probability of a takeover offer within two years', f'={mv("p_bid")}', PCT, 'firm offer under Rule 2.7 of the UK Takeover Code (Takeover)')
 sline('  assumed price of a takeover offer', f'={mv("v_bid")}', what="mean of the undisturbed price plus the median precedent premium, and REA Group's 2024 proposal at REA's current share price (Takeover)", versus=True)
 sline('Expected value considering a chance of a takeover bid', f'={mv("v_exp")}', what='after the Newman claim, with a chance of a takeover bid: the standalone value, raised by the chance of a bid above it; the board and shareholders would turn down a lower bid', bold=True, versus=True)
 sline('Mean of six peer-multiple values', f'=Comps!{CPV["v_mid"]}', what=f'six trading-multiple valuations on Comps; {NEITHER}', versus=True)
-sline('Monte Carlo mean value', f'=Monte_Carlo!{MC["mean"]}', what=f'mean of 1,000 simulated Base values; {NEITHER}', versus=True)
+sline('Median of the simulated values', f'=Monte_Carlo!{MC["median"]}', what=f'half of the 1,000 simulated values are below it; {NEITHER}', versus=True)
 sline('Number of checks that fail', '=0', '0', '0 = every test passes; failing tests are marked CHECK on the Checks sheet'); CHECKS_CELL = f'F{r}'      # filled once the Checks sheet exists
 
 r += 2; FF0 = r
@@ -3096,7 +3209,7 @@ r += 1
 for c, h in zip('FGHI', ('Lowest', 'Highest', 'Difference', 'Midpoint')): put(sm, f'{c}{r}', h, bold=True, align='right')
 across('A', 'E', 'Method', bold=True); across('J', 'N', 'What gives the lowest and the highest value', bold=True)
 gridcell = lambda i: f'Valuation!{L(3 + GRID_G.index(0.0))}{MR["Base"]["grid"] + 1 + i}'      # the sensitivity grid at the Base terminal growth rate and WACC step i
-ff = [('DCF value: Bear to Bull scenario', 'Bear and Bull scenarios (10th and 90th percentiles)', f'={mv("vps", s="Bear")}', f'={mv("vps", s="Bull")}'),
+ff = [('DCF value: Bear to Bull scenario', 'every driver at its 10th or its 90th percentile at once', f'={mv("vps", s="Bear")}', f'={mv("vps", s="Bull")}'),
       ('DCF value, Base scenario: WACC 1pp higher or lower', 'the WACC 1pp higher and 1pp lower', f'={gridcell(GRID_W.index(0.010))}', f'={gridcell(GRID_W.index(-0.010))}'),
       ('Monte Carlo simulation', '10th and 90th percentiles of 1,000 runs', f'=Monte_Carlo!{MC["p10"]}', f'=Monte_Carlo!{MC["p90"]}'),
       ('Trading multiples: price / FCF', "closest peers' 25th and 75th percentiles, after share-based payments", f'=Comps!{CPV["v_pf_lo"]}', f'=Comps!{CPV["v_pf_hi"]}'),
@@ -3128,16 +3241,28 @@ ch.y_axis.number_format = '0'; ch.y_axis.majorGridlines = gridlines()
 ch.height = 13; ch.width = 24
 sm.add_chart(ch, f'A{FF1 + 3}')
 r = FF1 + 3 + 24                          # the chart is 13 cm high, 26 rows
+shead('What the share price implies', 'Implied', 'Base scenario')
+for lab, fx, base_fx, fm in [
+        ('DCF value per share that the share price implies (pence)', f'={mv("px_dcf")}', f'={mv("vps")}', NUM),
+        (f'Revenue growth a year 2026E-{RULE_END}E (CAGR) at which the DCF value equals it', f'={mv("rv_cagr10")}', f'={mv("rv_cagr10_s")}', PCT),
+        ('WACC at which the DCF value equals it', f'={mv("iw")}', f'=Assumptions!{W["wacc"]}', PCT2),
+        ('Fade of the excess margin a year at which the DCF value equals it', f'={mv("if")}', f'=Assumptions!{GI["fade_Base"]}', PCT2)]:
+    sline(lab, fx, fm); put(sm, f'G{r}', base_fx, fmt=fm)
+across('H', 'N', 'each found with everything else as in the Base scenario (Valuation, Market-implied expectations)', color=GREY, italic=True)
+shead('Value per share with one driver at its 10th or 90th percentile (pence)', '10th', '90th')
+for j, name_ in enumerate(DRIVERS):
+    sline(name_, f'=Monte_Carlo!E{SENS0 + j}', NUM0); put(sm, f'G{r}', f'=Monte_Carlo!F{SENS0 + j}', fmt=NUM0)
+across('H', 'N', 'every other driver at its Base value (Monte_Carlo)', color=GREY, italic=True)
 shead('Base scenario in figures', 'Value')
 for t_, rows_ in [('Revenue, margins and cash conversion', [
         ('Revenue 2025A (GBP m)', f'={mv("rev", 2025)}', NUM), ('Revenue 2026E (GBP m)', f'={mv("rev", 2026)}', NUM), ('Revenue 2030E (GBP m)', f'={mv("rev", 2030)}', NUM),
         (f'Growth of revenue a year, 2025A-{FC_END}E (CAGR)', f'={mv("rv_cagr_s")}', PCT),
-        ('  growth at which the DCF value would equal the share price (reverse DCF)', f'={mv("rv_cagr")}', PCT),
+        ('  growth at which the DCF value would equal the value the share price implies', f'={mv("rv_cagr")}', PCT),
         ('Underlying operating profit as % of revenue, 2026E', f'={mv("uop_m", 2026)}', PCT), (f'Underlying operating profit as % of revenue, {FC_END}E', f'={mv("uop_m", FC_END)}', PCT), (f'Operating profit as % of revenue, {FC_END}E, after the fade of the excess margin', f'={mv("ebit_m", FC_END)}', PCT),
         ('Free cash flow to the firm as % of operating profit, 2015A-2025A together', f'={mv("k_conv")}', PCT), ('Free cash flow to the firm as % of operating profit, 2027E', f'={mv("fcff_conv", 2027)}', PCT)]),
                   ('Cost of capital and terminal value', [('WACC', f'=Assumptions!{W["wacc"]}', PCT2), ('  cost of equity', f'=Assumptions!{W["ke"]}', PCT2),
         ('  beta (Vasicek-adjusted)', f'=Assumptions!{W["beta"]}', NUM2),
-        ('  risk-free rate: 10-year gilt yield', f'=Assumptions!{W["rf"]}', PCT2), (f'Terminal growth rate (g) of free cash flow after {FC_END}', f'=Assumptions!{GI["g_Base"]}', PCT),
+        ('  risk-free rate: 10-year gilt yield less the UK default spread', f'=Assumptions!{W["rf"]}', PCT2), (f'Terminal growth rate (g) of free cash flow after {FC_END}', f'=Assumptions!{GI["g_Base"]}', PCT),
         ('Terminal value as % of enterprise value', f'={mv("tv_share")}', PCT)]),
                   ('Net cash, market value and multiples', [('Net cash / (net debt) at 31 Dec 2026E (GBP m)', f'=Assumptions!{GI["netcash"]}', NUM), ('Market capitalisation on diluted shares at 31 Dec 2026E (GBP m)', f'={PX}/100*Assumptions!{GI["sh_dil_ye"]}', NUM0),
         ('Enterprise value by the DCF as a multiple of 2027E free cash flow to the firm', f'={mv("ev_fcf27")}', MULT), ('Equity value by the DCF as a multiple of 2027E free cash flow to equity', f'={mv("p_fcf27")}', MULT), ('DCF value per share as a multiple of 2027E underlying EPS', f'={mv("pe27")}', MULT)])]:
@@ -3155,13 +3280,13 @@ for lab, fx, fm in [
     sline(lab, fx, fm)
 
 # ================================================================== VALUATION, BEAR AND BULL: the models written out, now that every figure they refer to has its cell
-ELSE.update(claim=f'Litigation!{LI["per_share"]}', p_bid=f'Takeover!{M["p_bid"]}', bid=f'Takeover!{M["bid"]}', ev_bid=f'Takeover!{M["ev_bid"]}')
+ELSE.update(claim=f'Litigation!{LI["per_share"]}', p_bid=f'Takeover!{M["p_bid"]}', bid=f'Takeover!{M["bid"]}', ev_bid=f'Takeover!{M["ev_bid"]}', mc_mean=f'Monte_Carlo!{MC["mean"]}')
 va = wb.create_sheet('Valuation')
 title(va, 'Financials and valuation, Base scenario',
-      f'GBP m, years to 31 December. Each line runs from the reported years (2015A-2025A) to the estimates (2026E-{FC_END}E): revenue, operating costs, profit and free cash flow, then the DCF valuation. Base scenario; Bear_and_Bull shows the other two scenarios and Assumptions the source of each estimate.')
+      f'GBP m, years to 31 December. Base scenario: reported years 2015A-2025A and estimates to {FC_END}E, then free cash flow and the DCF valuation. Assumptions gives the source of each estimate.')
 bb = wb.create_sheet('Bear_and_Bull')
 title(bb, 'Bear and Bull scenarios',
-      'GBP m, years to 31 December. The Valuation model for the Bear (10th percentile) and Bull (90th percentile) scenarios, with their own drivers from Assumptions; the actual years are the same in every scenario.')
+      'GBP m, years to 31 December. The Valuation model with every driver at its 10th percentile (Bear) or its 90th (Bull); the actual years are the same in every scenario.')
 for ws_ in (va, bb): widths(ws_, [72, 9] + [10] * len(YEARS))
 for s in SCEN:
     if s != 'Base': band(bb, MODEL_TOP[s] - 1, f'{s} scenario', len(YEARS) + 2)
@@ -3171,7 +3296,7 @@ for s in SCEN:
 _li = {}; exec(open(PEER_PY + '/line_item_labels.py').read(), _li)
 li = wb.create_sheet('Line_Items')
 title(li, 'Line items as reported and as named in the model',
-      'Companies print the same figure under different names. The model gives each one a single name, so that the companies can be compared. This sheet records, for each figure, the line exactly as the report prints it, the page, and what the model did with its name: same = kept; renamed = one printed line under the common name; unit = cents or pence converted into currency units; derived = several printed lines added (named in column D); unmatched = the figure was taken from the report by hand, and a search of the report text did not find its line. Checked by searching the text of each report for the exact figure.')
+      'For each figure, the line as the report prints it, the page, and what the model did with its name: same = kept; renamed = one printed line under the common name; unit = cents or pence converted; derived = several printed lines added (column D); unmatched = taken from the report by hand, its line not found again by a text search.')
 widths(li, [28, 10, 30, 70, 44, 11, 70])
 r = 4
 r = section(li, r, 'A. Rightmove', "The names on the Valuation sheet beside those in Rightmove's annual financial report for 2025 (RNS, 27 Feb 2026).", 7) + 1
@@ -3291,12 +3416,17 @@ for yy in (2026, 2027, 2028):
         chk(f'{lab} {yy}E: between the lowest and the highest forecast of the analysts', f'={mv(key, yy)}', lo_, hi_, fm, f'consensus mean {mean_}; Modular Finance IR consensus posted on plc.rightmove.co.uk, Nov 2026, 17-20 brokers (some forecasts may predate the 6 Nov 2026 trading statement)')
         put(ck, f'G{r}', mean_, fmt=fm); put(ck, f'H{r}', f'=B{r}/G{r}-1', fmt=PCT)
 part(ck, 'Consistency of the model')
-chk('The weights of the three scenarios add up to 100%', f'=Assumptions!{GI["w_sum"]}', 1, 1, PCT)
 for s_ in SCEN:
     chk(f'{s_}: WACC less terminal growth rate (at least 3pp)', f'={mv("wacc", s=s_)}-Assumptions!{GI["g_" + s_]}', 0.03, None, PCT2, kind='min')
     chk(f'{s_}: centre cell of the sensitivity table less the DCF value per share (pence)', f'={MS[s_]}!{L(3 + GRID_G.index(0.0))}{MR[s_]["grid"] + 1 + GRID_W.index(0.0)}-{mv("vps", s=s_)}', 0.01, None, NUM2, kind='abs')
     chk(f'{s_}: terminal value as % of enterprise value (at most 75%)', f'={mv("tv_share", s=s_)}', 0, 0.75, PCT)
-    chk(f'{s_}: reverse DCF, enterprise value at the growth found less the enterprise value at the share price (GBP m)', f'={mv("rv_gap", s=s_)}', 0.1, None, NUM2, kind='abs')
+    chk(f'{s_}: market-implied revenue growth, enterprise value at the growth found less the enterprise value that the share price implies (GBP m)', f'={mv("rv_gap", s=s_)}', 0.1, None, NUM2, kind='abs')
+chk('Base: market-implied WACC, enterprise value at the WACC found less the enterprise value that the share price implies (GBP m)', f'={mv("iw_gap")}', 0.1, None, NUM2, kind='abs')
+chk('Base: market-implied fade, enterprise value at the fade found less the enterprise value that the share price implies (GBP m)', f'={mv("if_gap")}', 0.1, None, NUM2, kind='abs')
+chk("Balance sheet: net assets less shareholders' equity, 2026E-" + f'{FC_END}E, all three scenarios (all differences added up, GBP m)', '=' + '+'.join(sumabs(mv('bs_chk', 2026, FC_END, s_)) for s_ in SCEN), 0.01, None, NUM3, 'the income statement, the cash flow and the balance sheet tie in every estimated year', kind='abs')
+chk('Cash returned to shareholders 2026E by the balance sheet, less the dividends and buybacks paid or announced for 2026 (GBP m; at most 2 apart)',
+    f'={mv("dist", 2026)}-Assumptions!{GI["dist26"]}', 2, None, NUM2, 'the balance sheet gives the cash returned as what is left; the announcements give it directly', kind='abs')
+chk('Inputs typed on more than one sheet (share price, tax rate, valuation date and others): number of copies that differ from the first', '=0', 0, None, '0', 'an input changed on one sheet must be changed on every sheet that types it', kind='abs'); SAME_CELL = f'B{r}'
 chk('Litigation: the probabilities of all outcomes add up to 100%', f'=Litigation!{LI["p_sum"]}', 1, 1, PCT)
 chk('DCF value per share of Bear below Base, and Base below Bull (1 = true)', f'=IF(AND({mv("vps", s="Bear")}<{mv("vps")},{mv("vps")}<{mv("vps", s="Bull")}),1,0)', 1, 1, '0')
 chk('Net debt at 31 Dec 2026E (GBP m; at most the GBP200m that the revolving credit facility allows)', f'=-Assumptions!{GI["netcash"]}', -1000, 200, NUM)
@@ -3309,8 +3439,9 @@ chk('Assumptions section 2: terminal growth rate of Bear not above Base, and Bas
 chk('Comps: Rightmove P/E 2027 x EPS 2027, less the share price (pence)', f'=Comps!{C_["pe"]}{CPROW["RMV.L"]}*Comps!{C_["eps27"]}{CPROW["RMV.L"]}*100-{lit(inpv("price"))}', 0.01, None, NUM2, kind='abs')
 chk('Monte_Carlo: value with all draws at 0 less the Base DCF value per share (pence)', f'=Monte_Carlo!{MC["chk"]}', 0.5, None, NUM2, kind='abs')
 part(ck, 'Other methods against the DCF value')
-chk('Mean of six peer-multiple values versus the probability-weighted DCF value (at most 25% apart)', f'=Comps!{CPV["v_mid"]}/{mv("v_pw")}-1', -0.25, 0.25, PCT, 'two independent methods')
-chk('Monte Carlo mean value versus the probability-weighted DCF value (at most 15% apart)', f'=Monte_Carlo!{MC["mean"]}/{mv("v_pw")}-1', -0.15, 0.15, PCT, 'the three scenarios and the simulation take the range of each input from the same supporting data')
+chk('Mean of six peer-multiple values versus the expected DCF value (at most 25% apart)', f'=Comps!{CPV["v_mid"]}/{mv("v_pw")}-1', -0.25, 0.25, PCT, 'two independent methods')
+chk("Monte Carlo: Swanson's rule on its 10th, 50th and 90th percentiles versus its mean (at most 2% apart)", f'=Monte_Carlo!{MC["swanson"]}/Monte_Carlo!{MC["mean"]}-1', -0.02, 0.02, PCT, 'two estimates of the mean of the same distribution')
+chk('Monte Carlo median versus the Base DCF value per share (at most 5% apart)', f'=Monte_Carlo!{MC["median"]}/{mv("vps")}-1', -0.05, 0.05, PCT)
 chk('Value per share from free cash flow to equity versus the DCF value per share (Base; at most 5% apart)', f'={mv("fe_diff")}', -0.05, 0.05, PCT, kind='range')
 chk('Value per share by adjusted present value versus the DCF value per share (Base; at most 5% apart)', f'={mv("apv_diff")}', -0.05, 0.05, PCT, kind='range')
 r += 2
@@ -3859,6 +3990,7 @@ def own_figures(wb):
                             if is_figure(wb[sh].cell(rr_, cc_).value): bad.append(f'{ws.title}!{c_.coordinate} takes {sh}!{L(cc_)}{rr_}')
     if bad: raise SystemExit(f'{len(bad)} formulas take a typed figure from another sheet, such as:\n' + '\n'.join(bad[:40]))
 own_figures(wb)
+ck[SAME_CELL].value = '=' + '+'.join(f'({c}<>{cells[0]})' for cells in INP_AT.values() if len(cells) > 1 for c in cells[1:])
 links(wb)
 shown_ = {k: look.fgColor.rgb for k, (_, _, look) in LEGEND.items() if look}
 for w_ in wb.worksheets:
@@ -3886,7 +4018,14 @@ for w_ in wb.worksheets:
 order = ['Background', 'Results', 'Valuation', 'Assumptions', 'Bear_and_Bull', 'Monte_Carlo', 'Comps', 'Market_History', 'Peer_History', 'Takeover', 'Litigation', 'Price_Data', 'Line_Items', 'Checks']
 assert sorted(order) == sorted(wb.sheetnames), wb.sheetnames
 wb._sheets = [wb[n] for n in order]
+TABS = {'1F3864': ('Background', 'Results'), '2F5597': ('Valuation', 'Assumptions', 'Bear_and_Bull', 'Monte_Carlo'),
+        '7F7F7F': ('Comps', 'Market_History', 'Peer_History', 'Takeover', 'Litigation'), 'BFBFBF': ('Price_Data', 'Line_Items', 'Checks')}
 for w_ in wb.worksheets:
+    for k in range(1, max(w_.max_column, 8) + 1): w_.cell(1, k).fill = F_HDR        # the title stands on a band
+    w_['A1'].font = font(WHITE, True, size=w_['A1'].font.sz)
+    w_.row_dimensions[1].height = 24
+    w_.sheet_properties.tabColor = next(c for c, names in TABS.items() if w_.title in names)
+    w_.oddFooter.left.text = 'Rightmove PLC equity valuation, 4 December 2026'; w_.oddFooter.center.text = '&A'; w_.oddFooter.right.text = 'Page &P of &N'
     w_.sheet_view.showGridLines = False
     w_.page_setup.orientation = 'landscape'
     w_.sheet_properties.pageSetUpPr.fitToPage = True

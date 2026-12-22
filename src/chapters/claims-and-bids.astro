@@ -26,7 +26,7 @@ const sections = [
 	{ id: "claim-cost", title: "The expected cost" },
 	{ id: "bid-chance", title: "The chance of a bid" },
 	{ id: "bid-price", title: "The price of a bid" },
-	{ id: "bid-value", title: "From the weighted value to the expected value" },
+	{ id: "bid-value", title: "From the Base value to the expected value" },
 ];
 ---
 
@@ -180,7 +180,7 @@ const sections = [
 			String.raw`\quad {} = ${n(pence(v.expected, 1))}`,
 		]}
 	/>
-	<Figure no="9.2" title="From the three scenarios to the expected value" unit="pence per share" source="The workbook, sheets Valuation, Litigation and Takeover.">
+	<Figure no="9.2" title="From the Base value to the expected value" unit="pence per share" source="The workbook, sheets Valuation, Litigation and Takeover.">
 		<Bridge variant="drafting" width={1120} price={v.price} />
 	</Figure>
 	<div class="prose">

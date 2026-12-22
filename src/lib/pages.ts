@@ -5,7 +5,7 @@ export type Page = { href: string; title: string; summary: string; strip: boolea
 
 export const pages: Page[] = [
 	{ href: "/", title: "Summary", summary: "The value per share against the share price, and the method in brief.", strip: true },
-	{ href: "/report/", title: "Full report", summary: "The valuation in ten sections, with every figure and chart.", strip: true },
+	{ href: "/report/", title: "Full report", summary: "The questions that decide the value, then ten sections with every figure and chart.", strip: true },
 	{ href: "/download/", title: "Download", summary: "The full report as a PDF, the workbook, and the sources with their terms.", strip: true },
 	{ href: "/about/", title: "About", summary: "The author, and how this site presents the valuation.", strip: true },
 	{ href: "/disclosures/", title: "Disclosures", summary: "What this valuation is, and is not.", strip: false },

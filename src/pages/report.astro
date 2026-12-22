@@ -6,12 +6,13 @@ import { chapters } from "../lib/chapters";
 import { copy as c } from "../lib/copy";
 import { report } from "../lib/files";
 import { pence, v } from "../lib/data";
+import Questions from "../components/report/Questions.astro";
 
 const bodies = import.meta.glob<{ default: any }>("../chapters/*.astro", { eager: true });
 const present = chapters.filter((ch) => bodies[`../chapters/${ch.slug}.astro`]);
 ---
 
-<Site title={`Full report: ${c.company}, ${c.title.toLowerCase()}`} description="The valuation of Rightmove PLC in ten sections, with every figure and chart." section="report">
+<Site title={`Full report: ${c.company}, ${c.title.toLowerCase()}`} description="The valuation of Rightmove PLC: the questions that decide the value, then ten sections with every figure and chart." section="report">
 	<section class="sec report-cover">
 		<p class="kicker">Full report</p>
 		<h1 class="report-title">{c.company.replace(" ", "\u00a0")}: {c.title.toLowerCase()}</h1>
@@ -25,9 +26,13 @@ const present = chapters.filter((ch) => bodies[`../chapters/${ch.slug}.astro`]);
 		<p class="print-only print-meta">No rating or price target; the author holds no position in Rightmove PLC. Disclosures: valuation.chemerysov.dev/disclosures/</p>
 		<p class="no-print report-pdf"><a class="button" href={report.href} download>Download the full report (PDF)</a></p>
 		<ol class="contents">
+			<li><a href="#questions"><span>Q</span><span>The questions that decide the value</span></a></li>
 			{present.map((ch, i) => <li><a href={`#${ch.slug}`}><span>{i + 1}</span><span>{ch.title}</span></a></li>)}
 		</ol>
 	</section>
+	<div class="print-break report-chapter">
+		<Questions />
+	</div>
 	{present.map((ch) => {
 		const Body = bodies[`../chapters/${ch.slug}.astro`].default;
 		return (

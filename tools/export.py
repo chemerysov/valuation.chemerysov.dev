@@ -146,7 +146,7 @@ def main(path):
     runs = sorted(num(mc.cell(r, vcol), 1) for r in range(sims + 2, sims + 1002))
     mc_inputs = []
     for label, base_label, note_col in [
-        ("Average revenue per advertiser (ARPA) growth 2027E: standard deviation", "Average revenue per advertiser (ARPA) growth 2027E: Base", 8),
+        ("Average revenue per advertiser (ARPA) growth, starting rate of the decay: standard deviation", "Average revenue per advertiser (ARPA) growth, starting rate of the decay: Base", 8),
         ("Decay rate k: standard deviation", "Decay rate k of average revenue per advertiser (ARPA) growth: Base", 8),
         ("Terminal growth rate: standard deviation", "Terminal growth rate: Base", 8),
         ("Growth of Agency advertisers a year: standard deviation", "Growth of Agency advertisers a year: Base", 8),
@@ -154,7 +154,7 @@ def main(path):
         ("Weighted average cost of capital (WACC): standard deviation", "Weighted average cost of capital (WACC): Base", 8),
         ("Fade a year: standard deviation", "Fade of the excess operating margin a year: Base", 8),
     ]:
-        mc_inputs.append({"name": base_label.replace(": Base", ""), "base": mc.value(base_label, 7), "sd": mc.value(label, 7), "basis": mc.text(label, note_col)})
+        mc_inputs.append({"name": base_label.split(": Base")[0], "base": mc.value(base_label, 7), "sd": mc.value(label, 7), "basis": mc.text(label, note_col)})
 
     # Peer_History section 1: the three UK portals.
     p1 = peers.find("Year", peers.find("1. UK property portals"))
@@ -320,11 +320,42 @@ def main(path):
         "years": labels,
         "price": f("Share price"),
         "scenarios": {
-            "bear": {"value": f("Discounted cash flow (DCF) value: Bear"), "weight": ass.value("Weight of the Bear", 3)},
-            "base": {"value": f("Discounted cash flow (DCF) value: Base"), "weight": ass.value("Weight of the Base", 3)},
-            "bull": {"value": f("Discounted cash flow (DCF) value: Bull"), "weight": ass.value("Weight of the Bull", 3)},
+            "bear": {"value": f("Discounted cash flow (DCF) value: Bear"), "below": mc.value("Share of the 1,000 values below the Bear", 7)},
+            "base": {"value": f("Discounted cash flow (DCF) value: Base")},
+            "bull": {"value": f("Discounted cash flow (DCF) value: Bull"), "above": mc.value("Share of the 1,000 values above the Bull", 7)},
         },
-        "weighted": f("Probability-weighted discounted cash flow"),
+        "expectedDcf": f("Expected discounted cash flow (DCF) value"),
+        "implied": {
+            "dcf": val.value("Discounted cash flow (DCF) value per share that the share price implies", 3),
+            "growth": val.value("Revenue growth a year 2026E-2036E (compound annual growth rate (CAGR)) at that change", 3),
+            "baseGrowth": val.value("Revenue growth a year 2026E-2036E (compound annual growth rate (CAGR)) in this scenario", 3),
+            "wacc": val.value("Answer: weighted average cost of capital (WACC) at which", 3),
+            "costOfEquity": val.value("  cost of equity at that weighted average cost of capital", 3),
+            "erp": val.value("  equity risk premium at that cost of equity", 3),
+            "fade": val.value("Answer: fade of the excess margin a year", 3),
+            "fadeLeft": val.value("  part of the excess margin still left in 2056E at that fade", 3),
+        },
+        "oneAtATime": (lambda top: [
+            {"driver": mc.cell(r, 1), "low": num(mc.cell(r, 3)), "high": num(mc.cell(r, 4)), "valueLow": num(mc.cell(r, 5), 1), "valueHigh": num(mc.cell(r, 6), 1)}
+            for r in range(top + 2, top + 9)])(mc.find("Value per share with one driver at its 10th or 90th percentile")),
+        "takeRate": {
+            "agentsRevenue": ass.value("Revenue of UK estate and letting agents, 2026", 3),
+            "offices": ass.value("Offices of UK estate and letting agents, March 2026", 3),
+            "perOffice": ass.value("Revenue of an average office", 3),
+            "fee": ass.value("Rightmove's fees for one branch, 2026E", 3),
+            "share": ass.value("Rightmove's fees as % of the revenue of an average office, 2026E", 3),
+            "share2036": [ass.cell(ass.find("The same in 2036E, if the revenue of an office"), c) for c in (3, 4, 5)],
+            "share2056": [ass.cell(ass.find("The same in 2056E, if the revenue of an office"), c) for c in (3, 4, 5)],
+        },
+        "balance": {
+            "netAssets": line(val, "Net assets = property, plant and equipment"),
+            "netCash": line(val, "Net cash / (net debt): cash and deposits less borrowings"),
+            "returned": line(val, "Cash returned to shareholders = free cash flow to equity"),
+        },
+        # The analysts' forecasts may not be passed on: only whether Base is below their mean.
+        "belowConsensus": {k: bool(chk.value(label, 2) < chk.value(label, 7)) for k, label in {
+            "revenue2027": "Revenue (GBP m) 2027E", "revenue2028": "Revenue (GBP m) 2028E",
+            "profit2027": "Underlying operating profit (GBP m) 2027E", "profit2028": "Underlying operating profit (GBP m) 2028E"}.items()},
         "newman": f("  less: expected cost of the Newman claim"),
         "standalone": f("Standalone value"),
         "bidProbability": f("  probability of a takeover offer"),
@@ -333,7 +364,7 @@ def main(path):
         "peerMean": f("Mean of six peer-multiple values"),
         "checks": {"pass": sum(c["result"] == "OK" for c in checks), "fail": sum(c["result"] == "CHECK" for c in checks), "list": checks},
         "field": field,
-        "wacc": f("Weighted average cost of capital (WACC)"),
+        "wacc": ass.value("Weighted average cost of capital (WACC) = (1 - debt %)", 3),
         "costOfEquity": f("  cost of equity"),
         "beta": f("  beta (Vasicek-adjusted)"),
         "riskFree": f("  risk-free rate"),
@@ -413,7 +444,7 @@ def main(path):
             "fcf2057": val.value("Free cash flow in 2057", 3),
             "terminalValue": val.value("Terminal value at 31 December 2056", 3),
             "terminalMultiple": val.value("Terminal value as a multiple of 2057 free cash flow", 3),
-            "evAtPrice": val.value("Enterprise value at today's share price", 3),
+            "evAtPrice": val.value("Enterprise value at that value", 3),
             "reverseChange": val.value("Answer: change in revenue growth", 3),
             "nopat2056": val.value("Operating profit after tax (net operating profit after tax (NOPAT)) 2056E", 3),
             "ronic": val.value("Implied return on new invested capital", 3),
@@ -493,7 +524,11 @@ def main(path):
             "riskFree": ass.value("Risk-free rate used", 3),
             "gilt20": ass.value("Yield of 20-year gilts, 27 November 2026 (par yield)", 3),
             "erpMature": ass.value("Premium for a mature stock market", 3),
-            "erpCountry": ass.value("Extra premium for the UK", 3),
+            "erpCountry": ass.value("Country premium for the UK", 3),
+            "gilt10": ass.value("Yield of 10-year gilts, 27 November 2026 (par yield)", 3),
+            "defaultSpread": ass.value("Default spread of UK government debt", 3),
+            "costOfEquityMature": ass.value("Cost of equity with the unadjusted gilt yield and the premium of a mature market", 3),
+            "costOfEquityDouble": ass.value("Cost of equity with the unadjusted gilt yield and the country premium together", 3),
             "erp": ass.value("Equity risk premium used", 3),
             "betaOwn": ass.value("Rightmove against the FTSE All-Share (the broad UK market index), weekly returns over 5 years", 3),
             "betaSe": ass.value("  standard error", 3, ass.find("Rightmove against the FTSE All-Share (the broad UK market index), weekly returns over 5 years")),
@@ -647,7 +682,8 @@ def main(path):
             "median": mc.value("Median value", 7, mc.find("Results")),
             "p10": mc.value("10th percentile", 7, mc.find("Results")),
             "p90": mc.value("90th percentile", 7, mc.find("Results")),
-            "above": mc.value("Share of the 1,000 values above", 7, mc.find("Results")),
+            "above": mc.value("Share of the 1,000 values above the share price", 7, mc.find("Results")),
+            "swanson": mc.value("For comparison: 30% x 10th percentile", 7),
         },
         "monteCarlo": runs,
         "monteCarloInputs": mc_inputs,

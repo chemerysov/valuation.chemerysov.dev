@@ -4,15 +4,12 @@ import Site from "../layouts/Site.astro";
 import Bridge from "../components/charts/Bridge.astro";
 import Field from "../components/charts/Field.astro";
 import Lines from "../components/charts/Lines.astro";
-import Share from "../components/charts/Share.astro";
 import Runs from "../components/charts/Runs.astro";
 import { copy as c } from "../lib/copy";
-import { chapters } from "../lib/chapters";
 import { report, workbook } from "../lib/files";
 import { growth, margin, latest, v, pct } from "../lib/data";
 const letters = "ABCDEFGHI";
 const link = (slug: string) => `/report/#${slug}`;
-const title = (slug: string) => chapters.find((ch) => ch.slug === slug)!.title;
 ---
 
 <Site title={`${c.company}: ${c.title}`} description={c.hero.verdict} section="summary">
@@ -47,9 +44,9 @@ const title = (slug: string) => chapters.find((ch) => ch.slug === slug)!.title;
 		<div class="prose"><p>{c.bridge.intro}</p></div>
 		<div class="with-notes" data-linked>
 			<figure class="fig">
-				<div class="fig-head"><span class="fig-no">Fig. A</span><h3>Value per share, from the scenarios to the expected value</h3><span class="unit">pence</span></div>
+				<div class="fig-head"><span class="fig-no">Fig. A</span><h3>Value per share, from the Base value to the expected value</h3><span class="unit">pence</span></div>
 				<Bridge variant="drafting" width={880} price={latest.price} />
-				<p class="fig-source"><b>Source</b>The workbook, sheets Valuation, Bear_and_Bull, Litigation and Takeover.</p>
+				<p class="fig-source"><b>Source</b>The workbook, sheets Valuation, Bear_and_Bull, Monte_Carlo, Litigation and Takeover.</p>
 			</figure>
 			<div class="notes">
 				<p class="notes-title">Notes</p>
@@ -76,34 +73,23 @@ const title = (slug: string) => chapters.find((ch) => ch.slug === slug)!.title;
 	</section>
 
 	<section class="chapter-section" aria-labelledby="case-title">
-		<h2 id="case-title"><span class="marker">{letters[2]}</span>{c.case.title}</h2>
+		<h2 id="case-title"><span class="marker">{letters[2]}</span>{c.questions.title}</h2>
+		<div class="prose"><p>{c.questions.intro}</p></div>
 		<div class="parts">
-			<article data-reveal>
-				<h3><span class="tag">{letters[2]}1</span>{c.case.points[0].title}</h3>
-				<p>{c.case.points[0].text}</p>
-				<Share variant="drafting" width={560} />
-				<a class="read" href={link("company")}>Read: {title("company")}</a>
-			</article>
-			<article data-reveal>
-				<h3><span class="tag">{letters[2]}2</span>{c.case.points[1].title}</h3>
-				<p>{c.case.points[1].text}</p>
-				<Lines variant="drafting" series={growth} domain={[-0.1, 0.2]} ticks={[-0.1, 0, 0.1, 0.2]} name="Revenue growth a year" width={560} />
-				<a class="read" href={link("revenue")}>Read: {title("revenue")}</a>
-			</article>
-			<article data-reveal>
-				<h3><span class="tag">{letters[2]}3</span>{c.case.points[2].title}</h3>
-				<p>{c.case.points[2].text}</p>
-				<Lines variant="drafting" series={margin} domain={[0, 0.8]} ticks={[0, 0.2, 0.4, 0.6, 0.8]} name="Operating margin" width={560} refs={[{ value: v.ordinaryMargin, label: `ordinary company ${pct(v.ordinaryMargin)}` }]} />
-				<a class="read" href={link("costs")}>Read: {title("costs")}</a>
-			</article>
-			<article data-reveal>
-				<h3><span class="tag">{letters[2]}4</span>{c.case.points[3].title}</h3>
-				<p>{c.case.points[3].text}</p>
-				<dl class="pair">
-					{c.case.points[3].figures!.map((f) => <div><dd>{f.value}</dd><dt>{f.label}</dt></div>)}
-				</dl>
-				<a class="read" href={link("claims-and-bids")}>Read: {title("claims-and-bids")}</a>
-			</article>
+			{c.questions.points.map((q, i) => (
+				<article data-reveal>
+					<h3><span class="tag">{q.tag}</span>{q.title}</h3>
+					<p>{q.text}</p>
+					{i === 0 && <Lines variant="drafting" series={growth} domain={[-0.1, 0.2]} ticks={[-0.1, 0, 0.1, 0.2]} name="Revenue growth a year" width={560} />}
+					{i === 1 && <Lines variant="drafting" series={margin} domain={[0, 0.8]} ticks={[0, 0.2, 0.4, 0.6, 0.8]} name="Operating margin" width={560} refs={[{ value: v.ordinaryMargin, label: `ordinary company ${pct(v.ordinaryMargin)}` }]} />}
+					{q.figures && (
+						<dl class="pair">
+							{q.figures.map((f) => <div><dd>{f.value}</dd><dt>{f.label}</dt></div>)}
+						</dl>
+					)}
+					<a class="read" href={link(q.href)}>{q.tag === "P" ? "Read what the share price assumes" : "Read the case for and against"}</a>
+				</article>
+			))}
 		</div>
 	</section>
 

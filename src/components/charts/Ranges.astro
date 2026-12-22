@@ -1,0 +1,82 @@
+---
+// Horizontal ranges on one scale, one row each, against a reference value.
+import { pence } from "../../lib/data";
+import { bars, linear, r1, type Variant } from "../../lib/chart";
+
+interface Props {
+	variant: Variant;
+	rows: { label: string; low: number; high: number; note: string }[];
+	domain: [number, number];
+	ticks: number[];
+	ref: { value: number; label: string };
+	name: string;
+	// Width of the computer layout's drawing: about the width it is shown at.
+	width?: number;
+}
+const { variant, rows, domain, ticks, ref, name, width = 720 } = Astro.props;
+const b = bars[variant];
+const [D0, D1] = domain;
+const range = (f: (typeof rows)[number]) => `${pence(f.low)} to ${pence(f.high)}`;
+const items = rows.map((f, i) => ({ ...f, i, tip: `${f.label}: ${range(f)}. ${f.note}` }));
+
+const LW = 300, R = 14, T = 34, RH = 28;
+const H = T + items.length * RH + 30;
+const layouts = [width, Math.min(820, width)].map((W, k) => {
+	const x = linear(D0, D1, LW + 10, W - R);
+	return { c: k ? "mid" : "wide", W, x, wide: items.map((f) => ({ ...f, y: T + f.i * RH, x0: r1(x(f.low)), x1: r1(x(f.high)) })) };
+});
+
+const PW = 360, PT = 30, PRH = 44;
+const PH = PT + items.length * PRH + 24;
+const px = linear(D0, D1, 0, PW);
+const narrow = items.map((f) => ({ ...f, y0: PT + f.i * PRH, x0: r1(px(f.low)), x1: r1(px(f.high)) }));
+const rx = b.round ? b.row / 2 : 0;
+---
+
+<div class="viz viz-field" data-viz>
+{layouts.map(({ c, W, x, wide }) => (
+		<svg class={c} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={name}>
+			{ticks.map((t) => (
+				<g>
+					<line class="gl" x1={r1(x(t))} x2={r1(x(t))} y1={T - 8} y2={H - 26} />
+					<text class="ax" x={r1(x(t))} y={H - 8} text-anchor="middle">{t}p</text>
+				</g>
+			))}
+			<line class="ref" x1={r1(x(ref.value))} x2={r1(x(ref.value))} y1={T - 18} y2={H - 26} />
+			<text class="ref-label" x={r1(x(ref.value)) + 6} y={T - 14}>{ref.label}</text>
+			{wide.map((f) => (
+				<g class="row">
+					<text class="lb" x="0" y={f.y + b.row / 2 + 4}>{f.label}</text>
+					<rect class="m m-accent grow-x" x={f.x0} y={f.y} width={f.x1 - f.x0} height={b.row} rx={rx} tabindex={c === "wide" ? "0" : undefined} aria-label={f.tip} data-tip={f.tip} />
+					<text class="vl end" x={f.x0 - 6} y={f.y + b.row / 2 + 4} text-anchor="end">{Math.round(f.low)}</text>
+					<text class="vl end" x={f.x1 + 6} y={f.y + b.row / 2 + 4}>{Math.round(f.high)}</text>
+				</g>
+			))}
+		</svg>
+	))}
+	<svg class="narrow" viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label={name}>
+		<line class="ref" x1={r1(px(ref.value))} x2={r1(px(ref.value))} y1={PT - 10} y2={PH - 20} />
+		<text class="ref-label" x={r1(px(ref.value)) + 6} y={PT - 14}>{ref.label}</text>
+		{narrow.map((f) => (
+			<g class="row">
+				<text class="lb" x="0" y={f.y0 + 12}>{f.label}</text>
+				<text class="vl" x={PW} y={f.y0 + 12} text-anchor="end">{Math.round(f.low)} to {Math.round(f.high)}</text>
+				<rect class="m m-accent grow-x" x={f.x0} y={f.y0 + 19} width={f.x1 - f.x0} height={b.row} rx={rx} data-tip={f.tip} />
+			</g>
+		))}
+		{[D0, D1].map((t, k) => (
+			<text class="ax" x={r1(px(t))} y={PH - 4} text-anchor={k ? "end" : "start"}>{t}p</text>
+		))}
+	</svg>
+	<details class="figures">
+		<summary>Figures</summary>
+		<table>
+			<thead><tr><th scope="col">Driver</th><th scope="col" class="n">Low</th><th scope="col" class="n">High</th><th scope="col">The driver at its 10th and 90th percentile</th></tr></thead>
+			<tbody>
+				{items.map((f) => (
+					<tr><th scope="row">{f.label}</th><td class="n">{pence(f.low, 1)}</td><td class="n">{pence(f.high, 1)}</td><td>{f.note}</td></tr>
+				))}
+			</tbody>
+		</table>
+	</details>
+</div>

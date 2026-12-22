@@ -10,10 +10,10 @@ const groups = [...new Set(checks.list.map((c) => c.group))];
 const sheets = [
 	["Background", "the company, its market, the method in brief, terms and notation"],
 	["Results", "the value per share by each method and the range of each method"],
-	["Valuation", "the main sheet: financials 2015 to 2056, free cash flow, the discounted cash flow, the reverse discounted cash flow and cross-checks (Base)"],
+	["Valuation", "the main sheet: financials 2015 to 2056, free cash flow, the discounted cash flow, what the share price implies, cross-checks and the balance sheet (Base)"],
 	["Assumptions", "every forecast driver with its sources and calculations, the share count and net debt at 31 December 2026, and the cost of capital"],
 	["Bear_and_Bull", "the Valuation sheet for the Bear and Bull scenarios"],
-	["Monte_Carlo", "1,000 runs of the Base value over seven uncertain inputs"],
+	["Monte_Carlo", "1,000 runs of the Base value over seven uncertain drivers, whose mean is the expected value of the forecast"],
 	["Comps", "multiples of 14 listed peers, three regressions and the values they imply"],
 	["Market_History", "Rightmove's price / earnings since 2007 and against Auto Trader, shareholder returns, sensitivity to gilt yields, gilt yields since 1900"],
 	["Peer_History", "Rightmove against its UK rivals, long-run growth and cash conversion of 11 peers, leaders of classifieds markets, revenue per advertiser against Auto Trader"],
@@ -21,7 +21,7 @@ const sheets = [
 	["Litigation", "the Newman claim: outcomes, probabilities and the expected cost"],
 	["Price_Data", "share prices, indices and interest rates since 2006, and peer betas"],
 	["Line_Items", "each company's reported line names against the model's"],
-	["Checks", "the 66 checks of this section"],
+	["Checks", "the checks of this section"],
 ];
 // Letters that stand for a quantity are set as maths, units and abbreviations as text.
 const variables = new Set(["f", "g", "k"]);
@@ -43,7 +43,7 @@ const abbreviations = [
 ];
 const sections = [
 	{ id: "method-workbook", title: "The workbook" },
-	{ id: "method-checks", title: "Sixty-six checks" },
+	{ id: "method-checks", title: "The checks" },
 	{ id: "method-sources", title: "Sources" },
 	{ id: "method-terms", title: "Abbreviations in charts and tables" },
 ];
@@ -83,6 +83,9 @@ const sections = [
 	<div class="prose">
 		<p>
 			The Checks sheet tests the model every time it recalculates. Reported figures must add up as the company's statements do; every free cash flow must agree between its two calculations; the forecast for 2026 and 2027 must sit within the company's guidance and, for 2026 to 2028, within the range of the analysts' forecasts; and the other methods must land near the discounted cash flow.
+		</p>
+		<p>
+			The forecast also carries a balance sheet. Net assets, rolled forward from capital expenditure, depreciation, working capital and net debt, must equal shareholders' equity, rolled forward from profit and the cash returned to shareholders, in every year to 2056 and in every scenario. The model was then tested by changing inputs, among them the tax rate, the gilt yield, guidance and the size of the claim, one at a time and together: no formula failed, and the balance sheet, the two calculations of free cash flow and the other identities held after every change.
 		</p>
 	</div>
 	<dl class="stats">

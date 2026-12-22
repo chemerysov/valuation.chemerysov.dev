@@ -1,5 +1,5 @@
 ---
-import { bridge, v, pence, signedPence, pct } from "../../lib/data";
+import { bridge, pence, signedPence } from "../../lib/data";
 import { bars, linear, r1, type Variant } from "../../lib/chart";
 
 interface Props {
@@ -13,10 +13,10 @@ interface Props {
 }
 const { variant, width = 720, price } = Astro.props;
 const b = bars[variant];
-const MAX = 1000;
+const MAX = 1100;
 const TICKS = [0, 200, 400, 600, 800, 1000];
 
-// Scenarios stand at their own values. The bridge runs from the weighted value:
+// The two tails stand at their own values. The bridge runs from the Base value:
 // a total sets the running value, a change moves it.
 let cum = 0;
 const steps = bridge.map((s, i) => {
@@ -54,12 +54,11 @@ const narrow = steps.map((s) => {
 });
 const rx = b.round ? b.column / 2 : 0;
 const rxRow = b.round ? b.row / 2 : 0;
-const weights = (["bear", "base", "bull"] as const).map((k) => pct(v.scenarios[k].weight, 0)).join(", ");
 ---
 
 <div class="viz viz-bridge" data-viz>
 {layouts.map(({ c, W, cw, wide, divider }) => (
-		<svg class={c} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The three scenario values, then the bridge in pence from their weighted value to the expected value per share">
+		<svg class={c} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The Bear and Bull values, then the bridge in pence from the Base value to the expected value per share">
 			{TICKS.map((t) => (
 				<g>
 					<line class="gl" x1={L} x2={W - R} y1={r1(y(t))} y2={r1(y(t))} />
@@ -67,8 +66,8 @@ const weights = (["bear", "base", "bull"] as const).map((k) => pct(v.scenarios[k
 				</g>
 			))}
 			<line class="divider" x1={divider} x2={divider} y1={T - 30} y2={H - B} />
-			<text class="group" x={r1((L + divider) / 2)} y={T - 24} text-anchor="middle">Scenarios, weighted {weights}</text>
-			<text class="group" x={r1((divider + W - R) / 2)} y={T - 24} text-anchor="middle">From the weighted value to the expected value</text>
+			<text class="group" x={r1((L + divider) / 2)} y={T - 24} text-anchor="middle">The two tails</text>
+			<text class="group" x={r1((divider + W - R) / 2)} y={T - 24} text-anchor="middle">From the Base value to the expected value</text>
 			{wide.slice(firstBridge, -1).map((s) => (
 				<line class="cn" x1={s.cx + b.column / 2} x2={s.cx + cw - b.column / 2} y1={s.level} y2={s.level} />
 			))}
@@ -91,9 +90,9 @@ const weights = (["bear", "base", "bull"] as const).map((k) => pct(v.scenarios[k
 			))}
 		</svg>
 	))}
-	<svg class="narrow" viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label="The three scenario values, then the bridge in pence from their weighted value to the expected value per share">
-		<text class="group" x="0" y={PT - 22}>Scenarios</text>
-		<text class="group" x="0" y={PT + firstBridge * RH + GAP - 22}>From the weighted value</text>
+	<svg class="narrow" viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label="The Bear and Bull values, then the bridge in pence from the Base value to the expected value per share">
+		<text class="group" x="0" y={PT - 22}>The two tails</text>
+		<text class="group" x="0" y={PT + firstBridge * RH + GAP - 22}>From the Base value</text>
 		<line class="ref" x1={r1(x(price))} x2={r1(x(price))} y1={PT - 38} y2={PH - 22} />
 		<text class="ref-label" x={r1(x(price)) + 6} y={PT - 22}>Share price {pence(price, 1)}</text>
 		{narrow.map((s) => (

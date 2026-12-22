@@ -1,0 +1,256 @@
+---
+// The opening part of the full report: the assumptions that carry the value,
+// each with the case for and against, the position taken and what the share
+// price implies.
+import Section from "./Section.astro";
+import Figure from "./Figure.astro";
+import Ranges from "../charts/Ranges.astro";
+import { v, pct, pence, plain, gbpbn, at, A0 } from "../../lib/data";
+import { claim } from "../../lib/copy";
+
+const I = v.implied;
+const A = v.assumptions;
+const T = v.takeRate;
+const S = v.scenarios;
+const base = S.base.value;
+const short: Record<string, string> = {
+	"Average revenue per advertiser (ARPA) growth from 2028E (starting rate of its decay)": "Growth of revenue per advertiser from 2028",
+	"Decay rate k of average revenue per advertiser (ARPA) growth": "How fast that growth slows",
+	"Terminal growth rate": "Growth after 2056",
+	"Growth of Agency advertisers": "Growth in the number of agency branches",
+	"Other operating costs as % of revenue": "Other operating costs",
+	"Weighted average cost of capital (WACC)": "Discount rate",
+	"Fade of the excess margin a year": "Yearly loss of the excess margin",
+};
+const fmt = (d: (typeof v.oneAtATime)[number]) => (d.driver.startsWith("Decay") ? `${plain(d.low, 3)} and ${plain(d.high, 3)}` : `${pct(d.low, 2)} and ${pct(d.high, 2)}`);
+const drivers = v.oneAtATime
+	.map((d) => ({ label: short[d.driver] ?? d.driver, low: Math.min(d.valueLow, d.valueHigh), high: Math.max(d.valueLow, d.valueHigh), note: fmt(d) }))
+	.sort((a, b) => b.high - b.low - (a.high - a.low));
+const width = (label: string) => {
+	const d = drivers.find((x) => x.label === label)!;
+	return d.high - d.low;
+};
+const arpa = v.drivers.agencyArpaGrowth.base;
+const arpa27 = at(arpa, 2027, A0), arpa36 = at(arpa, 2036, A0);
+const hist = v.arpaHistory;
+const arpaCagr = (hist.at(-1)!.rightmove / hist.find((h) => h.year === 2015)!.rightmove) ** (1 / (hist.at(-1)!.year - 2015)) - 1;
+const adv = v.drivers.advertiserGrowth;
+const sections = [
+	{ id: "q-map", title: "What moves the value, and what the share price assumes" },
+	{ id: "q-pricing", title: "How long can revenue per advertiser outgrow the economy?" },
+	{ id: "q-ai", title: "Do AI assistants take the search away from the portal?" },
+	{ id: "q-rate", title: "What is the right discount rate?" },
+	{ id: "q-housing", title: "Do advertisers stay through a housing downturn?" },
+	{ id: "q-events", title: "The claim and a bid: how much are two events worth?" },
+];
+---
+
+<header class="chapter-head" id="questions">
+	<p class="kicker"><span class="marker" aria-hidden="true"></span>Before the sections</p>
+	<h1>The questions that decide the value</h1>
+	<p class="finding">
+		{claim(
+			drivers[0].label === "Growth of revenue per advertiser from 2028" && I.dcf < base && I.growth < I.baseGrowth && I.wacc > v.wacc && I.fade > v.fade,
+			`Five assumptions carry the valuation. The largest is how long Rightmove can raise the revenue it earns from each advertiser faster than the economy grows. On each of them the share price assumes a little less than the Base scenario: revenue growth of ${pct(I.growth)} a year to 2036 against ${pct(I.baseGrowth)}, or a discount rate of ${pct(I.wacc, 2)} against ${pct(v.wacc, 2)}, or a loss of the excess margin of ${pct(I.fade, 2)} a year against ${pct(v.fade, 2)}.`,
+		)}
+	</p>
+	<ol class="contents" aria-label="Contents of this part">
+		{sections.map((s, i) => (
+			<li><a href={`#${s.id}`}><span>Q{i}</span><span>{s.title}</span></a></li>
+		))}
+	</ol>
+</header>
+
+<Section id="q-map" no="Q0" title={sections[0].title}>
+	<div class="prose">
+		<p>
+			The ten sections that follow build the forecast line by line. Most of those lines hardly move the result. This part takes the few that do, sets out the evidence on both sides of each, and says where the Base scenario stands and why.
+		</p>
+		<p>
+			{claim(
+				width("Growth of revenue per advertiser from 2028") > width("Discount rate") && width("Discount rate") > width("Other operating costs") * 5,
+				`Figure 0.1 moves one driver at a time to its 10th and 90th percentile and leaves the others at Base. Growth of revenue per advertiser moves the value per share by ${pence(width("Growth of revenue per advertiser from 2028"), 0)}, the discount rate by ${pence(width("Discount rate"), 0)}, and the loss of the excess margin, the number of branches and growth after 2056 by ${pence(Math.min(width("Yearly loss of the excess margin"), width("Growth in the number of agency branches"), width("Growth after 2056")), 0)} to ${pence(Math.max(width("Yearly loss of the excess margin"), width("Growth in the number of agency branches"), width("Growth after 2056")), 0)} each. Operating costs and the speed at which growth slows move it by ${pence(Math.max(width("Other operating costs"), width("How fast that growth slows")), 0)} or less.`,
+			)}
+		</p>
+	</div>
+	<Figure no="0.1" title="Value per share with one driver at its 10th or 90th percentile" unit="pence, before the Newman claim and without a bid" source="The workbook, sheet Monte_Carlo. Each range is the spread of one estimate, measured on the Assumptions sheet; every other driver stays at Base.">
+		<Ranges variant="drafting" rows={drivers} domain={[400, 750]} ticks={[400, 500, 600, 700]} ref={{ value: base, label: `Base ${pence(base, 0)}` }} name="The range of the Base value per share as each of seven drivers moves from its 10th to its 90th percentile" width={1120} />
+	</Figure>
+	<div class="prose">
+		<p>
+			The share price says what investors assume in total. Taking out what the model adds for the claim, the chance of a bid and the spread of outcomes, the price of {pence(v.price, 1)} stands for a Base value of {pence(I.dcf, 0)}, against the {pence(base, 0)} calculated. The table shows how far each of three assumptions would have to move, alone, to close that gap.
+		</p>
+	</div>
+	<div class="schedule-wrap">
+		<table class="schedule">
+			<caption class="sr-only">What the share price implies, one assumption at a time</caption>
+			<thead>
+				<tr><th scope="col">Assumption</th><th scope="col" class="n">Base</th><th scope="col" class="n">Implied</th></tr>
+			</thead>
+			<tbody>
+				<tr><th scope="row">Revenue growth a year, 2026 to 2036</th><td class="n">{pct(I.baseGrowth)}</td><td class="n">{pct(I.growth)}</td></tr>
+				<tr><th scope="row">Discount rate</th><td class="n">{pct(v.wacc, 2)}</td><td class="n">{pct(I.wacc, 2)}</td></tr>
+				<tr><th scope="row">Equity risk premium</th><td class="n">{pct(A.erp, 2)}</td><td class="n">{pct(I.erp, 2)}</td></tr>
+				<tr><th scope="row">Loss of the excess margin, a year</th><td class="n">{pct(v.fade, 2)}</td><td class="n">{pct(I.fade, 2)}</td></tr>
+			</tbody>
+		</table>
+	</div>
+	<p class="fig-source"><b>Source</b>The workbook, sheet Valuation, Market-implied expectations. Each implied figure is solved with everything else as in Base; the equity risk premium is the one that goes with the implied discount rate at the same beta and risk-free rate.</p>
+</Section>
+
+<Section id="q-pricing" no="Q1" title={sections[1].title}>
+	<div class="prose">
+		<p>
+			<b>What the model assumes.</b> Revenue per advertiser follows guidance in 2027, a rise of £100 to £110 a month, which is {pct(arpa27)} for agents. From 2028 the part of its growth above the economy's long-run rate shrinks by the same share every year, halving about every {plain(A.decay.halfLife[1], 1)} years, so that growth is {pct(arpa36)} in 2036. With the number of advertisers nearly flat, revenue grows {pct(I.baseGrowth)} a year from 2026 to 2036.
+		</p>
+	</div>
+	<div class="parts">
+		<article>
+			<h3><span class="tag">Pro</span>Growth could stay higher</h3>
+			<p>Revenue per advertiser grew {pct(arpaCagr)} a year from 2015 to 2025, and by 8% for agents in the first half of 2026. The company describes that growth as led by products, not list prices: agents bought 14% more products per branch, and 36% of independent agents were on the top package.</p>
+			<p>
+				{claim(T.share < 0.05, `The fees are small against what agents earn. A branch pays Rightmove about £${plain(Math.round(T.fee / 100) * 100, 0)} a year, some ${pct(T.share, 0)} of the revenue of an average UK estate agency office.`)} Retention of agents was 92% in the ten months to October 2026. REA Group, in a market where sellers pay for listings, raised the revenue from each listing by 13% in its last financial year.
+			</p>
+		</article>
+		<article>
+			<h3><span class="tag">Con</span>Growth could fade sooner</h3>
+			<p>The company cut its guidance for revenue growth in 2026 twice, from 8% to 10% down to 6% to 7%, and guides 2027 no higher. A rise of the same £100 to £110 each year is a falling rate of growth.</p>
+			<p>Auto Trader, the closest listed parallel, raised the revenue from each car dealer by only 1.4% in its latest half-year, and Hemnet's revenue fell 22% in nine months as competition rose. The Newman claim shows how some agents regard the fees, and CoStar has offered agents free trial listings on OnTheMarket. Sales agreed were 9% lower than a year before in the autumn of 2026.</p>
+		</article>
+	</div>
+	<div class="prose">
+		<p>
+			<b>The position.</b> Base takes guidance at its word for 2027 and then lets the growth above the economy's rate decay at the speed measured on Rightmove's and Auto Trader's own history. That is close to what the guidance itself describes: a fixed rise in pounds is {pct(arpa27, 0)} now and about 4% in ten years. It does not assume a return to the 8% of the last decade, which the guidance cuts no longer support, nor a stall, which neither retention nor the take-up of products yet shows.
+		</p>
+		<p>
+			{claim(
+				T.share2036[1] > T.share && T.share2056[1] < 0.055 && T.share2056[0] < T.share && v.belowConsensus.revenue2027 && v.belowConsensus.revenue2028,
+				`Two checks bound it. If agents' own revenue grows with the economy, Base lifts Rightmove's part of it from ${pct(T.share)} to ${pct(T.share2036[1])} by 2036 and ${pct(T.share2056[1])} by 2056, a modest further claim on its customers; Bull takes it to ${pct(T.share2056[2])} and Bear lets it fall to ${pct(T.share2056[0])}. And Base revenue is below the mean of analysts' forecasts for 2027 and 2028, within their range.`,
+			)}
+		</p>
+		<p>
+			<b>What the share price implies.</b> Revenue growth of {pct(I.growth)} a year from 2026 to 2036, {plain((I.baseGrowth - I.growth) * 100, 1)} percentage points below Base. Investors are assuming that growth fades somewhat faster than its history says.
+		</p>
+	</div>
+	<p class="fig-source"><b>Sources</b>Rightmove half-year results (31 July 2026), trading update (6 November 2026) and investor update (7 November 2025); Auto Trader and Hemnet results; REA Group annual report 2026; agents' revenue from IBISWorld and office counts from NOMIS. The workbook, Assumptions section 5; detail in <a href="#revenue">section 2</a>.</p>
+</Section>
+
+<Section id="q-ai" no="Q2" title={sections[2].title}>
+	<div class="prose">
+		<p>
+			<b>What the model assumes.</b> Rightmove earns an operating margin far above an ordinary company's {pct(v.ordinaryMargin)} because buyers start their search there. The model treats that lead as something that can be lost: from 2028 the margin above the ordinary level shrinks by {pct(v.fade, 2)} of itself each year, the rate at which the leading property and car portals of 13 countries lost the lead between 2010 and 2025 ({v.leaders.overtakes} times in {v.leaders.marketYears} market-years). The cost of responding is in the forecast too: about £60m of investment over 2026 to 2028.
+		</p>
+	</div>
+	<div class="parts">
+		<article>
+			<h3><span class="tag">Pro</span>The threat is real</h3>
+			<p>If buyers ask an assistant and not a portal, the portal becomes a supplier of listings and loses the audience it charges for. JPMorgan's analysts argued in November 2025 that generative AI was beginning to affect classifieds and that incumbents would have to spend materially more to keep their place; by UBS's count, listed classifieds lost about 40% of their market value in the six months to February 2026.</p>
+			<p>Rightmove's own figures are not all reassuring. Time spent on the platform was 8.4bn minutes in the first half of 2026, against 9.1bn a year before, and its margin guidance fell with the investment plan.</p>
+		</article>
+		<article>
+			<h3><span class="tag">Con</span>The portal is hard to route around</h3>
+			<p>Less than 1% of Rightmove's traffic arrives from AI assistants, and more than 85% comes direct or through its own name. The listings belong to agents, who pay Rightmove for enquiries, so an assistant has to draw on the portal or rebuild its coverage agent by agent. When Jefferies' analysts built a search agent in September 2026, it took most of its property results from Rightmove and almost none from agents' own sites.</p>
+			<p>A home is searched for rarely and at high stakes, with weeks of repeated visits. The record used for the fade already contains technology shifts, the move to mobile among them, and three leaders that lost.</p>
+		</article>
+	</div>
+	<div class="prose">
+		<p>
+			<b>The position.</b> Base keeps the historical rate. The evidence so far is of a cost, which the forecast carries, and not of lost audience or lost pricing; UBS's analysts reached the same split in February 2026, judging the risk to lie in margins more than in disintermediation. The uncertainty is in the spread: the simulation draws the yearly loss between {pct(v.oneAtATime.find((d) => d.driver.startsWith("Fade"))!.low, 2)} and {pct(v.oneAtATime.find((d) => d.driver.startsWith("Fade"))!.high, 2)} at its 10th and 90th percentiles, worth {pence(width("Yearly loss of the excess margin"), 0)} a share.
+		</p>
+		<p>
+			<b>What the share price implies.</b>
+			{claim(
+				I.fade > v.fade && I.fade < v.fadeRange.high,
+				` A loss of ${pct(I.fade, 2)} of the excess margin a year, which leaves ${pct(I.fadeLeft, 0)} of it in 2056 against ${pct((1 - v.fade) ** 29, 0)} in Base. Investors are pricing leaders that lose the lead about ${pct(I.fade / v.fade - 1, 0)} more often than they did in the fifteen years before AI assistants, still inside the range the record allows.`,
+			)}
+		</p>
+	</div>
+	<p class="fig-source"><b>Sources</b>Rightmove trading update (6 November 2026), half-year results and investor update. The analysts' views are taken from press reports of their notes and are not the source of any figure. The workbook, Assumptions section 11 and Peer_History section 4; detail in <a href="#costs">section 3</a>.</p>
+</Section>
+
+<Section id="q-rate" no="Q3" title={sections[3].title}>
+	<div class="prose">
+		<p>
+			<b>What the model assumes.</b> A weighted average cost of capital of {pct(v.wacc, 2)}: a cost of equity of {pct(v.costOfEquity, 2)} and a little debt. Growth after 2056 is {pct(v.terminalGrowth)} a year, the 2% inflation target plus the 1.4% productivity growth that the Office for Budget Responsibility assumes for the long run.
+		</p>
+	</div>
+	<div class="parts">
+		<article>
+			<h3><span class="tag">Hi</span>The case for a higher rate</h3>
+			<p>Gilts yield {pct(A.gilt10, 1)}, more than in most of the last twenty years, and Zoopla's owner tests its goodwill at a rate equal to about {pct(A.zooplaRate * 0.75, 1)} after tax. A beta measured on past prices cannot see a risk as new as AI.</p>
+			<p>On growth, the Office for Budget Responsibility's five-year forecast of October 2026 has productivity growing 1.1% a year, not 1.4%.</p>
+		</article>
+		<article>
+			<h3><span class="tag">Lo</span>The case for a lower rate</h3>
+			<p>
+				{claim(A.damodaranWacc < v.wacc && A.costOfEquityMature < v.costOfEquity, `Damodaran's figure for European internet software companies is ${pct(A.damodaranWacc, 2)}. The plain gilt yield with the premium of a mature market gives a cost of equity of ${pct(A.costOfEquityMature, 2)}, below the ${pct(v.costOfEquity, 2)} used.`)}
+			</p>
+			<p>Rightmove's revenue is subscriptions and fell in only two of the last nineteen years.</p>
+		</article>
+	</div>
+	<div class="prose">
+		<p>
+			<b>The position.</b>
+			{claim(
+				A.costOfEquityDouble > v.costOfEquity,
+				` The premium used for UK shares includes a premium for the UK's own credit risk, so the same risk is taken out of the gilt yield; counting it in both would give ${pct(A.costOfEquityDouble, 2)} and understate the value. Of the two consistent treatments the model uses the higher. AI risk is carried in the cash flows, through the fade, and not added to the rate a second time.`,
+			)}
+		</p>
+		<p>
+			<b>What the share price implies.</b> A discount rate of {pct(I.wacc, 2)}, {plain((I.wacc - v.wacc) * 100, 2)} percentage points above the one used, or an equity risk premium of {pct(I.erp, 2)} in place of {pct(A.erp, 2)}. A gap that small is within the error of any estimate of the premium.
+		</p>
+	</div>
+	<p class="fig-source"><b>Sources</b>Bank of England; Damodaran, January 2026; Office for Budget Responsibility, Fiscal risks and sustainability (July 2026) and Economic and fiscal outlook (October 2026). The workbook, Assumptions sections 2 and 10; detail in <a href="#cost-of-capital">section 5</a>.</p>
+</Section>
+
+<Section id="q-housing" no="Q4" title={sections[4].title}>
+	<div class="prose">
+		<p>
+			<b>What the model assumes.</b> Agents pay per branch and housebuilders per development, whatever they sell. Base lets the number of agency branches grow {pct(at(adv.base, 2030, A0), 1)} a year, as it did from 2013 to 2025, and has developments fall in 2026 and 2027 before they grow again.
+		</p>
+	</div>
+	<div class="parts">
+		<article>
+			<h3><span class="tag">Pro</span>Subscriptions ride out the cycle</h3>
+			<p>
+				{claim(v.market.homesCorrelationExCovid < 0.6, `From 2007 to 2025 Rightmove's revenue fell in two years, 2009 and 2020, while the number of homes sold fell in many more; outside the pandemic years the correlation of its revenue growth with the growth of homes sold is ${plain(v.market.homesCorrelationExCovid, 2)}.`)} Branch numbers fell by less than 2% across 2022 and 2023, when mortgage rates more than doubled, and have risen since.
+			</p>
+		</article>
+		<article>
+			<h3><span class="tag">Con</span>This downturn is not over</h3>
+			<p>In November 2026 the company reported buyer demand 10% and sales agreed 9% below a year before, five-year fixed mortgages at 5.5% and 6% fewer developments than at the start of the year. Savills expects house prices and sales to fall again in 2027 and to recover from 2028. Agents with less income close branches and buy fewer products.</p>
+		</article>
+	</div>
+	<div class="prose">
+		<p>
+			<b>The position.</b> Base follows the guided fall in developments and holds branches flat, in line with the "broadly flat" membership the company guides for 2027. The risk is in the spread, {pct(v.oneAtATime.find((d) => d.driver.startsWith("Growth of Agency"))!.low, 1)} to {pct(v.oneAtATime.find((d) => d.driver.startsWith("Growth of Agency"))!.high, 1)} a year, worth {pence(width("Growth in the number of agency branches"), 0)} a share: a decade of shrinking branch numbers costs about as much as a decade of lost pricing power would.
+		</p>
+	</div>
+	<p class="fig-source"><b>Sources</b>Rightmove trading update (6 November 2026); Savills residential forecast (November 2026); HM Revenue and Customs property transactions. The workbook, Assumptions section 3 and Market_History section 7; detail in <a href="#revenue">section 2</a>.</p>
+</Section>
+
+<Section id="q-events" no="Q5" title={sections[5].title}>
+	<div class="prose">
+		<p>
+			<b>What the model assumes.</b> Two events sit outside the forecast. The Newman claim, a £1.6bn collective action over Rightmove's fees, takes {pence(v.newman, 0)} a share off the value in expectation. The chance of a takeover bid, put at {pct(v.bidProbability)} within two years at {pence(v.bidPrice, 0)}, adds {pence(v.expected - v.standalone, 0)}.
+		</p>
+	</div>
+	<div class="parts">
+		<article>
+			<h3><span class="tag">A</span>Small odds, large stake</h3>
+			<p>
+				{claim(v.claim.trialAndLose < 0.15, `Claimants have won one of six trials at the Competition Appeal Tribunal, and two recent claims of excessive prices failed. The chance that this one reaches trial and succeeds is put at ${pct(v.claim.trialAndLose, 0)}. Most of the expected cost comes from what the model assumes would follow: lower fees from then on.`)} The tribunal heard the application to certify the claim in November 2026 and had not ruled by 22 December 2026.
+			</p>
+		</article>
+		<article>
+			<h3><span class="tag">B</span>An activist, but few buyers</h3>
+			<p>Sachem Head, reported to hold about 9%, is pressing for a sale, and REA Group offered the equivalent of 781p in 2024. Against that, REA walked away, the owners of the two rival portals could not expect clearance, and a buyout would need about {gbpbn(v.bid.totalPrice, 1)}. The model therefore multiplies the probability that activism usually brings by {plain(v.takeover.buyers, 1)}.</p>
+		</article>
+	</div>
+	<div class="prose">
+		<p>
+			<b>The position.</b> Both are valued from the record of comparable cases and kept apart from the forecast, so that a reader who disagrees can take either out: without the bid the value is {pence(v.standalone, 0)}, and without either it is {pence(v.expectedDcf, 0)}.
+		</p>
+	</div>
+	<p class="fig-source"><b>Sources</b>Competition Appeal Tribunal, case 1771/7/7/26; Reuters (13 November 2026); REA Group announcements (September 2024). The workbook, sheets Litigation and Takeover; detail in <a href="#claims-and-bids">section 9</a>.</p>
+</Section>

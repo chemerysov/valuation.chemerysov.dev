@@ -40,7 +40,7 @@ const sections = [
 	sheets="Assumptions section 10, Price_Data, Market_History"
 	finding={claim(
 		Math.abs(wacc - v.wacc) < 0.0001,
-		`The cash flows are discounted at ${pct(v.wacc, 2)}: a cost of equity of ${pct(v.costOfEquity, 2)} from the 10-year gilt yield, Damodaran's equity risk premium for the UK and a beta of ${x(v.beta)}, and a small amount of debt. Four other estimates give between ${pct(Math.min(...alternatives.map((a) => a.value)), 1)} and ${pct(Math.max(...alternatives.map((a) => a.value)), 1)}.`,
+		`The cash flows are discounted at ${pct(v.wacc, 2)}: a cost of equity of ${pct(v.costOfEquity, 2)} from the 10-year gilt yield less the UK's default spread, Damodaran's equity risk premium for the UK and a beta of ${x(v.beta)}, and a small amount of debt. The share price implies ${pct(v.implied.wacc, 2)}. Four other estimates give between ${pct(Math.min(...alternatives.map((a) => a.value)), 1)} and ${pct(Math.max(...alternatives.map((a) => a.value)), 1)}.`,
 	)}
 	sections={sections}
 />
@@ -48,12 +48,18 @@ const sections = [
 <Section id="coc-rf" no="5.1" title={sections[0].title}>
 	<div class="prose">
 		<p>
-			The risk-free rate is the par yield of 10-year gilts, UK government bonds, on 27 November 2026: {pct(A.riskFree, 2)}, the usual choice (Koller, Goedhart and Wessels, Valuation; Damodaran). The 20-year yield was {pct(A.gilt20, 2)}.
+			The par yield of 10-year gilts, UK government bonds, was {pct(A.gilt10, 2)} on 27 November 2026, and the 20-year yield {pct(A.gilt20, 2)}. The 10-year bond is the usual starting point (Koller, Goedhart and Wessels, Valuation; Damodaran).
+		</p>
+		<p>
+			{claim(
+				Math.abs(A.gilt10 - A.defaultSpread - A.riskFree) < 1e-6 && A.costOfEquityDouble > v.costOfEquity && v.costOfEquity > A.costOfEquityMature,
+				`The risk-free rate used is ${pct(A.riskFree, 2)}: that yield less ${pct(A.defaultSpread, 2)}, the default spread of a government rated Aa3. The equity risk premium below already contains a premium for the UK built from the same spread, so leaving the spread in the gilt yield as well would count the UK's default risk twice and give a cost of equity of ${pct(A.costOfEquityDouble, 2)}. The two consistent treatments are close: the spread taken out of the yield and kept in the premium, ${pct(v.costOfEquity, 2)}, which is used here as the higher of the two, or the plain gilt yield with the premium of a mature market, ${pct(A.costOfEquityMature, 2)}.`,
+			)}
 		</p>
 		<p>
 			{claim(
 				m.giltAbove < 0.5,
-				`Against history the yield is ordinary: long gilts yielded ${pct(m.giltMean, 1)} on average from 1900 to 2025, and more than today's rate in ${pct(m.giltAbove, 0)} of those years. The rate used is the market's, not the history's; the history only shows that it is not an outlier.`,
+				`Against history the gilt yield is ordinary: long gilts yielded ${pct(m.giltMean, 1)} on average from 1900 to 2025, and more than today's 10-year yield in ${pct(m.giltAbove, 0)} of those years.`,
 			)}
 		</p>
 	</div>
@@ -64,7 +70,7 @@ const sections = [
 				{ label: "Long gilts", values: gilts.map((g) => g.longGilt), style: "actual", dots: true },
 				{ label: "Bank Rate", values: gilts.map((g) => g.bankRate), style: "second", dots: true },
 			]}
-			refs={[{ value: A.riskFree, label: `10-year gilts, 27 November 2026, ${pct(A.riskFree, 2)}`, at: "start" }]}
+			refs={[{ value: A.gilt10, label: `10-year gilts, 27 November 2026, ${pct(A.gilt10, 2)}`, at: "start" }]}
 			y={{ min: 0, max: 0.14, ticks: [0, 0.04, 0.08, 0.12] }}
 			format={(v) => pct(v, 1)}
 			tickFormat={(v) => pct(v, 0)}
@@ -80,7 +86,10 @@ const sections = [
 <Section id="coc-erp" no="5.2" title={sections[1].title}>
 	<div class="prose">
 		<p>
-			The equity risk premium is Damodaran's for the UK, January 2026: the premium for a mature stock market implied by share prices at the start of 2026, {pct(A.erpMature, 2)}, plus {pct(A.erpCountry, 2)} for the UK from its credit rating (Moody's Aa3), {pct(A.erp, 2)} in all. Measured from credit default swap prices instead, the UK's extra premium would be 0.35%.
+			The equity risk premium is Damodaran's for the UK, January 2026: the premium for a mature stock market implied by share prices at the start of 2026, {pct(A.erpMature, 2)}, plus a country premium of {pct(A.erpCountry, 2)} for the UK, its default spread scaled up by the volatility of shares relative to government bonds, {pct(A.erp, 2)} in all. Measured from credit default swap prices instead, the country premium would be 0.35%.
+		</p>
+		<p>
+			The share price offers a check on the premium. At the Base cash flows, the discount rate at which the value equals the value the share price implies is {pct(v.implied.wacc, 2)}, a cost of equity of {pct(v.implied.costOfEquity, 2)} and, at the same beta and risk-free rate, an equity risk premium of {pct(v.implied.erp, 2)} against the {pct(A.erp, 2)} used (section 1).
 		</p>
 	</div>
 </Section>

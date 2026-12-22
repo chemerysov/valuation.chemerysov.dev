@@ -1233,6 +1233,9 @@ math.tml-display {
 	.print-only {
 		display: block;
 	}
+	.parts {
+		break-inside: avoid;
+	}
 	.print-meta {
 		margin-top: 14px;
 		max-width: none;

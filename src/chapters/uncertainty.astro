@@ -1,21 +1,19 @@
 ---
 import ChapterHead from "../components/report/ChapterHead.astro";
-import Tex from "../components/report/Tex.astro";
-import { tex, n } from "../lib/math";
+import { tex } from "../lib/math";
 import Section from "../components/report/Section.astro";
 import Figure from "../components/report/Figure.astro";
-import How from "../components/report/How.astro";
 import BarChart from "../components/charts/BarChart.astro";
 import Runs from "../components/charts/Runs.astro";
 import { v, pct, pence, plain } from "../lib/data";
 import { claim } from "../lib/copy";
 
 const S = v.scenarios;
-const weighted = S.bear.weight * S.bear.value + S.base.weight * S.base.value + S.bull.weight * S.bull.value;
 const R = v.runStats;
 const inputs = v.monteCarloInputs;
+const ARPA = "Average revenue per advertiser (ARPA) growth, starting rate of the decay";
 const shortName: Record<string, string> = {
-	"Average revenue per advertiser (ARPA) growth 2027E": "Growth of agency revenue per advertiser, 2027",
+	[ARPA]: "Growth of agency revenue per advertiser from 2028, starting rate",
 	"Decay rate k of average revenue per advertiser (ARPA) growth": "Decay rate of that growth",
 	"Terminal growth rate": "Terminal growth rate",
 	"Growth of Agency advertisers a year": "Growth of agency advertisers, a year",
@@ -25,18 +23,18 @@ const shortName: Record<string, string> = {
 };
 // HTML, since some hold a formula.
 const basis: Record<string, string> = {
-	"Average revenue per advertiser (ARPA) growth 2027E": "standard error of the regression of each year's growth on the year before (section 2)",
+	[ARPA]: "standard error of the regression of each year's growth on the year before (section 2)",
 	"Decay rate k of average revenue per advertiser (ARPA) growth": "half the difference between the rates of Rightmove and Auto Trader",
-	"Terminal growth rate": `${tex(String.raw`(\text{Bull} - \text{Bear}) / (2 \times 1.28)`)}, since Bear and Bull are the 10th and 90th percentiles`,
+	"Terminal growth rate": `${tex(String.raw`(\text{Bull} - \text{Bear}) / (2 \times 1.28)`)}`,
 	"Growth of Agency advertisers a year": "standard error of a ten-year mean",
 	"Other operating costs as % of revenue": tex(String.raw`(\text{Bear} - \text{Bull}) / (2 \times 1.28)`),
 	"Weighted average cost of capital (WACC)": "standard deviation of the adjusted beta, multiplied by the equity risk premium and by equity's share of the capital",
 	"Fade of the excess operating margin a year": `${tex(String.raw`(\text{Bear} - \text{Bull}) / (2 \times 1.28)`)}; a draw below zero counts as no fade`,
 };
 const sections = [
-	{ id: "uncertainty-scenarios", title: "Three scenarios and their weights" },
+	{ id: "uncertainty-scenarios", title: "Three scenarios" },
 	{ id: "uncertainty-runs", title: "A thousand runs" },
-	{ id: "uncertainty-compare", title: "Why the two ranges differ" },
+	{ id: "uncertainty-compare", title: "Why the expected value comes from the runs" },
 ];
 ---
 
@@ -44,8 +42,8 @@ const sections = [
 	slug="uncertainty"
 	sheets="Assumptions section 1, Bear_and_Bull, Monte_Carlo"
 	finding={claim(
-		Math.abs(weighted - v.weighted) < 0.01 && R.p10 > S.bear.value && R.p90 < S.bull.value,
-		`Weighted 30%, 40% and 30%, the three scenarios give ${pence(v.weighted, 1)} a share, above Base because Bull is further from Base than Bear. A simulation of 1,000 runs with seven inputs drawn at random puts 80% of the values between ${pence(R.p10, 0)} and ${pence(R.p90, 0)}, a narrower range than Bear to Bull.`,
+		Math.abs(R.mean - v.expectedDcf) < 0.01 && R.p10 > S.bear.value && R.p90 < S.bull.value && R.mean > S.base.value,
+		`The expected value of the forecast is ${pence(v.expectedDcf, 1)} a share: the mean of 1,000 runs in which seven drivers are drawn at random. It is above Base, ${pence(S.base.value, 1)}, because growth compounds. Bear and Bull, ${pence(S.bear.value, 0)} and ${pence(S.bull.value, 0)}, put every driver at its 10th or 90th percentile at once and mark the tails; 80% of the runs fall between ${pence(R.p10, 0)} and ${pence(R.p90, 0)}.`,
 	)}
 	sections={sections}
 />
@@ -53,50 +51,39 @@ const sections = [
 <Section id="uncertainty-scenarios" no="7.1" title={sections[0].title}>
 	<div class="prose">
 		<p>
-			Bear, Base and Bull stand for the 10th, 50th and 90th percentiles of the outcomes. Swanson's rule weights such points 30%, 40% and 30%, which gives the mean of a normal distribution exactly and 98.5% of its variance (Keefer and Bodily, Management Science, 1983). The weighted value is the expected value of the forecast; the Newman claim and a possible bid are added to it in section 9.
+			Base sets every driver at its central estimate. Where a driver has a measured spread, Bear and Bull sit 1.28 standard errors below and above Base, the 10th and 90th percentiles of a normal distribution; elsewhere they take the two ends of a range, such as a confidence interval, the ends of guidance or, for the New Growth initiatives, none and all of REA Group's share. The year 2027 is guided, so the scenarios part from 2028.
 		</p>
 	</div>
-	<Figure no="7.1" title="Value per share by scenario" unit="pence, before the Newman claim" source="The workbook, sheets Valuation and Bear_and_Bull; weights from Assumptions section 1.">
+	<Figure no="7.1" title="Value per share by scenario" unit="pence, before the Newman claim" source="The workbook, sheets Valuation, Bear_and_Bull and Monte_Carlo.">
 		<BarChart
 			items={[
-				{ label: `Bear, weight ${pct(S.bear.weight, 0)}`, value: S.bear.value, style: "plain" },
-				{ label: `Base, weight ${pct(S.base.weight, 0)}`, value: S.base.value, style: "plain" },
-				{ label: `Bull, weight ${pct(S.bull.weight, 0)}`, value: S.bull.value, style: "plain" },
-				{ label: "Weighted", value: v.weighted, style: "accent", group: "weighted" },
+				{ label: "Bear: every driver at its 10th percentile", value: S.bear.value, style: "plain" },
+				{ label: "Base: every driver at its central estimate", value: S.base.value, style: "plain" },
+				{ label: "Bull: every driver at its 90th percentile", value: S.bull.value, style: "plain" },
+				{ label: "Expected: the mean of 1,000 runs", value: v.expectedDcf, style: "accent", group: "weighted" },
 			]}
-			domain={[0, 1000]}
+			domain={[0, 1100]}
 			ticks={[0, 250, 500, 750, 1000]}
 			ref={{ value: v.price, label: `Share price ${pence(v.price, 1)}` }}
 			format={(x) => pence(x, 1)}
 			tickFormat={(x) => plain(x)}
-			name="Value per share in the Bear, Base and Bull scenarios and weighted"
+			name="Value per share in the Bear, Base and Bull scenarios, and the expected value"
 			width={1120}
 		/>
 	</Figure>
-	<How>
-		<Tex display tex={String.raw`${n(pct(S.bear.weight, 0))} \times ${n(pence(S.bear.value, 1))} + ${n(pct(S.base.weight, 0))} \times ${n(pence(S.base.value, 1))} + ${n(pct(S.bull.weight, 0))} \times ${n(pence(S.bull.value, 1))} = ${n(pence(v.weighted, 1))}`}
-			lines={[
-				String.raw`${n(pct(S.bear.weight, 0))} \times ${n(pence(S.bear.value, 1))}`,
-				String.raw`\quad {} + ${n(pct(S.base.weight, 0))} \times ${n(pence(S.base.value, 1))}`,
-				String.raw`\quad {} + ${n(pct(S.bull.weight, 0))} \times ${n(pence(S.bull.value, 1))}`,
-				String.raw`\quad {} = ${n(pence(v.weighted, 1))}`,
-			]}
-		/>
-		<p>Where an input has a measured spread, Bear and Bull sit 1.28 standard deviations below and above Base, the 10th and 90th percentiles of a normal distribution. Elsewhere they take the ends of a range: the two ends of a confidence interval, the higher and lower of two estimates or, for the New Growth initiatives, none and all of REA Group's share.</p>
-	</How>
 </Section>
 
 <Section id="uncertainty-runs" no="7.2" title={sections[1].title}>
 	<div class="prose">
 		<p>
-			The simulation revalues the Base scenario 1,000 times. In each run seven inputs are drawn from normal distributions around their Base values, with spreads measured from the same evidence as Bear and Bull, and revenue, free cash flow and the terminal value to 2056 are recalculated from them. With every draw at zero, a run gives exactly the Base value.
+			The simulation revalues the Base scenario 1,000 times. In each run seven drivers are drawn from normal distributions around their Base values, with the same spreads as Bear and Bull, and revenue, free cash flow and the terminal value to 2056 are recalculated from them. With every draw at zero, a run gives exactly the Base value.
 		</p>
 	</div>
 	<div class="schedule-wrap">
 		<table class="schedule">
-			<caption class="sr-only">The seven inputs drawn at random</caption>
+			<caption class="sr-only">The seven drivers drawn at random</caption>
 			<thead>
-				<tr><th scope="col">Input</th><th scope="col" class="n">Base</th><th scope="col" class="n">Standard deviation</th><th scope="col">Spread taken from</th></tr>
+				<tr><th scope="col">Driver</th><th scope="col" class="n">Base</th><th scope="col" class="n">Standard deviation</th><th scope="col">Spread taken from</th></tr>
 			</thead>
 			<tbody>
 				{inputs.map((i) => (
@@ -110,8 +97,8 @@ const sections = [
 		<Runs variant="drafting" width={1120} price={v.price} />
 	</Figure>
 	<dl class="stats">
+		<div><dt>Mean: the expected value</dt><dd>{pence(R.mean, 0)}</dd></div>
 		<div><dt>Median</dt><dd>{pence(R.median, 0)}</dd></div>
-		<div><dt>Mean</dt><dd>{pence(R.mean, 0)}</dd></div>
 		<div><dt>10th to 90th percentile</dt><dd>{pence(R.p10, 0)} to {pence(R.p90, 0)}</dd></div>
 		<div><dt>Runs above the share price</dt><dd>{pct(R.above, 1)}</dd></div>
 	</dl>
@@ -121,12 +108,18 @@ const sections = [
 	<div class="prose">
 		<p>
 			{claim(
-				R.p90 - R.p10 < S.bull.value - S.bear.value,
-				`Bear and Bull put every driver at its 10th or 90th percentile at once. In the simulation the seven inputs are drawn independently, so a high draw of one is often offset by a low draw of another, and the spread of the result is narrower: ${pence(R.p10, 0)} to ${pence(R.p90, 0)} against ${pence(S.bear.value, 0)} to ${pence(S.bull.value, 0)}. The scenarios answer how far the value moves if the forecast is wrong in one direction throughout; the simulation, how much the value varies if the errors are unrelated. The valuation uses the scenarios, the wider of the two.`,
+				S.bear.below < 0.01 && S.bull.above < 0.01,
+				`Bear and Bull are often read as the 10th and 90th percentiles of the value. They are not. Each puts every driver at its own 10th or 90th percentile at once, and the spreads of the drivers are the errors of separate estimates, which have no reason to fall the same way together. Among the 1,000 runs ${plain(S.bear.below * 1000, 0)} fall below the Bear value and ${plain(S.bull.above * 1000, 0)} above the Bull value.`,
 			)}
 		</p>
 		<p>
-			Both distributions lean the same way. The mean of the runs is above their median, as the weighted value is above Base, because a value built on compounding growth gains more from high draws than it loses from low ones.
+			{claim(
+				Math.abs(R.swanson / R.mean - 1) < 0.02,
+				`Weighting the two tails 30% each, as if they were one-in-ten outcomes, would give ${pence(0.3 * S.bear.value + 0.4 * S.base.value + 0.3 * S.bull.value, 0)} a share and overstate the value, since the far Bull tail adds more than the Bear tail takes away. The expected value is therefore the mean of the runs, ${pence(R.mean, 1)}. The same 30%, 40%, 30% rule applied where it belongs, to the 10th, 50th and 90th percentiles of the runs themselves, gives ${pence(R.swanson, 0)} (Keefer and Bodily, Management Science, 1983).`,
+			)}
+		</p>
+		<p>
+			The mean is above the median, and both are near Base, for one reason: a value built on compounding growth gains more from a high draw than it loses from a low one. The scenarios remain useful as stress cases. They answer how far the value moves if the forecast is wrong in one direction throughout.
 		</p>
 	</div>
 </Section>

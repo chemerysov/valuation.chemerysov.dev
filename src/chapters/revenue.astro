@@ -194,11 +194,11 @@ const sections = [
 	</How>
 	<div class="prose">
 		<p>
-			For both 2026 and 2027 the company guides to a rise of £100-110 a month in the revenue per advertiser of agents and housebuilders together. The midpoint, £105, sets 2026, which is the same in every scenario, and Base in 2027. Bear and Bull for 2027 sit 1.28 standard errors either side of Base, from a regression of each year's growth on the year before over {dk.pairs} pairs of consecutive years of the two companies.
+			For both 2026 and 2027 the company guides to a rise of £100-110 a month in the revenue per advertiser of agents and housebuilders together. The midpoint, £105, sets 2026, which is the same in every scenario, and Base in 2027; Bear and Bull take the lower and the higher end for 2027. The scenarios part from 2028: the rate from which the growth of Bear and of Bull then decays sits 1.28 standard errors either side of Base's, from a regression of each year's growth on the year before over {dk.pairs} pairs of consecutive years of the two companies.
 		</p>
 	</div>
 	<Card title="Growth of agency revenue per advertiser, without Rental Services, 2027" tag="2d" {...scen(D.agencyArpaGrowth, 2027)}>
-		<p>Base: the growth at which the guided rise for 2027 comes out at its midpoint. Bear and Bull: Base less and plus 1.28 times the standard error of the regression ({pct(dk.se, 1)}; slope {plain(dk.slope, 2)}).</p>
+		<p>Base: the growth at which the guided rise for 2027 comes out at its midpoint. Bear and Bull: the lower and the higher end of that guidance. From 2028 they decay from starting rates 1.28 times the standard error of the regression ({pct(dk.se, 1)}; slope {plain(dk.slope, 2)}) below and above Base's.</p>
 		<p class="source">Rightmove trading update, 6 November 2026, outlook and guidance. The workbook, Assumptions section 5.</p>
 	</Card>
 	<Figure no="2.3" title="Growth of agency revenue per advertiser, without Rental Services" unit="% a year" source="The workbook, Assumptions section 5. Revenue per advertiser by segment is reported from 2023; earlier years are not shown.">
@@ -226,7 +226,7 @@ const sections = [
 <Section id="revenue-newer" no="2.4" title={sections[3].title}>
 	<div class="prose">
 		<p>
-			Rental Services, Commercial Property and Mortgages, which the company calls its Strategic Growth Areas, are forecast from the first half of 2026 and the guidance for the second: Rental Services {pct(y(D.rentalGrowth.base, 2026), 0)} in 2026, Commercial Property {pct(y(D.commercialGrowth.base, 2026), 0)} and Mortgages {pct(y(D.mortgagesGrowth.base, 2026), 0)}. They keep that rate in 2027, in line with guidance of 20-30% growth for the three together, and then slow as the revenue growth of similar listed companies has: across Rightmove and 11 of them (153 company-years), each year kept {pct(A.sgaSlope, 0)} of the year before's growth above the long-run rate.
+			Rental Services, Commercial Property and Mortgages, which the company calls its Strategic Growth Areas, are forecast from the first half of 2026 and the guidance for the second: Rental Services {pct(y(D.rentalGrowth.base, 2026), 0)} in 2026, Commercial Property {pct(y(D.commercialGrowth.base, 2026), 0)} and Mortgages {pct(y(D.mortgagesGrowth.base, 2026), 0)}. In Base they keep that rate in 2027, within guidance of 20-30% growth for the three together; Bear and Bull take the two ends of that guidance. They then slow as the revenue growth of similar listed companies has: across Rightmove and 11 of them (153 company-years), each year kept {pct(A.sgaSlope, 0)} of the year before's growth above the long-run rate.
 		</p>
 		<p>
 			Rightmove plans to announce New Growth initiatives in 2027 and 2028 and has not said what they will earn. Their size follows REA Group, the Australian property portal, whose financial services (mortgage broking) reached {pct(A.reaShare, 1)} of its revenue {A.reaYears} years after it entered that business in December 2017. Bear assumes no revenue, Bull all of REA's share and Base half, each reached in a straight line over nine years from 2028.

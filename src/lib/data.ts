@@ -42,27 +42,28 @@ export type Step = {
 	key: string;
 	label: string;
 	sub: string;
-	// A scenario stands at its own value; the bridge then runs from the
-	// weighted value through each change to the expected value.
+	// A tail stands at its own value; the bridge then runs from the Base
+	// value through each change to the expected value.
 	kind: "scenario" | "delta" | "total";
 	value: number;
 	note: string;
 };
 
 const s = v.scenarios;
-const scenario = (key: "bear" | "base" | "bull", label: string): Step => ({
+const tail = (key: "bear" | "bull", label: string, at: string): Step => ({
 	key,
 	label,
-	sub: `weight ${pct(s[key].weight, 0)}`,
+	sub: at,
 	kind: "scenario",
 	value: s[key].value,
-	note: `${label} scenario: ${pence(s[key].value, 1)} a share, weighted ${pct(s[key].weight, 0)}, adding ${pence(s[key].value * s[key].weight, 1)} to the weighted value`,
+	note: `${label} scenario, every driver at its ${at} percentile at once: ${pence(s[key].value, 1)} a share`,
 });
 export const bridge: Step[] = [
-	scenario("bear", "Bear"),
-	scenario("base", "Base"),
-	scenario("bull", "Bull"),
-	{ key: "weighted", label: "Weighted", sub: "DCF value", kind: "total", value: v.weighted, note: "Probability-weighted DCF value" },
+	tail("bear", "Bear", "10th"),
+	tail("bull", "Bull", "90th"),
+	{ key: "base", label: "Base", sub: "DCF value", kind: "total", value: s.base.value, note: "Base scenario: every driver at its central estimate" },
+	{ key: "skew", label: "Spread", sub: "of outcomes", kind: "delta", value: v.expectedDcf - s.base.value, note: "The mean of 1,000 simulated values less the Base value: outcomes above Base add more than those below take away" },
+	{ key: "weighted", label: "Expected", sub: "DCF value", kind: "total", value: v.expectedDcf, note: "Expected DCF value: the mean of 1,000 simulated values" },
 	{ key: "newman", label: "Newman", sub: "claim", kind: "delta", value: -v.newman, note: "Expected cost of the Newman claim, after tax, present value" },
 	{ key: "standalone", label: "Standalone", sub: "value", kind: "total", value: v.standalone, note: "Value of the business on its own" },
 	{ key: "bid", label: "Chance", sub: "of a bid", kind: "delta", value: v.expected - v.standalone, note: `${pct(v.bidProbability)} chance of a firm offer within two years, at an assumed ${pence(v.bidPrice)}` },
