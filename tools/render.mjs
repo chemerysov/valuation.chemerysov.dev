@@ -38,8 +38,39 @@ try {
 			window.dispatchEvent(new Event("beforeprint"));
 			await document.fonts.ready;
 		});
-		await page.pdf({ path: `dist/files/${job.file}`, preferCSSPageSize: true, printBackground: true, tagged: true, outline: true });
-		console.log(`dist/files/${job.file}`);
+		const print = () => page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: true, outline: true });
+		const pages = (pdf) => (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+		// The page each part starts on, for the contents: every part opens a new
+		// page, so it is one more than the pages of all that comes before it,
+		// counted by printing each part on its own.
+		const parts = await page.evaluate(() => [...document.querySelectorAll("main > section, [data-chapter]")].map((el) => el.id || el.querySelector("[id]")?.id || ""));
+		const only = (k) =>
+			page.evaluate((k) => {
+				[...document.querySelectorAll("main > section, [data-chapter]")].forEach((el, i) => el.style.setProperty("display", k < 0 || i === k ? "" : "none", k < 0 || i === k ? "" : "important"));
+			}, k);
+		const starts = {};
+		let at = 1;
+		for (let k = 0; k < parts.length; k++) {
+			starts[parts[k]] = at;
+			if (k + 1 < parts.length) {
+				await only(k);
+				at += pages(await print());
+			}
+		}
+		await only(-1);
+		// A place inside a part: the page of the part, then of each heading in it.
+		await page.evaluate((starts) => {
+			for (const el of document.querySelectorAll("[data-page-of]")) {
+				const id = el.getAttribute("data-page-of");
+				const part = document.getElementById(id)?.closest("main > section, [data-chapter]");
+				const key = part ? part.id || part.querySelector("[id]")?.id : "";
+				if (starts[id] ?? starts[key]) el.textContent = String(starts[id] ?? starts[key]);
+			}
+		}, starts);
+		const pdf = await print();
+		const { writeFile } = await import("node:fs/promises");
+		await writeFile(`dist/files/${job.file}`, pdf);
+		console.log(`dist/files/${job.file}, ${pages(pdf)} pages`);
 	}
 } finally {
 	await browser.close();

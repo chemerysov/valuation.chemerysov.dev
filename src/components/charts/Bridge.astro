@@ -47,9 +47,8 @@ const layouts = [drawn(width), Math.min(MID, drawn(width))].map((W, k) => {
 	return { c: k ? "mid" : "wide", W, cw, wide, divider: r1(L + cw * firstBridge + SPLIT / 2), rows };
 });
 
-// Phone: one row per step, the scenarios set apart.
-// Rows: one row per step, the scenarios set apart. A phone's drawing, and any
-// other whose columns would be too narrow.
+// A phone's drawing: one row per step, its label above its bar, the scenarios
+// set apart.
 const RH = 46, PT = 48, GAP = 30;
 const PH = PT + steps.length * RH + GAP + 22;
 const rowsAt = (c: string, PW: number) => {
@@ -64,7 +63,22 @@ const rowsAt = (c: string, PW: number) => {
 		}),
 	};
 };
-const rowSets = [...layouts.filter((l) => l.rows).map((l) => rowsAt(l.c, l.W)), rowsAt("narrow", PHONE)];
+const rowSets = [rowsAt("narrow", PHONE)];
+// Rows with room beside them, on a tablet and in print: the label stands to
+// the left of its bar and the value to the right, a line joining each step to
+// the next.
+const SH = 30, ST = 56, VW = 70;
+const SPH = ST + steps.length * SH + GAP + 30;
+const sideAt = (c: string, PW: number) => {
+	const LW = Math.ceil(Math.max(...steps.map((s) => `${s.label} ${s.sub}`.length)) * 7.2) + 16;
+	const x = linear(0, MAX, LW, PW - VW);
+	const rows = steps.map((s) => {
+		const y0 = ST + s.i * SH + (s.i >= firstBridge ? GAP : 0);
+		return { ...s, y0, mid: y0 + SH / 2, x: r1(x(s.lo)), w: r1(x(s.hi) - x(s.lo)), at: r1(x(s.end)) };
+	});
+	return { c, PW, LW, x, rows };
+};
+const sideSets = layouts.filter((l) => l.rows).map((l) => sideAt(l.c, l.W));
 const rx = b.round ? b.column / 2 : 0;
 const rxRow = b.round ? b.row / 2 : 0;
 ---
@@ -99,6 +113,30 @@ const rxRow = b.round ? b.row / 2 : 0;
 					<text class="vl" x={s.cx} y={s.top - 8} text-anchor="middle">{s.text}</text>
 					<text class="lb" x={s.cx} y={H - B + 20} text-anchor="middle">{s.label}</text>
 					<text class="lb sub" x={s.cx} y={H - B + 35} text-anchor="middle">{s.sub}</text>
+				</g>
+			))}
+		</svg>
+	))}
+	{sideSets.map(({ c, PW, LW, x, rows }) => (
+		<svg class={c} viewBox={`0 0 ${PW} ${SPH}`} role="img" aria-label="The Bear and Bull values, then the bridge in pence from the Base value to the expected value per share">
+			{[0, 250, 500, 750, 1000].map((t) => (
+				<g>
+					<line class={t === 0 ? "gl zero" : "gl"} x1={r1(x(t))} x2={r1(x(t))} y1={ST - 8} y2={SPH - 24} />
+					<text class="ax" x={r1(x(t))} y={SPH - 6} text-anchor="middle">{t}p</text>
+				</g>
+			))}
+			<text class="group" x="0" y={ST - 16}>The two tails</text>
+			<text class="group" x="0" y={ST + firstBridge * SH + GAP - 10}>From the Base value</text>
+			{rows.slice(firstBridge, -1).map((s, k) => (
+				<line class="cn" x1={s.at} x2={s.at} y1={s.mid + b.row / 2} y2={rows[firstBridge + k + 1].mid - b.row / 2} />
+			))}
+			<line class="ref" x1={r1(x(price))} x2={r1(x(price))} y1={ST - 34} y2={SPH - 24} />
+			<text class="ref-label" x={r1(x(price)) + 6} y={ST - 24}>Share price {pence(price, 1)}</text>
+			{rows.map((s) => (
+				<g class="step" data-step={s.key}>
+					<text class="lb" x="0" y={s.mid + 4}>{s.label} <tspan class="sub">{s.sub}</tspan></text>
+					<rect class={cls(s) + " grow-x"} x={s.x} y={s.mid - b.row / 2} width={Math.max(s.w, 1)} height={b.row} rx={Math.min(rxRow, s.w / 2)} data-tip={s.tip} />
+					<text class="vl" x={PW} y={s.mid + 4} text-anchor="end">{s.text}</text>
 				</g>
 			))}
 		</svg>

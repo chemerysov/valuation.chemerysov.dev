@@ -1454,7 +1454,7 @@ math.tml-display {
 	}
 	/* Long tables run on across pages, a row at a time. */
 	.how:has(.schedule-wrap),
-	.schedule-wrap:has(tbody tr:nth-child(14)) {
+	.schedule-wrap:has(tbody tr:nth-child(9)) {
 		break-inside: auto;
 	}
 	.schedule tr {
@@ -1521,4 +1521,501 @@ math.tml-display {
 .report-chapter {
 	margin-top: clamp(56px, 7vw, 96px);
 	border-top: 1.5px solid var(--ink);
+}
+
+/* The printed report: white paper, a cover that fills its page, the summary
+   on one page, boxes and tables that end cleanly at the foot of a page. */
+@page :first {
+	@bottom-left {
+		content: none;
+	}
+	@bottom-right {
+		content: none;
+	}
+}
+@media print {
+	:root {
+		--paper: #fff;
+	}
+	.report-chapter {
+		margin-top: 0;
+		border-top: 0;
+	}
+	.report-body > .report-chapter > .chapter-head {
+		padding-top: 0;
+	}
+	.chapter-head h1 {
+		max-width: none;
+	}
+
+	/* The cover. */
+	.report-cover {
+		display: flex;
+		flex-direction: column;
+		min-height: 258mm;
+		padding-top: 6mm;
+	}
+	.report-cover .report-title {
+		margin-top: 10mm;
+	}
+	.report-title .co {
+		display: block;
+		font-size: 62pt;
+		line-height: 0.95;
+	}
+	.report-title .sep {
+		display: none;
+	}
+	.report-title .what {
+		display: block;
+		margin-top: 4mm;
+		font-size: 24pt;
+		letter-spacing: -0.01em;
+	}
+	.report-title .what::first-letter {
+		text-transform: uppercase;
+	}
+	.cover-figures.print-only {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		margin: 14mm 0 0;
+		border: 1px solid var(--ink);
+	}
+	.cover-figures div {
+		padding: 10px 14px 12px;
+		border-left: 1px solid var(--ink);
+	}
+	.cover-figures div:first-child {
+		border-left: 0;
+	}
+	.cover-figures dt {
+		margin-top: 8px;
+		font-size: 9.5pt;
+		line-height: 1.3;
+		color: var(--sub);
+	}
+	.cover-figures dd {
+		margin: 0;
+		font-family: var(--font-head);
+		font-weight: 300;
+		font-size: 42pt;
+		line-height: 1;
+		letter-spacing: -0.01em;
+	}
+	.report-cover > .finding {
+		margin: 9mm 0 0;
+		max-width: 132mm;
+		font-size: 13pt;
+		line-height: 1.45;
+	}
+	.report-cover .contents-title {
+		margin-top: 13mm;
+		padding-bottom: 6px;
+		border-bottom: 1px solid var(--ink);
+	}
+	.report-cover > .contents {
+		margin: 8px 0 0;
+		columns: 2;
+		column-gap: 12mm;
+		font-size: 10.5pt;
+	}
+	.report-cover .contents li.print-only {
+		display: list-item;
+	}
+	.report-cover .contents a {
+		padding: 4px 0;
+		align-items: baseline;
+	}
+	.report-cover .contents a span:first-child {
+		min-width: 1.8em;
+		font-size: 8.5pt;
+	}
+	.contents .dots,
+	.contents .dots.print-only {
+		display: block;
+		flex: 1;
+		min-width: 12px;
+		margin: 0 2px;
+		border-bottom: 1px dotted var(--axis);
+	}
+	.contents .page.print-only,
+	.contents .page {
+		display: block;
+		font-family: var(--font-data);
+		font-size: 9pt;
+		color: var(--sub);
+	}
+	.report-cover .titleblock {
+		order: 9;
+		margin-top: auto;
+		grid-template-columns: 1fr 1fr 1.25fr 1.25fr;
+	}
+	.report-cover .titleblock dd {
+		font-size: 10.5pt;
+	}
+	.report-cover .print-meta {
+		order: 10;
+		margin-top: 8px;
+	}
+
+	/* The summary: six questions, two to a row, on one page. */
+	.report-summary {
+		padding: 0;
+	}
+	.report-summary h1 {
+		margin-top: 4px;
+		font-size: 28pt;
+	}
+	.report-summary .finding {
+		margin: 8px 0 0;
+		max-width: none;
+		font-size: 10.5pt;
+		line-height: 1.4;
+	}
+	.report-summary .parts {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 8px;
+		margin-top: 12px;
+		border: 0;
+	}
+	.report-summary .parts article,
+	.report-summary .parts article:nth-child(n) {
+		display: flex;
+		flex-direction: column;
+		padding: 9px 12px 8px;
+		border: 1px solid var(--ink);
+	}
+	.report-summary .parts h3 {
+		font-size: 11.5pt;
+		line-height: 1.2;
+		gap: 9px;
+	}
+	.report-summary .parts h3 .tag {
+		flex: none;
+		width: 24px;
+		height: 24px;
+		font-size: 7.5pt;
+	}
+	.report-summary .parts p {
+		margin: 6px 0 8px;
+		font-size: 8.7pt;
+		line-height: 1.38;
+	}
+	.report-summary .pair {
+		gap: 0 14px;
+		margin-top: auto;
+	}
+	.report-summary .pair div {
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
+		padding: 6px 0 0;
+		border: 0;
+		border-top: 1px solid var(--ink);
+	}
+	.report-summary .pair dd {
+		flex: none;
+		font-size: 15pt;
+	}
+	.report-summary .pair dt {
+		margin-top: 0;
+		font-size: 7.8pt;
+		line-height: 1.25;
+	}
+	.report-summary .parts .read {
+		margin: 6px 0 0;
+		font-size: 7.5pt;
+		color: var(--sub);
+	}
+	.report-summary article:not(:has(.pair)) .read {
+		margin-top: auto;
+	}
+
+	/* The case for and against, side by side. */
+	.chapter-section > .parts {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		margin-top: 18px;
+	}
+	.chapter-section > .parts article,
+	.chapter-section > .parts article:nth-last-child(2) {
+		padding: 14px 16px 16px;
+		border-bottom: 0;
+		border-right: 1px solid var(--ink);
+	}
+	.chapter-section > .parts article:nth-child(2n) {
+		border-right: 0;
+	}
+	.chapter-section > .parts article,
+	.chapter-section > .parts article:nth-last-child(2) {
+		padding: 11px 13px 13px;
+	}
+	.chapter-section > .parts h3 {
+		font-size: 11pt;
+		gap: 9px;
+	}
+	.chapter-section > .parts h3 .tag {
+		width: 24px;
+		height: 24px;
+		font-size: 7pt;
+	}
+	.chapter-section > .parts p {
+		margin: 7px 0 0;
+		font-size: 9.5pt;
+		line-height: 1.45;
+	}
+
+	/* Tables are open at the sides, so that one running on to the next page
+	   leaves no box cut in two. */
+	.schedule-wrap {
+		border: 0;
+		border-top: 1.5px solid var(--ink);
+		background: none;
+	}
+	.schedule th:last-child,
+	.schedule td:last-child {
+		border-right: 0;
+	}
+	.schedule tbody tr:last-child > * {
+		border-bottom: 1px solid var(--ink);
+	}
+	.schedule {
+		font-size: 9pt;
+	}
+	.schedule .n {
+		font-size: 8.6pt;
+	}
+	.schedule thead th {
+		font-size: 7pt;
+	}
+	.schedule th,
+	.schedule td {
+		padding: 5px 9px;
+	}
+	.schedule th:first-child,
+	.schedule td:first-child {
+		padding-left: 0;
+	}
+	.schedule tbody th,
+	.schedule thead th.n,
+	.schedule td.note,
+	.schedule.years th:first-child,
+	.schedule.years td:first-child,
+	.leaders-table td {
+		min-width: 0;
+	}
+	/* Nine columns of years on one page. */
+	.schedule.years {
+		font-size: 8.4pt;
+	}
+	.schedule.years .n {
+		font-size: 7.8pt;
+	}
+	.schedule.years th,
+	.schedule.years td {
+		padding: 4px 5px;
+	}
+	.schedule.years th:first-child {
+		position: static;
+		width: 29%;
+	}
+	.leaders-table tbody th,
+	.leaders-table .leader {
+		font-size: 9.5pt;
+	}
+	.leaders-table .was,
+	.leaders-table .none {
+		font-size: 8.6pt;
+	}
+	/* A figure's drawing stays on one page with its title and source, and its
+	   workings may follow on the next. A long table of markets runs over two
+	   pages, a row at a time, its key staying with its last rows. */
+	.fig {
+		break-inside: auto;
+	}
+	.fig-main {
+		break-inside: avoid;
+	}
+	.fig-main:has(.leaders-table),
+	.fig-main:has(.leaders-table) :is(.leaders, .schedule-wrap) {
+		break-inside: auto;
+	}
+	.leaders .legend,
+	.fig-source {
+		break-before: avoid;
+	}
+	.how summary {
+		break-after: avoid;
+	}
+	.cards {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0 12px;
+	}
+	.how summary {
+		list-style: none;
+	}
+	.how summary::-webkit-details-marker {
+		display: none;
+	}
+	.how:has(.schedule-wrap) {
+		border-left: 0;
+		padding-left: 0;
+	}
+	/* Type for paper, in points: the page is laid out at its true width, so
+	   nothing is scaled down to fit. */
+	body {
+		font-size: 10pt;
+	}
+	.chapter-section > .prose {
+		font-size: 10.5pt;
+		line-height: 1.5;
+	}
+	.chapter-section > .prose:first-of-type {
+		margin-top: 12px;
+	}
+	.chapter-section > * + .prose {
+		margin-top: 22px;
+	}
+	.chapter-section {
+		padding-top: 34px;
+	}
+	.chapter-section > h2 {
+		gap: 10px;
+		padding-bottom: 8px;
+		font-size: 15pt;
+	}
+	.chapter-head h1 {
+		margin-top: 8px;
+		font-size: 30pt;
+	}
+	.chapter-head .finding {
+		margin-top: 14px;
+		font-size: 12.5pt;
+		line-height: 1.42;
+	}
+	.chapter-meta {
+		margin-top: 18px;
+		padding: 6px 10px 7px;
+	}
+	.chapter-meta dd {
+		font-size: 9.5pt;
+	}
+	.chapter-head .contents {
+		margin-top: 14px;
+		columns: 2;
+		column-gap: 24px;
+		font-size: 9.5pt;
+	}
+	.chapter-head .contents a {
+		padding: 3px 0;
+	}
+	.contents a span:first-child {
+		font-size: 8pt;
+	}
+	.kicker,
+	.label,
+	.titleblock dt,
+	.fig-head .fig-no {
+		font-size: 7.5pt;
+	}
+	.fig {
+		margin-top: 24px;
+	}
+	.fig-head {
+		gap: 10px;
+		padding-bottom: 6px;
+		margin-bottom: 12px;
+	}
+	.fig-head h3 {
+		font-size: 11pt;
+	}
+	.fig-head .unit {
+		font-size: 8pt;
+	}
+	.fig-source {
+		margin-top: 8px;
+		padding-top: 6px;
+		font-size: 8.2pt;
+	}
+	.fig-source b {
+		font-size: 7pt;
+	}
+	.legend {
+		font-size: 8.5pt;
+	}
+	.card,
+	.schedule-wrap,
+	.stats {
+		margin-top: 16px;
+	}
+	.card-head {
+		gap: 9px;
+		padding: 7px 10px;
+	}
+	.card-head h4 {
+		font-size: 10.5pt;
+	}
+	.card-head .tag {
+		width: 22px;
+		height: 22px;
+		font-size: 7pt;
+	}
+	.card-values div {
+		padding: 6px 10px 7px;
+	}
+	.card-values dt {
+		font-size: 7pt;
+	}
+	.card-values dd {
+		font-size: 14pt;
+	}
+	.card-body {
+		padding: 8px 10px 10px;
+		font-size: 9.5pt;
+	}
+	.card-body .source {
+		font-size: 8.4pt;
+	}
+	.how {
+		margin-top: 10px;
+		padding-left: 12px;
+	}
+	.how summary {
+		padding: 2px 0;
+		font-size: 7.5pt;
+	}
+	.how > div {
+		font-size: 9.5pt;
+	}
+	.formula {
+		margin: 8px 0;
+		padding: 8px 12px;
+	}
+	/* The figures behind a chart are in the workbook; on paper the folded
+	   table would only widen the page. */
+	.figures {
+		display: none;
+	}
+
+	/* Figures in a row: three across, or four where there are four. */
+	.stats {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+	.stats:has(> div:nth-child(4):last-child) {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+	.stats dd {
+		font-size: 21pt;
+	}
+	.stats dt {
+		margin-top: 4px;
+		font-size: 8.5pt;
+	}
+	.stats div {
+		padding: 8px 10px;
+	}
+	p,
+	li {
+		orphans: 3;
+		widows: 3;
+	}
 }

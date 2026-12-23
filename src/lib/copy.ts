@@ -92,9 +92,8 @@ export const copy = {
 			portals[0].share > 0.75,
 			`Rightmove took ${pct(portals[0].share, 0)} of the revenue of the UK's three property portals in 2025, at an underlying operating margin of ${pct(v.base.underlyingMargin[lastReported] as number, 0)}. Five assumptions about how long that lasts carry the valuation; most other lines of the forecast hardly move it.`,
 		),
-		// What follows the introduction on the summary, and in the printed report.
+		// What follows the introduction on the summary.
 		more: "The full report sets out the case for and against each.",
-		printed: "Each is argued in the section named with it.",
 		points: [
 			{
 				tag: "Q1",

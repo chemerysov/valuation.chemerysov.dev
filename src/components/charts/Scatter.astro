@@ -44,7 +44,7 @@ function layout(W: number, H: number) {
 	return { W, H, L, R, T, B, sx, sy, fit, eq };
 }
 const wide = layout(drawn(width), height);
-const mid = layout(Math.min(MID, drawn(width)), Math.round(height * 0.92));
+const mid = layout(Math.min(MID, drawn(width)), Math.round(height * 0.85));
 const narrow = layout(PHONE, 300);
 const tip = (p: Point) => `${p.label}: ${ax.label} ${ax.format(p.x)}, ${ay.label} ${ay.format(p.y)}`;
 ---

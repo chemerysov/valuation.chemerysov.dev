@@ -1,6 +1,7 @@
 ---
 // A figure with a title block: its number, title and unit above, its source
-// below, and its workings folded away beneath.
+// below, and its workings folded away beneath. The drawing with its title and
+// source is one block, which print keeps on one page.
 interface Props {
 	no: string;
 	title: string;
@@ -13,9 +14,11 @@ const id = `fig-${no.replace(".", "-")}`;
 ---
 
 <figure class:list={["fig", { half: narrow }]} id={id} aria-labelledby={`${id}-title`}>
-	<div class="fig-head"><span class="fig-no">Fig. {no}</span><h3 id={`${id}-title`}>{title}</h3>{unit && <span class="unit">{unit}</span>}</div>
-	<slot />
-	<p class="fig-source"><b>Source</b><Fragment set:html={source} /></p>
+	<div class="fig-main">
+		<div class="fig-head"><span class="fig-no">Fig. {no}</span><h3 id={`${id}-title`}>{title}</h3>{unit && <span class="unit">{unit}</span>}</div>
+		<slot />
+		<p class="fig-source"><b>Source</b><Fragment set:html={source} /></p>
+	</div>
 	{Astro.slots.has("how") && (
 		<details class="how">
 			<summary>How it is calculated</summary>

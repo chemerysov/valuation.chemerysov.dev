@@ -49,7 +49,18 @@ const rowsAt = (c: string, PW: number) => {
 	const x = linear(domain[0], domain[1], 0, PW);
 	return { c, PW, narrow: s.map((st) => ({ ...st, y0: PT + st.i * RH, x: r1(x(st.lo)), w: r1(Math.max(x(st.hi) - x(st.lo), 1)) })) };
 };
-const rowSets = [...layouts.filter((l) => l.rows).map((l) => rowsAt(l.cls, l.W)), rowsAt("narrow", PHONE)];
+const rowSets = [rowsAt("narrow", PHONE)];
+// Rows with room beside them, on a tablet and in print: the label stands to
+// the left of its bar and the value to the right, a line joining each step to
+// the next.
+const SH = 30, ST = 12, VW = 82;
+const SPH = ST + s.length * SH + 26;
+const sideAt = (c: string, PW: number) => {
+	const LW = Math.ceil(Math.max(...s.map((st) => `${st.label} ${st.sub ?? ""}`.trim().length)) * 7.2) + 16;
+	const x = linear(domain[0], domain[1], LW, PW - VW);
+	return { c, PW, x, rows: s.map((st) => ({ ...st, mid: ST + st.i * SH + SH / 2, x: r1(x(st.lo)), w: r1(Math.max(x(st.hi) - x(st.lo), 1)), at: r1(x(st.end)) })) };
+};
+const sideSets = layouts.filter((l) => l.rows).map((l) => sideAt(l.cls, l.W));
 ---
 
 <div class="viz viz-steps" data-viz>
@@ -68,6 +79,24 @@ const rowSets = [...layouts.filter((l) => l.rows).map((l) => rowsAt(l.cls, l.W))
 					<text class="vl" x={st.cx} y={st.top - 7} text-anchor="middle">{st.text}</text>
 					<text class="lb" x={st.cx} y={H - B + 20} text-anchor="middle">{st.label}</text>
 					{st.sub && <text class="lb sub" x={st.cx} y={H - B + 35} text-anchor="middle">{st.sub}</text>}
+				</g>
+			))}
+		</svg>
+	))}
+	{sideSets.map(({ c, PW, x, rows }) => (
+		<svg class={c} viewBox={`0 0 ${PW} ${SPH}`} role="img" aria-label={name}>
+			{ticks.map((t) => (
+				<g>
+					<line class={t === 0 ? "gl zero" : "gl"} x1={r1(x(t))} x2={r1(x(t))} y1={ST - 4} y2={SPH - 22} />
+					<text class="ax" x={r1(x(t))} y={SPH - 5} text-anchor="middle">{tickFormat(t)}</text>
+				</g>
+			))}
+			{rows.slice(0, -1).map((st, k) => <line class="cn" x1={st.at} x2={st.at} y1={st.mid + 6} y2={rows[k + 1].mid - 6} />)}
+			{rows.map((st) => (
+				<g>
+					<text class="lb" x="0" y={st.mid + 4}>{st.label} {st.sub && <tspan class="sub">{st.sub}</tspan>}</text>
+					<rect class={cls(st) + " grow-x"} x={st.x} y={st.mid - 6} width={st.w} height="12" data-tip={st.tip} />
+					<text class="vl" x={PW} y={st.mid + 4} text-anchor="end">{st.text}</text>
 				</g>
 			))}
 		</svg>
