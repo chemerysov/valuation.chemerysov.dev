@@ -20,7 +20,7 @@ const total = outcomes.reduce((a, o) => a + o.weighted, 0);
 const fromLosing = outcomes.filter((o) => o.outcome.includes("loses")).reduce((a, o) => a + o.weighted, 0);
 const probSum = outcomes.reduce((a, o) => a + o.probability, 0);
 const expected = v.standalone + v.bidProbability * Math.max(v.bidPrice - v.standalone, 0);
-const sections = [
+export const sections = [
 	{ id: "claim-what", title: "The Newman claim" },
 	{ id: "claim-outcomes", title: "Ten ways it could end" },
 	{ id: "claim-cost", title: "The expected cost" },
@@ -46,7 +46,7 @@ const sections = [
 			Jeremy Newman filed a collective claim at the Competition Appeal Tribunal on 1 April 2026 on behalf of the estate agents, letting agents and housebuilders that paid Rightmove's fees, about 13,400 businesses. It claims about £1.6bn with interest, alleging that Rightmove abused a dominant position by charging too much and weakening rival portals. Innsworth, a company that finances lawsuits, pays for it. About 200 large companies hold roughly {pct(C.largeShare, 0)} of the amount claimed.
 		</p>
 		<p>
-			The case has two stages. First the tribunal decides whether the claim may go ahead for the whole group (certification) and in what form: everyone who paid unless they leave (opt-out), only those who sign up (opt-in), or a mix (hybrid), in which small businesses are in unless they leave and large companies must sign up. The hearing was on 2-3 November 2026; there was no decision at the valuation date. Then the two sides settle, or a trial decides.
+			The case has two stages. First the tribunal decides whether the claim may go ahead for the whole group (certification) and in what form: everyone who paid unless they leave (opt-out), only those who sign up (opt-in), or a mix (hybrid), in which small businesses are in unless they leave and large companies must sign up. The hearing was on 2-3 November 2026; there was no decision at the valuation date, nor by 22 December 2026. Then the two sides settle, or a trial decides.
 		</p>
 	</div>
 	<div class="cards">
@@ -55,7 +55,7 @@ const sections = [
 			<p class="source">Competition Appeal Tribunal records; hearing transcript, 2-3 November 2026. The workbook, Litigation.</p>
 		</Card>
 		<Card title="Stage 2: settlement, or a trial" tag="9b" label="Probability of a settlement" all={pct(Lt.settlement, 0)}>
-			<p>A settlement pays {pct(Lt.settlementShare, 0)} of the amount left in the claim. At trial Rightmove loses with a probability of {pct(Lt.lose, 0)}, those who brought claims having won 1 of 6 trials at the tribunal, and then pays {pct(Lt.damagesShare, 0)} of the amount left, plus {gbp(C.opposingCosts, 0)} of the other side's costs.</p>
+			<p>A settlement pays {pct(Lt.settlementShare, 0)} of the amount left in the claim. At trial Rightmove loses with a probability of {pct(Lt.lose, 0)}, those who brought claims having won 1 of 6 trials at the tribunal and two recent claims of excessive prices having failed, and then pays {pct(Lt.damagesShare, 0)} of the amount left, plus {gbp(C.opposingCosts, 0)} of the other side's costs.</p>
 			<p class="source">Of 11 claims that went ahead and have ended, 4 settled and 6 were decided at trial. Settlements: Merricks v Mastercard 1.4%, Rodger v Google 17.5% of the top of its range, McLaren v MOL 65%. The workbook, Litigation.</p>
 		</Card>
 	</div>
@@ -111,7 +111,7 @@ const sections = [
 <Section id="bid-chance" no="9.4" title={sections[3].title}>
 	<div class="prose">
 		<p>
-			A firm offer is one that binds the buyer, announced under Rule 2.7 of the UK Takeover Code. The estimate starts from how often UK-listed companies receive one, about one in twenty a year, raises it because an activist investor is pressing for a sale, and lowers it because few companies could buy Rightmove.
+			A firm offer is one that binds the buyer, announced under Rule 2.7 of the UK Takeover Code. The estimate starts from how often UK-listed companies receive one, about one in twenty a year, raises it because an activist investor is pressing for a sale, and lowers it because few companies could buy Rightmove. Reuters reported on 13 November 2026 that Sachem Head, by then said to hold about 9%, was pressing the board to sell.
 		</p>
 	</div>
 	<Tex display tex={String.raw`(1 - (1 - ${n(pct(T.baseRate, 0))})^2) \times ${n(plain(T.activism, 0))} \times ${n(plain(T.buyers, 1))} = ${n(pct(T.twoYearRate, 2))} \times ${n(plain(T.activism, 0))} \times ${n(plain(T.buyers, 1))} = ${n(pct(T.probability, 2))}`}
@@ -188,6 +188,12 @@ const sections = [
 			{claim(
 				T.breakEven > v.bidProbability && T.breakEven < B.impliedIfUndisturbed,
 				`Read the other way, the share price of ${pence(v.price, 1)} would equal the expected value at a bid probability of ${pct(T.breakEven, 1)}, against the ${pct(v.bidProbability, 1)} used. The share price has risen ${pct(B.priceVsUndisturbed, 1)} since the undisturbed date; if all of that rise were the expectation of a bid, the market would be pricing a probability of about ${pct(B.impliedIfUndisturbed, 0)}. That overstates it: the FTSE All-Share also rose over the period, and Rightmove published a trading statement on 6 November 2026.`,
+			)}
+		</p>
+		<p>
+			{claim(
+				v.standalone < v.expected && v.standalone < v.expectedDcf,
+				`The claim and the bid are each valued from the record of comparable cases and kept apart from the forecast, so that a reader who disagrees with either can take it out: without the bid the value is ${pence(v.standalone, 0)} a share, and without either it is ${pence(v.expectedDcf, 0)}.`,
 			)}
 		</p>
 	</div>

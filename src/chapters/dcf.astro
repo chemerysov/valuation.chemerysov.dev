@@ -45,7 +45,7 @@ const crossChecks = [
 	{ label: "Free cash flow to equity", value: v.crossChecks.fcfe, style: "plain" as const },
 	{ label: "Return on new investment equal to WACC after 2056", value: v.crossChecks.ronic, style: "plain" as const },
 ];
-const sections = [
+export const sections = [
 	{ id: "dcf-pv", title: "Present values by year" },
 	{ id: "dcf-terminal", title: "The terminal value" },
 	{ id: "dcf-per-share", title: "From enterprise value to value per share" },
@@ -159,8 +159,29 @@ const sections = [
 		<p>
 			{claim(
 				B.reverseChange > 0 && B.reverseChange < 1 && v.implied.wacc < v.wacc && v.implied.fade < v.fade && v.shift.impliedChance < v.shift.chance,
-				`Three assumptions are each moved, alone, until the Base value equals that figure. Revenue growth: raising every year's growth to 2036 by ${plain(B.reverseChange, 2)} percentage points, a change that shrinks to nothing by 2056, so that revenue grows ${pct(v.implied.growth)} a year from 2026 to 2036 instead of ${pct(v.implied.baseGrowth)}. The discount rate: ${pct(v.implied.wacc, 2)} instead of ${pct(v.wacc, 2)}. The loss of the excess margin: ${pct(v.implied.fade, 2)} a year instead of ${pct(v.fade, 2)}. A fourth answer leaves the Base value alone: the price equals the expected value with a ${pct(v.shift.impliedChance, 1)} chance of a shift to AI assistants in place of ${pct(v.shift.chance, 1)}. The opening part of the report sets each against the evidence.`,
+				`Three assumptions are each moved, alone, until the Base value equals that figure. Revenue growth: raising every year's growth to 2036 by ${plain(B.reverseChange, 2)} percentage points, a change that shrinks to nothing by 2056, so that revenue grows ${pct(v.implied.growth)} a year from 2026 to 2036 instead of ${pct(v.implied.baseGrowth)}. The discount rate: ${pct(v.implied.wacc, 2)} instead of ${pct(v.wacc, 2)}. The loss of the excess margin: ${pct(v.implied.fade, 2)} a year instead of ${pct(v.fade, 2)}. A fourth answer leaves the Base value alone: the price equals the expected value with a ${pct(v.shift.impliedChance, 1)} chance of a shift to AI assistants in place of ${pct(v.shift.chance, 1)}. Sections 2, 3 and 5 set each against the evidence.`,
 			)}
+		</p>
+	</div>
+	<div class="schedule-wrap">
+		<table class="schedule">
+			<caption class="sr-only">What the share price implies, one assumption at a time</caption>
+			<thead>
+				<tr><th scope="col">Assumption</th><th scope="col" class="n">Used</th><th scope="col" class="n">Implied</th></tr>
+			</thead>
+			<tbody>
+				<tr><th scope="row">Revenue growth a year, 2026 to 2036</th><td class="n">{pct(v.implied.baseGrowth)}</td><td class="n">{pct(v.implied.growth)}</td></tr>
+				<tr><th scope="row">Discount rate</th><td class="n">{pct(v.wacc, 2)}</td><td class="n">{pct(v.implied.wacc, 2)}</td></tr>
+				<tr><th scope="row">Equity risk premium</th><td class="n">{pct(v.assumptions.erp, 2)}</td><td class="n">{pct(v.implied.erp, 2)}</td></tr>
+				<tr><th scope="row">Loss of the excess margin, a year</th><td class="n">{pct(v.fade, 2)}</td><td class="n">{pct(v.implied.fade, 2)}</td></tr>
+				<tr><th scope="row">Chance of a shift to AI assistants</th><td class="n">{pct(v.shift.chance, 0)}</td><td class="n">{pct(v.shift.impliedChance, 0)}</td></tr>
+			</tbody>
+		</table>
+	</div>
+	<p class="fig-source"><b>Source</b>The workbook, sheet Valuation, Market-implied expectations. Each implied figure is solved with everything else as the model has it; the equity risk premium is the one that goes with the implied discount rate at the same beta and risk-free rate.</p>
+	<div class="prose">
+		<p>
+			The gaps are small beside the uncertainty of each estimate, and the price needs only one of them. The simplest reading is the last row: investors give a move of the search to AI assistants less weight than the record of earlier changes suggests.
 		</p>
 	</div>
 	<How summary="How it is solved">

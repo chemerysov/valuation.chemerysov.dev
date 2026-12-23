@@ -2,7 +2,7 @@
 // Bars: horizontal, one row per item with its label at the left (on a phone,
 // above), or vertical, one column per item, for a run of years. A bar may be
 // picked out, and a reference line drawn across.
-import { linear, r1, drawn, MID, PHONE } from "../../lib/chart";
+import { linear, r1, drawn, MID, PHONE, within } from "../../lib/chart";
 
 export type BarStyle = "plain" | "accent" | "alt" | "neg" | "total" | "outline";
 interface Item {
@@ -28,6 +28,7 @@ interface Props {
 	labelWidth?: number;
 }
 const { items, orientation = "h", domain, ticks, format, tickFormat = format, ref, name, width = 720, every = 1, values = true } = Astro.props;
+within(name, domain, [ref?.value, ...items.map((it) => it.value)]);
 const cls = (s: BarStyle = "plain") => ({ plain: "m", accent: "m m-accent", alt: "m m-alt", neg: "m m-neg", total: "m m-total", outline: "m m-outline" })[s];
 const tip = (it: Item) => `${it.label}: ${it.value === null ? "not available" : format(it.value)}${it.note ? `. ${it.note}` : ""}`;
 // The computer drawing, and a middle one for tablets and print.

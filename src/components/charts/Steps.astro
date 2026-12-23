@@ -1,6 +1,6 @@
 ---
 // A waterfall: a starting amount, the changes to it, and totals along the way.
-import { linear, r1, drawn, MID, PHONE } from "../../lib/chart";
+import { linear, r1, drawn, MID, PHONE, within } from "../../lib/chart";
 
 interface Step {
 	label: string;
@@ -31,6 +31,7 @@ const s = steps.map((st, i) => {
 });
 const cls = (st: (typeof s)[number]) => ["m", st.kind === "total" ? (st.final ? "m-final" : "m-total") : st.value < 0 ? "m-neg" : "m-pos"].join(" ");
 
+within(name, domain, s.flatMap((st) => [st.lo, st.hi]));
 const H = 320, L = 52, R = 12, T = 26, B = 52;
 const y = linear(domain[0], domain[1], H - B, T);
 // The computer drawing, and a middle one for tablets and print.

@@ -29,7 +29,7 @@ const multiple25 = (p(2025).rightmove as number) / (p(2025).zoopla as number);
 const homes = v.market.homes;
 const fellRevenue = homes.filter((h) => (h.revenueGrowth as number) < 0).map((h) => h.year);
 const fellHomes = homes.filter((h) => (h.homesGrowth as number) < 0).length;
-const sections = [
+export const sections = [
 	{ id: "company-sells", title: "What Rightmove sells" },
 	{ id: "company-lead", title: "Its lead over the other portals" },
 	{ id: "company-cycle", title: "Revenue through the housing cycle" },

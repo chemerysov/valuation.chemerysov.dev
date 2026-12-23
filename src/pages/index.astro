@@ -74,7 +74,7 @@ const link = (slug: string) => `/report/#${slug}`;
 
 	<section class="chapter-section" aria-labelledby="case-title">
 		<h2 id="case-title"><span class="marker">{letters[2]}</span>{c.questions.title}</h2>
-		<div class="prose"><p>{c.questions.intro}</p></div>
+		<div class="prose"><p>{c.questions.intro} {c.questions.more}</p></div>
 		<div class="parts">
 			{c.questions.points.map((q, i) => (
 				<article data-reveal>

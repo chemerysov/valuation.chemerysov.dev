@@ -6,7 +6,7 @@ import Figure from "../components/report/Figure.astro";
 import Card from "../components/report/Card.astro";
 import How from "../components/report/How.astro";
 import LineChart from "../components/charts/LineChart.astro";
-import { v, at, gbp, pct, plain, span, A0, Y0 } from "../lib/data";
+import { v, at, gbp, pct, pence, plain, span, A0, Y0 } from "../lib/data";
 import { claim } from "../lib/copy";
 
 const L = v.lines;
@@ -61,10 +61,24 @@ const rows: { label: string; arr: (number | null)[]; f: (x: number) => string; c
 	{ label: "Growth of total revenue", arr: v.base.revenueGrowth, f: (x) => pct(x, 1) },
 ];
 const g26 = at(v.base.revenueGrowth, 2026);
-const sections = [
+const T = v.takeRate;
+const I = v.implied;
+const spread = (start: string) => {
+	const d = v.oneAtATime.find((x) => x.driver.startsWith(start))!;
+	return { low: d.low, high: d.high, width: Math.abs(d.valueHigh - d.valueLow) };
+};
+const branches = spread("Growth of Agency");
+const pricing = spread("Average revenue per advertiser (ARPA) growth from 2028E");
+const widest = Math.max(...v.oneAtATime.map((d) => Math.abs(d.valueHigh - d.valueLow)));
+const arpa27 = y(D.agencyArpaGrowth.base, 2027), arpa36 = y(D.agencyArpaGrowth.base, 2036);
+const from2015 = hist.find((h) => h.year === 2015)!;
+const arpaCagr = ((hist.at(-1)!.rightmove as number) / (from2015.rightmove as number)) ** (1 / (hist.at(-1)!.year - 2015)) - 1;
+export const sections = [
 	{ id: "revenue-build", title: "How revenue is built" },
 	{ id: "revenue-advertisers", title: "Advertisers" },
+	{ id: "revenue-housing", title: "Do advertisers stay through a housing downturn?" },
 	{ id: "revenue-arpa", title: "Revenue per advertiser" },
+	{ id: "revenue-pricing", title: "How long can revenue per advertiser outgrow the economy?" },
 	{ id: "revenue-newer", title: "The newer lines" },
 	{ id: "revenue-total", title: "Revenue in total" },
 ];
@@ -155,7 +169,33 @@ const sections = [
 	</Card>
 </Section>
 
-<Section id="revenue-arpa" no="2.3" title={sections[2].title}>
+<Section id="revenue-housing" no="2.3" title={sections[2].title}>
+	<div class="prose">
+		<p>
+			Agents pay for each branch and housebuilders for each development, whatever they sell, so the number of advertisers depends on how many branches and developments stay open and not on how many homes change hands. Base holds branches nearly flat. The question is whether that survives a weak housing market, and the autumn of 2026 was one.
+		</p>
+	</div>
+	<div class="parts">
+		<article>
+			<h3><span class="tag">Pro</span>Subscriptions ride out the cycle</h3>
+			<p>
+				{claim(v.market.homesCorrelationExCovid < 0.6, `From 2007 to 2025 Rightmove's revenue fell in two years, 2009 and 2020, while the number of homes sold fell in many more (section 1); outside the pandemic years the correlation of its revenue growth with the growth of homes sold is ${plain(v.market.homesCorrelationExCovid, 2)}.`)} Branch numbers fell by less than 2% across 2022 and 2023, when mortgage rates more than doubled, and have risen since.
+			</p>
+		</article>
+		<article>
+			<h3><span class="tag">Con</span>This downturn is not over</h3>
+			<p>In November 2026 the company reported buyer demand 10% and sales agreed 9% below a year before, five-year fixed mortgages at 5.5% and 6% fewer developments than at the start of the year. Savills expects house prices and sales to fall again in 2027 and to recover from 2028. Agents with less income close branches and buy fewer products.</p>
+		</article>
+	</div>
+	<div class="prose">
+		<p>
+			<b>The position.</b> Base follows the guided fall in developments and keeps to the "broadly flat" membership the company guides for 2027. The doubt is carried in the spread: growth of branches between {pct(branches.low, 1)} and {pct(branches.high, 1)} a year, the 10th and 90th percentiles, moves the value per share by {pence(branches.width, 0)} (section 7).
+		</p>
+	</div>
+	<p class="fig-source"><b>Sources</b>Rightmove trading update (6 November 2026); Savills residential forecast (November 2026); HM Revenue and Customs property transactions. The workbook, Assumptions section 3 and Market_History section 7.</p>
+</Section>
+
+<Section id="revenue-arpa" no="2.4" title={sections[3].title}>
 	<div class="prose">
 		<p>
 			Revenue per advertiser has done the growing, through price rises and the sale of more prominent packages and extra products. Rightmove's grew {pct(rmCagr, 1)} a year from {hist[0].year} to {hist.at(-1)!.year}. Auto Trader, the UK's largest online car marketplace, charges car dealers a monthly subscription for each forecourt as Rightmove charges agents for each branch, and its revenue per dealer grew {pct(atCagr, 1)} a year over the same eleven years (its years end in March). Growth well above that of the economy cannot last indefinitely; the question is how fast it slows.
@@ -223,7 +263,47 @@ const sections = [
 	</Figure>
 </Section>
 
-<Section id="revenue-newer" no="2.4" title={sections[3].title}>
+<Section id="revenue-pricing" no="2.5" title={sections[4].title}>
+	<div class="prose">
+		<p>
+			{claim(
+				pricing.width === widest && arpa36 < arpa27,
+				`No assumption moves the value more: between its 10th and 90th percentile the growth of revenue per advertiser moves the value per share by ${pence(pricing.width, 0)} (section 7). Base has it rise ${pct(arpa27)} in 2027 and ${pct(arpa36)} in 2036. With the number of advertisers nearly flat, revenue then grows ${pct(I.baseGrowth)} a year from 2026 to 2036.`,
+			)}
+		</p>
+	</div>
+	<div class="parts">
+		<article>
+			<h3><span class="tag">Pro</span>Growth could stay higher</h3>
+			<p>Revenue per advertiser grew {pct(arpaCagr)} a year from 2015 to 2025, and by 8% for agents in the first half of 2026. The company describes that growth as led by products, not list prices: agents bought 14% more products per branch, and 36% of independent agents were on the top package.</p>
+			<p>
+				{claim(T.share < 0.05, `The fees are small against what agents earn. A branch pays Rightmove about £${plain(Math.round(T.fee / 100) * 100, 0)} a year, some ${pct(T.share, 0)} of the revenue of an average UK estate agency office.`)} Retention of agents was 92% in the ten months to October 2026. REA Group, in a market where sellers pay for listings, raised the revenue from each listing by 13% in its last financial year.
+			</p>
+		</article>
+		<article>
+			<h3><span class="tag">Con</span>Growth could fade sooner</h3>
+			<p>The company cut its guidance for revenue growth in 2026 twice, from 8% to 10% down to 6% to 7%, and guides 2027 no higher. A rise of the same £100 to £110 each year is a falling rate of growth.</p>
+			<p>Auto Trader raised the revenue from each car dealer by only 1.4% in its latest half-year, and Hemnet's revenue fell 22% in nine months as competition rose. The Newman claim (section 9) shows how some agents regard the fees, and CoStar has offered agents free trial listings on OnTheMarket.</p>
+		</article>
+	</div>
+	<div class="prose">
+		<p>
+			<b>The position.</b> Base takes guidance at its word for 2027 and then lets the growth above the economy's rate decay at the speed measured on Rightmove's and Auto Trader's own history. That is close to what the guidance itself describes: a fixed rise in pounds is {pct(arpa27, 0)} now and about 4% in ten years. It does not assume a return to the 8% of the last decade, which the cuts to guidance no longer support, nor a stall, which neither retention nor the take-up of products yet shows.
+		</p>
+		<p>
+			{claim(
+				T.share2036[1] > T.share && T.share2056[1] < 0.055 && T.share2056[0] < T.share && v.belowConsensus.revenue2027 && v.belowConsensus.revenue2028,
+				`Two checks bound it. If agents' own revenue grows with the economy, Base lifts Rightmove's part of it from ${pct(T.share)} to ${pct(T.share2036[1])} by 2036 and ${pct(T.share2056[1])} by 2056, a modest further claim on its customers; Bull takes it to ${pct(T.share2056[2])} and Bear lets it fall to ${pct(T.share2056[0])}. And Base revenue is below the mean of analysts' forecasts for 2027 and 2028, within their range.`,
+			)}
+		</p>
+		<p>
+			<b>What the share price implies.</b> Revenue growth of {pct(I.growth)} a year from 2026 to 2036, {plain((I.growth - I.baseGrowth) * 100, 1)} percentage points above Base, if growth alone explained the price (section 6). Either investors expect a little more growth than this, or they give less weight to a move of the search to AI assistants, which section 3 takes up.
+		</p>
+	</div>
+	<p class="fig-source"><b>Sources</b>Rightmove half-year results (31 July 2026), trading update (6 November 2026) and investor update (7 November 2025); Auto Trader and Hemnet results; REA Group annual report 2026; agents' revenue from IBISWorld and office counts from NOMIS. The workbook, Assumptions section 5.</p>
+</Section>
+
+<Section id="revenue-newer" no="2.6" title={sections[5].title}>
 	<div class="prose">
 		<p>
 			Rental Services, Commercial Property and Mortgages, which the company calls its Strategic Growth Areas, are forecast from the first half of 2026 and the guidance for the second: Rental Services {pct(y(D.rentalGrowth.base, 2026), 0)} in 2026, Commercial Property {pct(y(D.commercialGrowth.base, 2026), 0)} and Mortgages {pct(y(D.mortgagesGrowth.base, 2026), 0)}. In Base they keep that rate in 2027, within guidance of 20-30% growth for the three together; Bear and Bull take the two ends of that guidance. They then slow as the revenue growth of similar listed companies has: across Rightmove and 11 of them (153 company-years), each year kept {pct(A.sgaSlope, 0)} of the year before's growth above the long-run rate.
@@ -258,7 +338,7 @@ const sections = [
 	</Figure>
 </Section>
 
-<Section id="revenue-total" no="2.5" title={sections[4].title}>
+<Section id="revenue-total" no="2.7" title={sections[6].title}>
 	<div class="prose">
 		<p>
 			{claim(

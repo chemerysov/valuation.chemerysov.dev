@@ -5,6 +5,7 @@ import Section from "../components/report/Section.astro";
 import Figure from "../components/report/Figure.astro";
 import BarChart from "../components/charts/BarChart.astro";
 import Runs from "../components/charts/Runs.astro";
+import Ranges from "../components/charts/Ranges.astro";
 import { v, pct, pence, plain } from "../lib/data";
 import { claim } from "../lib/copy";
 
@@ -32,9 +33,30 @@ const basis: Record<string, string> = {
 	"Weighted average cost of capital (WACC)": "standard deviation of the adjusted beta, multiplied by the equity risk premium and by equity's share of the capital",
 	"Fade of the excess operating margin a year": `${tex(String.raw`(\text{Bear} - \text{Bull}) / (2 \times 1.28)`)}; a draw below zero counts as no fade`,
 };
-const sections = [
+const short: Record<string, string> = {
+	"Average revenue per advertiser (ARPA) growth from 2028E (starting rate of its decay)": "Growth of revenue per advertiser from 2028",
+	"Decay rate k of average revenue per advertiser (ARPA) growth": "How fast that growth slows",
+	"Terminal growth rate": "Growth after 2056",
+	"Growth of Agency advertisers": "Growth in the number of agency branches",
+	"Other operating costs as % of revenue": "Other operating costs",
+	"Weighted average cost of capital (WACC)": "Discount rate",
+	"Fade of the excess margin a year": "Yearly loss of the excess margin",
+};
+const ends = (d: (typeof v.oneAtATime)[number]) => (d.driver.startsWith("Decay") ? `${plain(d.low, 3)} and ${plain(d.high, 3)}` : `${pct(d.low, 2)} and ${pct(d.high, 2)}`);
+const drivers = v.oneAtATime
+	.map((d) => ({ label: short[d.driver] ?? d.driver, low: Math.min(d.valueLow, d.valueHigh), high: Math.max(d.valueLow, d.valueHigh), note: ends(d) }))
+	.sort((a, b) => b.high - b.low - (a.high - a.low));
+// The technology shift is an event, not a spread: its bar runs from the Base value in a shift to the Base value.
+const rows = [...drivers, { label: "A move of the search to AI assistants", low: X.value, high: S.base.value, note: "it comes; it does not" }].sort((a, b) => b.high - b.low - (a.high - a.low));
+const width = (label: string) => {
+	const d = drivers.find((x) => x.label === label)!;
+	return d.high - d.low;
+};
+const middle = ["Yearly loss of the excess margin", "Growth in the number of agency branches", "Growth after 2056"].map(width);
+export const sections = [
 	{ id: "uncertainty-scenarios", title: "Three scenarios" },
 	{ id: "uncertainty-runs", title: "A thousand runs" },
+	{ id: "uncertainty-drivers", title: "Which assumptions move the value" },
 	{ id: "uncertainty-compare", title: "What the scenarios and the runs each show" },
 ];
 ---
@@ -113,7 +135,27 @@ const sections = [
 	</dl>
 </Section>
 
-<Section id="uncertainty-compare" no="7.3" title={sections[2].title}>
+<Section id="uncertainty-drivers" no="7.3" title={sections[2].title}>
+	<div class="prose">
+		<p>
+			{claim(
+				drivers[0].label === "Growth of revenue per advertiser from 2028" && width("Growth of revenue per advertiser from 2028") > width("Discount rate") && width("Discount rate") > width("Other operating costs") * 5,
+				`Most lines of the forecast hardly move the result. Figure 7.3 moves one driver at a time to its 10th and 90th percentile and leaves the others at Base. Growth of revenue per advertiser moves the value per share by ${pence(width("Growth of revenue per advertiser from 2028"), 0)}, the discount rate by ${pence(width("Discount rate"), 0)}, and the loss of the excess margin, the number of branches and growth after 2056 by ${pence(Math.min(...middle), 0)} to ${pence(Math.max(...middle), 0)} each. Operating costs and the speed at which growth slows move it by ${pence(Math.max(width("Other operating costs"), width("How fast that growth slows")), 0)} or less.`,
+			)}
+		</p>
+		<p>
+			{claim(
+				X.value < S.base.value,
+				`One bar is an event and not a spread: if the search for a home moved to AI assistants and Rightmove lost the lead with the Base chance, the Base value would be ${pence(X.value, 0)}. Sections 2, 3 and 5 set out the case for and against the assumptions that matter most.`,
+			)}
+		</p>
+	</div>
+	<Figure no="7.3" title="Value per share with one driver at its 10th or 90th percentile" unit="pence, before the Newman claim and without a bid" source="The workbook, sheets Monte_Carlo and Valuation. Each range is the spread of one estimate, measured on the Assumptions sheet; every other driver stays at Base. The move to AI assistants is shown as it comes or does not.">
+		<Ranges variant="drafting" rows={rows} domain={[400, 750]} ticks={[400, 500, 600, 700]} ref={{ value: S.base.value, label: `Base ${pence(S.base.value, 0)}` }} name="The range of the Base value per share as each of seven drivers moves from its 10th to its 90th percentile, and with a move of the search to AI assistants" width={1120} />
+	</Figure>
+</Section>
+
+<Section id="uncertainty-compare" no="7.4" title={sections[3].title}>
 	<div class="prose">
 		<p>
 			{claim(

@@ -1,29 +1,31 @@
-// The menu is a popover, which browsers from before the Popover API (Safari
-// before 17, Chrome before 114, Firefox before 125) do not have. The
-// stylesheet keeps the menu closed there, and this opens and closes it by a
-// class. Whatever asks about the menu asks here, since those browsers also
-// throw on a selector with :popover-open.
+// The menu and the full report's list of sections are popovers, which browsers
+// from before the Popover API (Safari before 17, Chrome before 114, Firefox
+// before 125) do not have. The stylesheet keeps them closed there, and this
+// opens and closes them by a class. Whatever asks about one asks here, since
+// those browsers also throw on a selector with :popover-open.
 const native = "popover" in HTMLElement.prototype;
 
-export const isOpen = (menu: HTMLElement) => (native ? menu.matches(":popover-open") : menu.classList.contains("is-open"));
+export const isOpen = (el: HTMLElement) => (native ? el.matches(":popover-open") : el.classList.contains("is-open"));
 
-export function close(menu: HTMLElement) {
-	if (!isOpen(menu)) return;
-	if (native) menu.hidePopover();
-	else menu.classList.remove("is-open");
+export function close(el: HTMLElement) {
+	if (!isOpen(el)) return;
+	if (native) el.hidePopover();
+	else el.classList.remove("is-open");
 }
+
+export const closeAll = () => document.querySelectorAll<HTMLElement>("[popover]").forEach(close);
 
 if (!native) {
 	document.addEventListener("click", (e) => {
 		const target = e.target as Element;
-		const menu = document.querySelector<HTMLElement>("[popover]");
-		if (!menu) return;
 		const button = target.closest("[popovertarget]");
-		if (button && button.getAttribute("popovertargetaction") !== "hide") menu.classList.toggle("is-open");
-		else if (button || !menu.contains(target)) close(menu);
+		const own = button && document.getElementById(button.getAttribute("popovertarget") ?? "");
+		for (const el of document.querySelectorAll<HTMLElement>("[popover]")) {
+			if (el === own && button!.getAttribute("popovertargetaction") !== "hide") el.classList.toggle("is-open");
+			else if (el === own || !el.contains(target)) close(el);
+		}
 	});
 	document.addEventListener("keydown", (e) => {
-		const menu = document.querySelector<HTMLElement>("[popover]");
-		if (e.key === "Escape" && menu) close(menu);
+		if (e.key === "Escape") closeAll();
 	});
 }

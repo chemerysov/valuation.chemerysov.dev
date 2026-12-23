@@ -2,17 +2,29 @@
 // The full report: every section on one page, and the source of its PDF.
 import "../styles/home.css";
 import Site from "../layouts/Site.astro";
+import SectionBar from "../components/report/SectionBar.astro";
 import { chapters } from "../lib/chapters";
 import { copy as c } from "../lib/copy";
 import { report } from "../lib/files";
 import { pence, v } from "../lib/data";
-import Questions from "../components/report/Questions.astro";
 
-const bodies = import.meta.glob<{ default: any }>("../chapters/*.astro", { eager: true });
-const present = chapters.filter((ch) => bodies[`../chapters/${ch.slug}.astro`]);
+type Part = { id: string; title: string };
+const bodies = import.meta.glob<{ default: any; sections: Part[] }>("../chapters/*.astro", { eager: true });
+const present = chapters
+	.map((ch, i) => ({ ...ch, number: i + 1, body: bodies[`../chapters/${ch.slug}.astro`] }))
+	.filter((ch) => ch.body)
+	.map((ch) => ({ ...ch, parts: ch.body.sections.map((p, k) => ({ ...p, no: `${ch.number}.${k + 1}` })) }));
+// Where a question of the summary is argued: the part or the section it links to.
+const where = (id: string) => {
+	const part = present.flatMap((ch) => ch.parts).find((p) => p.id === id);
+	if (part) return `Section ${part.no}`;
+	const ch = present.find((x) => x.slug === id);
+	if (!ch) throw new Error(`No part of the report at #${id}`);
+	return `Section ${ch.number}`;
+};
 ---
 
-<Site title={`Full report: ${c.company}, ${c.title.toLowerCase()}`} description="The valuation of Rightmove PLC: the questions that decide the value, then ten sections with every figure and chart." section="report">
+<Site title={`Full report: ${c.company}, ${c.title.toLowerCase()}`} description="The valuation of Rightmove PLC in ten sections, with every figure and chart and the case for and against each key assumption." section="report">
 	<section class="sec report-cover">
 		<p class="kicker">Full report</p>
 		<h1 class="report-title">{c.company.replace(" ", "\u00a0")}: {c.title.toLowerCase()}</h1>
@@ -26,19 +38,38 @@ const present = chapters.filter((ch) => bodies[`../chapters/${ch.slug}.astro`]);
 		<p class="print-only print-meta">No rating or price target; the author holds no position in Rightmove PLC. Disclosures: valuation.chemerysov.dev/disclosures/</p>
 		<p class="no-print report-pdf"><a class="button" href={report.href} download>Download the full report (PDF)</a></p>
 		<ol class="contents">
-			<li><a href="#questions"><span>Q</span><span>The questions that decide the value</span></a></li>
-			{present.map((ch, i) => <li><a href={`#${ch.slug}`}><span>{i + 1}</span><span>{ch.title}</span></a></li>)}
+			{present.map((ch) => <li><a href={`#${ch.slug}`}><span>{ch.number}</span><span>{ch.title}</span></a></li>)}
 		</ol>
 	</section>
-	<div class="print-break report-chapter">
-		<Questions />
+	<!-- The printed report opens with the summary's questions; on the site they are on the summary page. -->
+	<section class="print-only print-break report-summary">
+		<p class="kicker">Summary</p>
+		<h1>{c.questions.title}</h1>
+		<p class="finding">{c.questions.intro} {c.questions.printed}</p>
+		<div class="parts">
+			{c.questions.points.map((q) => (
+				<article>
+					<h3><span class="tag">{q.tag}</span>{q.title}</h3>
+					<p>{q.text}</p>
+					{q.figures && (
+						<dl class="pair">
+							{q.figures.map((f) => <div><dd>{f.value}</dd><dt>{f.label}</dt></div>)}
+						</dl>
+					)}
+					<p class="read">{where(q.href)}</p>
+				</article>
+			))}
+		</div>
+	</section>
+	<div class="report-body">
+		<SectionBar sections={present} />
+		{present.map((ch) => {
+			const Body = ch.body.default;
+			return (
+				<div class="print-break report-chapter" data-chapter={ch.number}>
+					<Body />
+				</div>
+			);
+		})}
 	</div>
-	{present.map((ch) => {
-		const Body = bodies[`../chapters/${ch.slug}.astro`].default;
-		return (
-			<div class="print-break report-chapter">
-				<Body />
-			</div>
-		);
-	})}
 </Site>

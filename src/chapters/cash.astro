@@ -41,7 +41,7 @@ const history = span(2015, 2025);
 const returned = history.map((y) => at(L.returnedShare, y));
 const conv = span(2015, 2056).map((y) => at(L.fcfConversion, y));
 const investShare = span(2026, 2056).map((y) => -(at(L.fcfCapex, y) + at(L.fcfCapDev, y)) / at(v.base.revenue, y));
-const sections = [
+export const sections = [
 	{ id: "cash-build", title: "From operating profit to free cash flow" },
 	{ id: "cash-two-ways", title: "Two calculations of every year" },
 	{ id: "cash-returned", title: "Where the cash goes" },

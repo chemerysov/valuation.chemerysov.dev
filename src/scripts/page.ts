@@ -1,4 +1,6 @@
 // What each page sets up, and takes down again before the router replaces it.
+import { sections } from "./sections";
+
 let cleanups: (() => void)[] = [];
 
 export function start() {
@@ -33,6 +35,9 @@ export function start() {
 	);
 	main.querySelectorAll("[data-viz], [data-reveal]").forEach((el) => seen.observe(el));
 	cleanups.push(() => seen.disconnect());
+
+	const strip = sections(main);
+	if (strip) cleanups.push(strip);
 
 	// Steps of an explanation light up their part of the chart they belong to.
 	for (const item of main.querySelectorAll<HTMLElement>("[data-steps]")) {

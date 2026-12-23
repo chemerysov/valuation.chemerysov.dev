@@ -7,7 +7,7 @@
 // as usual. The sheet is the colour of the page, so Safari's bands around an
 // iPhone's screen never change with it.
 import { start, stop } from "./page";
-import { close } from "./popover";
+import { closeAll } from "./popover";
 
 const cache = new Map<string, Promise<Document>>();
 
@@ -91,8 +91,7 @@ export function initRouter() {
 		const content = next.querySelector("main");
 		if (!content) throw new Error("no main");
 		stop();
-		const menu = document.querySelector<HTMLElement>("[popover]");
-		if (menu) close(menu);
+		closeAll();
 		document.documentElement.dataset.section = next.documentElement.dataset.section ?? "";
 		// The header and the phone menu mark the page they are on.
 		for (const sel of ["[data-header]", "#menu"]) {
@@ -156,9 +155,11 @@ export function initRouter() {
 
 	addEventListener("popstate", (e) => {
 		const url = new URL(location.href);
-		const y = (e.state as { y?: number } | null)?.y ?? 0;
+		const y = (e.state as { y?: number } | null)?.y;
 		if (busy) return location.reload();
-		if (url.pathname === shown) return window.scrollTo(0, y);
-		go(url, { y }, (e as PopStateEvent).hasUAVisualTransition);
+		// A link to a part of this page arrives here too, with no state: Safari
+		// and Firefox have by then scrolled to the part, and it is left there.
+		if (url.pathname === shown) return y === undefined ? undefined : window.scrollTo(0, y);
+		go(url, { y: y ?? 0 }, (e as PopStateEvent).hasUAVisualTransition);
 	});
 }

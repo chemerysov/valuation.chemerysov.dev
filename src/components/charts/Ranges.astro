@@ -1,7 +1,7 @@
 ---
 // Horizontal ranges on one scale, one row each, against a reference value.
 import { pence } from "../../lib/data";
-import { bars, linear, r1, type Variant, drawn, MID, PHONE } from "../../lib/chart";
+import { bars, linear, r1, type Variant, drawn, MID, PHONE, within } from "../../lib/chart";
 
 interface Props {
 	variant: Variant;
@@ -16,6 +16,7 @@ interface Props {
 const { variant, rows, domain, ticks, ref, name, width = 720 } = Astro.props;
 const b = bars[variant];
 const [D0, D1] = domain;
+within(name, domain, [ref?.value, ...rows.flatMap((f) => [f.low, f.high])]);
 const range = (f: (typeof rows)[number]) => `${pence(f.low)} to ${pence(f.high)}`;
 const items = rows.map((f, i) => ({ ...f, i, tip: `${f.label}: ${range(f)}. ${f.note}` }));
 

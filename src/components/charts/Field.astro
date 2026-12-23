@@ -1,6 +1,6 @@
 ---
 import { field, pence } from "../../lib/data";
-import { bars, linear, r1, type Variant, drawn, MID, PHONE } from "../../lib/chart";
+import { bars, linear, r1, type Variant, drawn, MID, PHONE, within } from "../../lib/chart";
 
 interface Props {
 	variant: Variant;
@@ -14,6 +14,7 @@ interface Props {
 const { variant, width = 720, price } = Astro.props;
 const b = bars[variant];
 const D0 = 200, D1 = 1150;
+within("Field", [D0, D1], [price, ...field.flatMap((f) => [f.low, f.high])]);
 const GAP = 10;
 const cls = { intrinsic: "m m-accent", market: "m", control: "m m-alt", reference: "m m-outline" } as const;
 const range = (f: (typeof field)[number]) => `${pence(f.low)} to ${pence(f.high)}`;

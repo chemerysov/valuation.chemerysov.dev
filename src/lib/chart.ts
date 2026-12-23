@@ -19,3 +19,10 @@ export const linear = (d0: number, d1: number, r0: number, r1: number) => (v: nu
 	r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
 
 export const r1 = (x: number) => Math.round(x * 10) / 10;
+
+// Stops the build when a chart is given a value its scale does not reach,
+// which would be drawn outside the chart or cut off at its edge.
+export function within(chart: string, [d0, d1]: [number, number], values: (number | null | undefined)[]) {
+	const out = values.filter((x): x is number => typeof x === "number" && Number.isFinite(x) && (x < d0 || x > d1));
+	if (out.length) throw new Error(`${chart}: ${out.join(", ")} outside the scale ${d0} to ${d1}`);
+}

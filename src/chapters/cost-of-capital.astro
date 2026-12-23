@@ -8,7 +8,7 @@ import Card from "../components/report/Card.astro";
 import How from "../components/report/How.astro";
 import LineChart from "../components/charts/LineChart.astro";
 import BarChart from "../components/charts/BarChart.astro";
-import { v, pct, plain } from "../lib/data";
+import { v, pct, pence, plain } from "../lib/data";
 import { claim } from "../lib/copy";
 
 const A = v.assumptions;
@@ -27,12 +27,15 @@ const alternatives = [
 	{ label: "Zoopla's owner, its rate before tax × (1 − 25%)", value: A.zooplaRate * 0.75 },
 	{ label: "Damodaran, European internet software (in US dollars)", value: A.damodaranWacc },
 ];
-const sections = [
+export const sections = [
 	{ id: "coc-rf", title: "The risk-free rate" },
 	{ id: "coc-erp", title: "The equity risk premium" },
 	{ id: "coc-beta", title: "Beta" },
 	{ id: "coc-wacc", title: "The weighted average cost of capital" },
+	{ id: "coc-question", title: "Is the rate too high or too low?" },
 ];
+const rateRange = v.field.find((f) => f.method.startsWith("Discounted cash flow (DCF) value, Base"))!;
+const base = v.scenarios.base.value;
 ---
 
 <ChapterHead
@@ -89,7 +92,7 @@ const sections = [
 			The equity risk premium is Damodaran's for the UK, January 2026: the premium for a mature stock market implied by share prices at the start of 2026, {pct(A.erpMature, 2)}, plus a country premium of {pct(A.erpCountry, 2)} for the UK, its default spread scaled up by the volatility of shares relative to government bonds, {pct(A.erp, 2)} in all. Measured from credit default swap prices instead, the country premium would be 0.35%.
 		</p>
 		<p>
-			The share price offers a check on the premium. At the Base cash flows, the discount rate at which the value equals the value the share price implies is {pct(v.implied.wacc, 2)}, a cost of equity of {pct(v.implied.costOfEquity, 2)} and, at the same beta and risk-free rate, an equity risk premium of {pct(v.implied.erp, 2)} against the {pct(A.erp, 2)} used (section 1).
+			The share price offers a check on the premium. At the Base cash flows, the discount rate at which the value equals the value the share price implies is {pct(v.implied.wacc, 2)}, a cost of equity of {pct(v.implied.costOfEquity, 2)} and, at the same beta and risk-free rate, an equity risk premium of {pct(v.implied.erp, 2)} against the {pct(A.erp, 2)} used (section 6).
 		</p>
 	</div>
 </Section>
@@ -196,4 +199,38 @@ const sections = [
 			width={1120}
 		/>
 	</Figure>
+</Section>
+
+<Section id="coc-question" no="5.5" title={sections[4].title}>
+	<div class="prose">
+		<p>
+			{claim(
+				rateRange.low < base && base < rateRange.high,
+				`After the growth of revenue per advertiser, no assumption moves the value more. One percentage point more or less on the rate takes the Base value per share from ${pence(base, 0)} to ${pence(rateRange.low, 0)} or ${pence(rateRange.high, 0)}. Each part of the rate can be argued either way.`,
+			)}
+		</p>
+	</div>
+	<div class="parts">
+		<article>
+			<h3><span class="tag">Hi</span>The case for a higher rate</h3>
+			<p>Zoopla's owner tests the value of its own business at a rate equal to about {pct(A.zooplaRate * 0.75, 1)} after tax. A beta measured on past prices cannot see a risk as new as AI assistants. And if gilt yields, already above most of the last twenty years, rise further, every long-dated cash flow is worth less.</p>
+			<p>On growth after 2056, the Office for Budget Responsibility's five-year forecast of October 2026 has productivity growing 1.1% a year, not the 1.4% of its long-run assumption that Base uses.</p>
+		</article>
+		<article>
+			<h3><span class="tag">Lo</span>The case for a lower rate</h3>
+			<p>
+				{claim(A.damodaranWacc < v.wacc && m.giltAbove < 0.5, `Damodaran's figure for European internet software companies is ${pct(A.damodaranWacc, 2)}. Gilt yields may also fall back: the Bank of England has cut its rate since 2024, and a 10-year yield of ${pct(A.gilt10, 1)} is high against the last twenty years, though long gilts averaged ${pct(m.giltMean, 1)} over the last century.`)}
+			</p>
+			<p>Rightmove's revenue is subscriptions and fell in only two of the last nineteen years, which argues for a lower risk than the market's.</p>
+		</article>
+	</div>
+	<div class="prose">
+		<p>
+			<b>The position.</b> The rate takes today's gilt yield as it is. To assume a lower one would be to forecast interest rates as well as Rightmove, and the share price already reflects today's yields. The premium for shares is Damodaran's for the UK at the start of 2026, and the beta is measured on Rightmove's own share price and its peers'. Nothing is added for AI assistants: that risk is in the cash flows (section 3).
+		</p>
+		<p>
+			<b>What the share price implies.</b> A discount rate of {pct(v.implied.wacc, 2)}, {plain((v.wacc - v.implied.wacc) * 100, 2)} percentage points below the one used, if the rate alone explained the price. A gap that small is within the error of any estimate of the equity risk premium.
+		</p>
+	</div>
+	<p class="fig-source"><b>Sources</b>Bank of England; Damodaran, January 2026; Office for Budget Responsibility, Fiscal risks and sustainability (July 2026) and Economic and fiscal outlook (October 2026); Zephyr Midco 2 Ltd, 2025 accounts. The workbook, Assumptions sections 2 and 10.</p>
 </Section>

@@ -54,9 +54,10 @@ out.back = await page.locator("#hero-title").textContent();
 
 // A link from the summary to a section of the report lands on its opening.
 await page.locator("a.read").first().click();
-await page.waitForURL("**/report/#company");
+await page.waitForURL("**/report/#revenue-pricing");
 await page.waitForTimeout(900);
-out.landed = await page.evaluate(() => Math.round(document.getElementById("company").getBoundingClientRect().top));
+out.landed = await page.evaluate(() => Math.round(document.getElementById("revenue-pricing").getBoundingClientRect().top));
+out.strip = await page.locator("[data-now]").textContent();
 await page.close();
 
 // The phone menu.
@@ -80,6 +81,12 @@ await plain.goto(`${base}/report/`, { waitUntil: "networkidle" });
 out.noJsHidden = await plain.evaluate(
 	() => [...document.querySelectorAll(".viz .wide .m, .viz .wide .ln")].filter((e) => getComputedStyle(e).opacity === "0" || getComputedStyle(e).visibility === "hidden").length,
 );
+// The list of sections still opens, from a strip that names no section.
+await plain.evaluate(() => document.getElementById("costs").scrollIntoView());
+const open = await plain.locator(".section-open").boundingBox();
+await plain.mouse.click(open.x + 60, open.y + open.height / 2);
+await plain.waitForTimeout(500);
+out.noJsList = await plain.locator("#sections").isVisible();
 await ctx.close();
 
 console.log(JSON.stringify(out, null, 1));

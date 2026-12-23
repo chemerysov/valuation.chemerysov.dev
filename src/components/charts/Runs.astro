@@ -12,7 +12,11 @@ interface Props {
 	price: number;
 }
 const { width = 720, price } = Astro.props;
-const D0 = 300, D1 = 1250, BIN = 25;
+// The scale runs over every dot and the share price, out to round hundreds.
+const BIN = 25;
+const D0 = Math.floor(Math.min(...runDots, price) / 100) * 100;
+const D1 = Math.ceil(Math.max(...runDots, price) / 100) * 100;
+const marks = (step: number) => Array.from({ length: Math.floor((D1 - D0) / step) + 1 }, (_, i) => D0 + i * step);
 function layout(W: number, r: number, gapY: number) {
 	const x = linear(D0, D1, r + 2, W - r - 2);
 	const counts = new Map<number, number>();
@@ -27,9 +31,9 @@ function layout(W: number, r: number, gapY: number) {
 	return { W, H: base + 24, base, r, x, dots: dots.map((d) => ({ ...d, cy: r1(base - r - d.k * (2 * r + gapY)) })) };
 }
 const sizes = [
-	{ cls: "wide", g: layout(drawn(width), 5, 2), ticks: [300, 500, 700, 900, 1100] },
-	{ cls: "mid", g: layout(Math.min(MID, drawn(width)), 4, 1.6), ticks: [300, 500, 700, 900, 1100] },
-	{ cls: "narrow", g: layout(PHONE, 3.3, 1.4), ticks: [300, 700, 1100] },
+	{ cls: "wide", g: layout(drawn(width), 5, 2), ticks: marks(200) },
+	{ cls: "mid", g: layout(Math.min(MID, drawn(width)), 4, 1.6), ticks: marks(200) },
+	{ cls: "narrow", g: layout(PHONE, 3.3, 1.4), ticks: marks(400) },
 ];
 ---
 
@@ -38,7 +42,7 @@ const sizes = [
 		<svg class={cls} viewBox={`0 0 ${g.W} ${g.H}`} role="img" aria-label="One hundred dots, each standing for ten of the 1,000 simulated values per share, against the share price">
 			<line class="gl zero" x1="0" x2={g.W} y1={g.base + 1} y2={g.base + 1} />
 			{ticks.map((t, i) => (
-				<text class="ax" x={i ? r1(g.x(t)) : 0} y={g.H - 4} text-anchor={i ? "middle" : "start"}>{t}p</text>
+				<text class="ax" x={i === 0 ? 0 : t === D1 ? g.W : r1(g.x(t))} y={g.H - 4} text-anchor={i === 0 ? "start" : t === D1 ? "end" : "middle"}>{t}p</text>
 			))}
 			{g.dots.map((d) => (
 				<circle class={d.value > price ? "dot dot-above pop" : "dot pop"} cx={d.cx} cy={d.cy} r={g.r} data-tip={`About ten runs near ${pence(d.value)}`} />

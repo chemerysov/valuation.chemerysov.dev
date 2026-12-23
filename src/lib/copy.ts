@@ -90,19 +90,22 @@ export const copy = {
 		title: "The questions that decide the value",
 		intro: claim(
 			portals[0].share > 0.75,
-			`Rightmove took ${pct(portals[0].share, 0)} of the revenue of the UK's three property portals in 2025, at an underlying operating margin of ${pct(v.base.underlyingMargin[lastReported] as number, 0)}. Five assumptions about how long that lasts carry the valuation; most other lines of the forecast hardly move it. The full report sets out the case for and against each.`,
+			`Rightmove took ${pct(portals[0].share, 0)} of the revenue of the UK's three property portals in 2025, at an underlying operating margin of ${pct(v.base.underlyingMargin[lastReported] as number, 0)}. Five assumptions about how long that lasts carry the valuation; most other lines of the forecast hardly move it.`,
 		),
+		// What follows the introduction on the summary, and in the printed report.
+		more: "The full report sets out the case for and against each.",
+		printed: "Each is argued in the section named with it.",
 		points: [
 			{
 				tag: "Q1",
 				title: "How long can revenue per advertiser outgrow the economy?",
-				href: "q-pricing",
+				href: "revenue-pricing",
 				text: `Agents pay Rightmove a monthly fee for each branch, and that fee has long risen faster than their own income: revenue grew ${pct(cagr, 1)} a year from 2015 to 2025. The question is how long it can. The company guides about ${pct(growth.base[y2027] as number, 0)} for 2027; Base then lets growth slow each year towards ${pct(v.terminalGrowth)}, the long-run growth of the economy. By 2036 a branch would pay Rightmove ${pct(v.takeRate.share2036[1])} of its revenue, against ${pct(v.takeRate.share)} today. No other assumption moves the value as much.`,
 			},
 			{
 				tag: "Q2",
 				title: "Do AI assistants take the search away from the portal?",
-				href: "q-ai",
+				href: "costs-print",
 				text: claim(
 					X.fromPrint < X.markets / 2 && X.impliedChance < X.chance && X.titlesLost === 0,
 					`Agents pay Rightmove because buyers start their search there. If buyers began by asking an AI assistant, that could change; today under 1% of Rightmove's visits come from one. The last time the starting point moved, from newspapers to websites, the old leader kept the lead in ${X.fromPrint} of ${X.markets} markets, though all ${X.titles} of those that most resembled Rightmove kept it. The valuation gives such a move a ${pct(X.chance, 0)} chance and Rightmove a ${pct(X.loss.base, 0)} chance of then losing the lead. The share price is consistent with ${pct(X.impliedChance, 0)}.`,
@@ -115,7 +118,7 @@ export const copy = {
 			{
 				tag: "Q3",
 				title: "What is the right discount rate?",
-				href: "q-rate",
+				href: "coc-question",
 				text: claim(
 					rate.low < base && base < rate.high && v.wacc > v.assumptions.riskFree,
 					`Cash that arrives in the future is worth less than cash today, and most of Rightmove's value lies years ahead, so the rate used to discount it matters a great deal. The valuation uses ${pct(v.wacc, 1)} a year: the ${pct(v.assumptions.riskFree, 1)} that lending to the UK government pays, and ${((v.wacc - v.assumptions.riskFree) * 100).toFixed(1)} points more for the risk of owning the shares. The open question is the first part. Gilt yields are high against the last twenty years and ordinary against the last hundred, and nobody knows which is the better guide.`,
@@ -128,7 +131,7 @@ export const copy = {
 			{
 				tag: "Q4",
 				title: "Do advertisers stay through a housing downturn?",
-				href: "q-housing",
+				href: "revenue-housing",
 				text: `Agents pay per branch, whatever they sell, and revenue fell in only two of the last nineteen years. Sales agreed were 9% lower in the autumn of 2026 and forecasters expect recovery from 2028. Base holds the number of branches flat. If they shrank by ${pct(-branches.low, 0)} a year instead, which the record puts at a one-in-ten chance, the value would be ${pence(base - branchesLow, 0)} a share lower.`,
 				figures: [
 					{ value: pct(branches.low, 1), label: "a year: branch numbers in a one-in-ten bad decade" },
@@ -138,7 +141,7 @@ export const copy = {
 			{
 				tag: "Q5",
 				title: "How much are the claim and a bid worth?",
-				href: "q-events",
+				href: "claims-and-bids",
 				text: "Two events could change the value at a stroke. A £1.6bn claim over Rightmove's fees, brought on behalf of agents and housebuilders, is waiting for a tribunal's leave to proceed, and an activist investor is pressing for a sale of the company. Each is valued by how such cases have ended before: 78 collective actions at the Competition Appeal Tribunal, and the takeovers of 14 similar companies.",
 				figures: [
 					{ value: pence(v.newman), label: "expected cost of the Newman claim, after tax" },
@@ -148,7 +151,7 @@ export const copy = {
 			{
 				tag: "P",
 				title: "What does the share price assume?",
-				href: "q-map",
+				href: "dcf-reverse",
 				text: claim(
 					X.impliedChance < X.chance && I.growth > I.baseGrowth && I.wacc < v.wacc && v.price > v.expected,
 					`At ${pence(v.price, 1)} on the valuation date the shares cost more than the expected value of ${pence(v.expected)}. Investors may see something the valuation does not. Any one of three differences would explain the price: a ${pct(X.impliedChance, 0)} chance of a move to AI assistants where the valuation has ${pct(X.chance, 0)}, revenue growing ${((I.growth - I.baseGrowth) * 100).toFixed(1)} points a year faster to 2036, or a discount rate ${((v.wacc - I.wacc) * 100).toFixed(2)} points lower.`,
@@ -186,7 +189,7 @@ export const copy = {
 	},
 	report: {
 		title: "The full report",
-		text: "The full report opens with the questions that decide the value, the case for and against each and what the share price implies. Ten sections follow, from the company and its market to the method and sources, with every figure and chart behind this summary.",
+		text: "Ten sections, from the company and its market to the method and sources, with every figure and chart behind this summary. Each question above is argued where it arises: the case for and against, the position taken and what the share price implies.",
 	},
 	download: {
 		title: "Download",

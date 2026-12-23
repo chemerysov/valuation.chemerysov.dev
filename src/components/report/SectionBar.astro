@@ -1,0 +1,35 @@
+---
+// The strip that stays under the header through the full report: the section
+// being read, steps to the one before and after, and the list of all ten.
+// scripts/sections.ts keeps it current; without it the list still opens.
+interface Props {
+	sections: { slug: string; number: number; title: string; parts: { id: string; no: string; title: string }[] }[];
+}
+const { sections } = Astro.props;
+---
+
+<nav class="section-bar no-print" aria-label="Sections of the report" data-section-bar>
+	<button class="section-open" type="button" popovertarget="sections">
+		<span class="no" data-now-no aria-hidden="true"></span>
+		<span class="now" data-now>Sections of the report</span>
+		<span class="chevron" aria-hidden="true"></span>
+	</button>
+	<a class="step up" href={`#${sections[0].slug}`} data-step="prev" hidden><span class="sr-only">Previous section</span></a>
+	<a class="step down" href={`#${sections[0].slug}`} data-step="next" hidden><span class="sr-only">Next section</span></a>
+</nav>
+<div class="drawer section-list" id="sections" popover aria-label="Sections of the report">
+	<div class="drawer-head">
+		<span class="label">Full report</span>
+		<button type="button" popovertarget="sections" popovertargetaction="hide">Close</button>
+	</div>
+	<ol>
+		{sections.map((s) => (
+			<li data-section={s.number}>
+				<a href={`#${s.slug}`}><span class="no">{s.number}</span><strong>{s.title}</strong></a>
+				<ol>
+					{s.parts.map((p) => <li><a href={`#${p.id}`}><span class="no">{p.no}</span><span>{p.title}</span></a></li>)}
+				</ol>
+			</li>
+		))}
+	</ol>
+</div>

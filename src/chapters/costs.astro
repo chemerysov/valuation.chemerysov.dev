@@ -8,6 +8,7 @@ import How from "../components/report/How.astro";
 import LineChart from "../components/charts/LineChart.astro";
 import Leaders from "../components/charts/Leaders.astro";
 import Origins from "../components/charts/Origins.astro";
+import BarChart from "../components/charts/BarChart.astro";
 import { v, at, gbp, pct, pence, plain, span, A0 } from "../lib/data";
 import { claim } from "../lib/copy";
 
@@ -36,22 +37,25 @@ const halfLife = (f: number) => Math.log(2) / -Math.log(1 - f);
 const fades = { bear: v.fadeRange.high, base: v.fade, bull: v.fadeRange.low };
 const und27 = at(v.base.underlyingMargin, 2027);
 const growthOf = (line: (number | null)[], yr: number) => at(line, yr) / at(line, yr - 1) - 1;
-const sections = [
+export const sections = [
 	{ id: "costs-lines", title: "What the costs are" },
 	{ id: "costs-people", title: "Employees and pay" },
 	{ id: "costs-other", title: "Other costs, share awards and a digital tax" },
 	{ id: "costs-fade", title: "How long the margin lasts" },
-	{ id: "costs-shift", title: "If the search moves to AI assistants" },
+	{ id: "costs-print", title: "The last time the search moved: from print to the web" },
+	{ id: "costs-shift", title: "Is a move to AI assistants the same kind of change?" },
+	{ id: "costs-shift-value", title: "The chance of a shift, and what it costs" },
 ];
 const X = v.shift;
+const S = v.scenarios;
 ---
 
 <ChapterHead
 	slug="costs"
 	sheets="Valuation, Assumptions sections 8, 11 and 12, Peer_History sections 4 and 5"
 	finding={claim(
-		und27 >= 0.67,
-		`Costs are mostly people. The forecast keeps the company's underlying operating margin at ${pct(und27, 0)} in 2027, within its guidance of at least 67%, and then lets the part of the margin above an ordinary company's shrink by ${pct(v.fade, 2)} a year, the rate at which leaders of online property and car classifieds have lost their lead.`,
+		und27 >= 0.67 && X.lost === 16,
+		`Costs are mostly people. The forecast keeps the company's underlying operating margin at ${pct(und27, 0)} in 2027, within its guidance of at least 67%, and then lets the part of the margin above an ordinary company's shrink by ${pct(v.fade, 2)} a year, the rate at which leaders of online property and car classifieds lost their lead from 2010 to 2025. Those were calm years. When advertisements moved from print to the web, the print leaders lost the lead in ${X.lost} of ${X.markets} markets, and the valuation gives a move of the search to AI assistants a chance of ${pct(X.chance, 0)}.`,
 	)}
 	sections={sections}
 />
@@ -185,24 +189,104 @@ const X = v.shift;
 	</Figure>
 </Section>
 
-<Section id="costs-shift" no="3.5" title={sections[4].title}>
+<Section id="costs-print" no="3.5" title={sections[4].title}>
 	<div class="prose">
 		<p>
-			The fifteen years behind the fade were calm in one respect: buyers kept starting their search on a property website. The earlier fifteen were not. From the mid-1990s property and car advertisements moved from newspapers and magazines to the web, and Figure 3.4 shows who had started the site that led each of the same {X.markets} markets by 2010.
+			The fifteen years behind that rate were calm in one respect: buyers kept starting their search on a property or car website. A rate measured in such years says little about a change in where the search starts, and that is the change AI assistants may bring. The same markets have been through one before. From the mid-1990s to about 2010 property and car advertisements moved from newspapers and magazines to the web.
+		</p>
+		<p>
+			For the publishers that led in print the loss was severe. Print classified advertising in US newspapers fell from $19.6bn in 2000 to about $6bn in 2009: by 74% for cars, 56% for property and nine tenths for jobs. In the UK, property advertising in the regional press fell 32% at Johnston Press and 27% at Trinity Mirror in 2008 alone, the year of the housing crash, while Rightmove's revenue grew 31%. The Leicester Mercury, one English daily, had revenue of £59m in 1996 and £16m in 2011.
+		</p>
+		<p>
+			Figure 3.4 counts, for the same {X.markets} markets as Figure 3.2, who had started the site that led each of them by 2010, and Figure 3.5 names them.
 		</p>
 	</div>
-	<Figure no="3.4" title="Who started the leading site of 2010" source="Peer_History section 5 of the workbook, with a source for each market.">
+	<Figure no="3.4" title="Where the leading sites of 2010 came from" unit={`number of the ${X.markets} national markets for property and car classifieds`} source="The workbook, Peer_History section 5.">
+		<BarChart
+			items={[
+				{ label: "A new entrant: a start-up or an outsider", value: X.newEntrants, style: "plain" },
+				{ label: "A publisher of print classifieds, the leader of the old medium", value: X.fromPrint, style: "accent" },
+				{ label: "The advertisers themselves: estate agents and their associations", value: X.byAdvertisers, style: "plain" },
+			]}
+			domain={[0, 12]}
+			ticks={[0, 3, 6, 9, 12]}
+			format={(x) => plain(x)}
+			tickFormat={(x) => plain(x)}
+			name="Number of markets whose leading site of 2010 was a new entrant, came from a print publisher, or was set up by the advertisers"
+			width={1120}
+		/>
+	</Figure>
+	<Figure no="3.5" title="Who started the leading site of 2010" source="Peer_History section 5 of the workbook, with a source for each market.">
 		<Origins />
 	</Figure>
 	<div class="prose">
 		<p>
 			{claim(
-				X.fromPrint === 6 && X.titles === 4 && X.titlesLost === 0,
-				`In ${X.lost} of the ${X.markets} markets the lead passed from print publishers to others: to new entrants in ${X.newEntrants} and to the advertisers themselves in ${X.byAdvertisers}, where estate agents or their associations set up the site. Of the ${X.fromPrint} print leaders that kept the lead, ${X.titles} were national titles for one kind of listing (Auto Trader in three countries and La Centrale) and two are FINN, in which the newspapers of Norway pooled their classifieds. No newspaper kept the lead on its own.`,
+				X.fromPrint === 6 && X.lost === 16 && X.newEntrants === 11 && X.byAdvertisers === 5 && X.yearlyRate > 5 * v.fade,
+				`In ${X.lost} of the ${X.markets} markets the lead passed from print publishers to someone else. Spread over the fifteen years from 1995 to 2010 that is ${pct(X.yearlyRate)} a year, against the ${pct(v.fade, 2)} of the fifteen years after.`,
 			)}
 		</p>
 		<p>
-			The model takes two chances from this record, each estimated by Laplace's rule of succession: from <Tex tex="s" /> events in <Tex tex="n" /> trials the chance is <Tex tex="(s + 1) / (n + 2)" />, which stays off 0% and 100% in a small sample. The first is the chance of a shift at all. Of five changes in where a search starts (the web, search engines, social networks, smartphones, voice assistants) one moved the lead in these markets, which gives {pct(X.chance, 1)} for the next. The second is the chance that the leader loses the lead once the shift comes.
+			<b>Who lost.</b> Newspapers, in every market where they acted alone. They sold scarce space, delivered locally and bundled with news; the web made space free and the search national. Being early did not save them. The UK's regional publishers, 80% of the regional press between them, launched Fish4 for their car, job and property advertisements in October 1999, nine months before Rightmove opened, and Exchange &amp; Mart, a for-sale weekly founded in 1868, had a website in 1996 and stopped printing in 2009. Some publishers bought the winner instead: News Limited took 44% of realestate.com.au in 2001, Schibsted bought Blocket in 2003 and Fairfax bought Trade Me in 2006. Those count here as leads lost, since the lead had already passed to a new company.
+		</p>
+		<p>
+			<b>Who took their place.</b>
+			{claim(
+				X.newEntrants === 11 && X.byAdvertisers === 5,
+				` In ${X.newEntrants} markets a company with no business in print: start-ups such as ImmobilienScout24, idealista and carsales, and in Switzerland a bank. In the other ${X.byAdvertisers} the advertisers themselves. Estate agents held the listings and lacked only an audience, and in the UK, the United States, Canada, the Netherlands and Sweden they or their associations set up the site that came to lead. Rightmove was founded in 2000 by the four largest estate agency chains. A former editor of the Leicester Mercury put the newspapers' defeat down to exactly that: agents had the listings through their members and could reach buyers without a newspaper in between.`,
+			)}
+		</p>
+		<p>
+			<b>Who kept the lead.</b>
+			{claim(
+				X.titles === 4 && X.titlesLost === 0 && X.fromPrint === 6,
+				` Six print leaders, none of them a newspaper acting alone. Four were national titles for one kind of listing, paid by the advertisers directly: Auto Trader in the UK, the United States and Canada, and La Centrale in France. They had no news to pay for and no local franchise to protect, and they took their own readers across: Auto Trader opened its website in 1996 and printed its last magazine in June 2013. The other two are FINN, the company in which Schibsted and the regional newspapers of Norway pooled their classifieds in 2000.`,
+			)}
+		</p>
+	</div>
+	<p class="fig-source"><b>Sources</b>Newspaper Association of America figures in Poynter (1 February 2010); Press Gazette (11 May 2009); Keith Perch in HoldTheFrontPage (23 January 2017); InternetNews (15 October 1999) on Fish4; Auto Trader Group, Our history; Rightmove, Our history. Each market's source is on Peer_History section 5 of the workbook.</p>
+</Section>
+
+<Section id="costs-shift" no="3.6" title={sections[5].title}>
+	<div class="prose">
+		<p>
+			In the respect that matters for the margin, yes. Agents pay Rightmove because buyers start their search there, as advertisers once paid newspapers because readers started with the classified pages. If buyers began by asking an assistant, the assistant would decide which homes they see, and whoever decides that can charge for it.
+		</p>
+		<p>
+			In what the newcomer replaces, no. The web replaced the newspaper's product outright: it carried every advertisement, searchable, at almost no cost. An assistant does not replace the listings. It needs a complete and current set of them, and in the UK that set exists only on the portals, since agents keep no shared database of their own. Rightmove closes its listings to OpenAI's crawler and offers them through an app of its own inside ChatGPT, opened in March 2026.
+		</p>
+	</div>
+	<div class="parts">
+		<article>
+			<h3><span class="tag">Pro</span>The lead can go with the starting point</h3>
+			<p>Outside property and cars, a site that stands in front of the listing sites has taken the lead from them. Indeed, which gathers job advertisements from other sites, passed Monster in US visitors in October 2010. The European Commission found in 2017 that Google, by showing its own comparison shopping service first, had raised that service's traffic 45-fold in the UK while some rivals lost 85% of theirs.</p>
+			<p>The signs of a new shift are there. More than a third of UK adults online used ChatGPT in August 2026. Google began to sell listing advertisements for homes across the United States in June 2026. Time spent on Rightmove's platform was 8.4bn minutes in the first half of 2026 against 9.1bn a year before, and JPMorgan's analysts argued in November 2025 that incumbents would have to spend materially more to keep their place.</p>
+			<p>An assistant is also a different rival from another listing site. It answers the search itself, and much of the growth in Rightmove's revenue per advertiser is prominence sold on its own pages.</p>
+		</article>
+		<article>
+			<h3><span class="tag">Con</span>Rightmove resembles the leaders that survived</h3>
+			<p>
+				{claim(
+					X.titles === 4 && X.titlesLost === 0 && X.changes === 5 && X.changesMoved === 1,
+					`It is a national site for one kind of listing, paid by the advertisers directly and founded by them: the features of the ${X.titles} print titles that kept the lead and of the ${X.byAdvertisers} sites the advertisers set up. The web took from newspapers what they sold. An assistant removes neither the need for complete listings nor the agents who own them.`,
+				)}
+			</p>
+			<p>Four later changes in where a search starts reached these markets and moved no lead: search engines, social networks, smartphones and voice assistants. Google carried property listings on its maps in five countries, the UK among them, and withdrew them in 2011 for lack of use; Rightmove's shares had fallen about 10% in December 2009 on the news of its plan. Meta stopped taking dealers' car listings on Facebook Marketplace in January 2023.</p>
+			<p>More than 85% of Rightmove's traffic arrives direct or through its own name. It reported under 0.5% of its traffic from AI assistants in July 2026 and under 1% in November. When Jefferies' analysts built a search agent in September 2026, it took most of its property results from Rightmove and almost none from agents' own sites.</p>
+		</article>
+	</div>
+	<div class="prose">
+		<p>
+			<b>The position.</b> The comparison holds for the mechanism and not for the odds. A change in where the search starts is how leads of this kind have been lost, so one is counted. But the leaders that lost to the web sold space and held nothing the newcomers needed, while Rightmove holds the listings an assistant needs, as the surviving titles held their advertisers. None of those survivors, on the other hand, faced a rival that stood in front of every listing site. The record of the print leaders is therefore neither applied to Rightmove whole nor set aside: the next section puts a number on each reading and takes the midpoint.
+		</p>
+	</div>
+	<p class="fig-source"><b>Sources</b>Rightmove trading updates (8 May and 6 November 2026), half-year results (31 July 2026) and robots.txt (23 December 2026); comScore figures in TechCrunch (17 November 2010); European Commission, press release IP/17/1784 (27 June 2017); Google Maps blog (26 January 2011) and City AM (December 2009); Ofcom, Online Nation 2026; The Real Deal (11 June 2026). The analysts' views are taken from press reports of their notes and are not the source of any figure.</p>
+</Section>
+
+<Section id="costs-shift-value" no="3.7" title={sections[6].title}>
+	<div class="prose">
+		<p>
+			The model takes two chances from this record, each estimated by Laplace's rule of succession: from <Tex tex="s" /> events in <Tex tex="n" /> trials the chance of the next is <Tex tex="(s + 1) / (n + 2)" />, which stays off 0% and 100% in a small sample. The first is the chance of a shift at all. Of {X.changes} changes in where a search starts (the web, search engines, social networks, smartphones, voice assistants) {X.changesMoved === 1 ? "one" : X.changesMoved} moved the lead in these markets, which gives {pct(X.chance, 1)} for the next. The second is the chance that Rightmove loses the lead once the shift comes.
 		</p>
 	</div>
 	<Card title="Chance that Rightmove loses the lead if the search moves to AI assistants" tag="3f" bear={pct(X.loss.bear, 0)} base={pct(X.loss.base, 0)} bull={pct(X.loss.bull, 0)}>
@@ -212,8 +296,21 @@ const X = v.shift;
 	<div class="prose">
 		<p>
 			{claim(
-				X.value < v.scenarios.base.value && X.runs > 0,
-				`The shift is spread over ${X.firstYear} to ${X.lastYear}: the web took about fifteen years from 1995, and ChatGPT opened in late 2022. In each of those years an equal part of the chance falls due, on top of the ordinary fade. The three scenarios leave the shift out, since it is more likely not to come; the simulation of section 7 draws it in ${X.runs} of its 1,000 runs. With the shift the Base value per share would be ${pence(X.value, 0)} in place of ${pence(v.scenarios.base.value, 0)}.`,
+				X.value < S.base.value && X.runs > 0 && Math.abs(X.joint - X.chance * X.loss.base) < 1e-4,
+				`Together the two give a chance of ${pct(X.joint)} that Rightmove loses the lead to AI assistants. The shift is spread over ${X.firstYear} to ${X.lastYear}: the web took about fifteen years from 1995, and ChatGPT opened in late 2022. In each of those years an equal part of the chance falls due, on top of the ordinary fade. With the shift the Base value per share would be ${pence(X.value, 0)} in place of ${pence(S.base.value, 0)}.`,
+			)}
+		</p>
+		<p>
+			{claim(
+				X.cost < 0 && X.runs === Math.round(X.chance * 1000),
+				`The three scenarios leave the shift out, since it is more likely not to come. The simulation of section 7 draws it in ${X.runs} of its 1,000 runs, which takes ${pence(-X.cost, 0)} a share off the expected value. Nothing is added for what the last shift gave its survivors, whose margins online are far above what print allowed. The cost of responding, about £60m of investment over 2026 to 2028, is in the forecast as well, and the risk is carried here, in the cash flows, and not in the discount rate.`,
+			)}
+		</p>
+		<p>
+			<b>What the share price implies.</b>
+			{claim(
+				X.impliedChance > 0 && X.impliedChance < X.chance,
+				` A chance of ${pct(X.impliedChance, 0)} that the search moves to AI assistants, or ${pct(X.impliedJoint)} that Rightmove loses the lead to them by ${X.lastYear}, against the ${pct(X.chance, 0)} and ${pct(X.joint)} used (section 6). Investors are pricing the shift at about ${pct(X.impliedChance / X.chance, 0)} of the weight that the record of earlier changes gives it.`,
 			)}
 		</p>
 	</div>
