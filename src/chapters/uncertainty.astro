@@ -10,6 +10,7 @@ import { claim } from "../lib/copy";
 
 const S = v.scenarios;
 const R = v.runStats;
+const X = v.shift;
 const inputs = v.monteCarloInputs;
 const ARPA = "Average revenue per advertiser (ARPA) growth, starting rate of the decay";
 const shortName: Record<string, string> = {
@@ -40,10 +41,10 @@ const sections = [
 
 <ChapterHead
 	slug="uncertainty"
-	sheets="Assumptions section 1, Bear_and_Bull, Monte_Carlo"
+	sheets="Assumptions sections 1 and 12, Bear_and_Bull, Monte_Carlo"
 	finding={claim(
-		Math.abs(R.mean - v.expectedDcf) < 0.01 && R.p10 > S.bear.value && R.p90 < S.bull.value && R.mean > S.base.value,
-		`The expected value of the forecast is ${pence(v.expectedDcf, 1)} a share: the mean of 1,000 runs in which seven drivers are drawn at random. It is above Base, ${pence(S.base.value, 1)}, because growth compounds. Bear and Bull, ${pence(S.bear.value, 0)} and ${pence(S.bull.value, 0)}, put every driver at its 10th or 90th percentile at once and mark the tails; 80% of the runs fall between ${pence(R.p10, 0)} and ${pence(R.p90, 0)}.`,
+		Math.abs(R.mean - v.expectedDcf) < 0.01 && R.p10 > S.bear.value && R.p90 < S.bull.value && X.meanWithout > S.base.value && R.mean < S.base.value,
+		`The expected value of the forecast is ${pence(v.expectedDcf, 1)} a share: the mean of 1,000 runs in which seven drivers are drawn at random and, in ${X.runs} of them, the search for a home moves to AI assistants. Without that shift the mean is ${pence(X.meanWithout, 1)}, above the Base value of ${pence(S.base.value, 1)} because growth compounds. Bear and Bull, ${pence(S.bear.value, 0)} and ${pence(S.bull.value, 0)}, put every driver at its 10th or 90th percentile at once and mark the tails; 80% of the runs fall between ${pence(R.p10, 0)} and ${pence(R.p90, 0)}.`,
 	)}
 	sections={sections}
 />
@@ -51,7 +52,7 @@ const sections = [
 <Section id="uncertainty-scenarios" no="7.1" title={sections[0].title}>
 	<div class="prose">
 		<p>
-			Base sets every driver at its central estimate. Where a driver has a measured spread, Bear and Bull sit 1.28 standard errors below and above Base, the 10th and 90th percentiles of a normal distribution; elsewhere they take the two ends of a range, such as a confidence interval, the ends of guidance or, for the New Growth initiatives, none and all of REA Group's share. The year 2027 is guided, so the scenarios part from 2028.
+			Base sets every driver at its central estimate and leaves out a shift of the search to AI assistants, which is more likely not to come (section 3). Where a driver has a measured spread, Bear and Bull sit 1.28 standard errors below and above Base, the 10th and 90th percentiles of a normal distribution; elsewhere they take the two ends of a range, such as a confidence interval, the ends of guidance or, for the New Growth initiatives, none and all of REA Group's share. The year 2027 is guided, so the scenarios part from 2028.
 		</p>
 	</div>
 	<Figure no="7.1" title="Value per share by scenario" unit="pence, before the Newman claim" source="The workbook, sheets Valuation, Bear_and_Bull and Monte_Carlo.">
@@ -60,6 +61,7 @@ const sections = [
 				{ label: "Bear: every driver at its 10th percentile", value: S.bear.value, style: "plain" },
 				{ label: "Base: every driver at its central estimate", value: S.base.value, style: "plain" },
 				{ label: "Bull: every driver at its 90th percentile", value: S.bull.value, style: "plain" },
+				{ label: "Base, if the search moves to AI assistants", value: X.value, style: "plain" },
 				{ label: "Expected: the mean of 1,000 runs", value: v.expectedDcf, style: "accent", group: "weighted" },
 			]}
 			domain={[0, 1100]}
@@ -67,7 +69,7 @@ const sections = [
 			ref={{ value: v.price, label: `Share price ${pence(v.price, 1)}` }}
 			format={(x) => pence(x, 1)}
 			tickFormat={(x) => plain(x)}
-			name="Value per share in the Bear, Base and Bull scenarios, and the expected value"
+			name="Value per share in the Bear, Base and Bull scenarios, in the Base scenario with a shift to AI assistants, and the expected value"
 			width={1120}
 		/>
 	</Figure>
@@ -77,6 +79,12 @@ const sections = [
 	<div class="prose">
 		<p>
 			The simulation revalues the Base scenario 1,000 times. In each run seven drivers are drawn from normal distributions around their Base values, with the same spreads as Bear and Bull, and revenue, free cash flow and the terminal value to 2056 are recalculated from them. With every draw at zero, a run gives exactly the Base value.
+		</p>
+		<p>
+			{claim(
+				X.runs === Math.round(X.chance * 1000),
+				`Each run also draws whether the search for a home moves to AI assistants, with the chance of ${pct(X.chance, 1)} that section 3 takes from earlier changes: ${X.runs} runs have the shift. In those the chance that Rightmove loses the lead is drawn around ${pct(X.loss.base, 0)}, between the ${pct(X.loss.bull, 0)} and ${pct(X.loss.bear, 0)} of Bull and Bear, and the value falls by ${pence(-X.meanChange, 0)} a share on average.`,
+			)}
 		</p>
 	</div>
 	<div class="schedule-wrap">
@@ -98,6 +106,7 @@ const sections = [
 	</Figure>
 	<dl class="stats">
 		<div><dt>Mean: the expected value</dt><dd>{pence(R.mean, 0)}</dd></div>
+		<div><dt>Mean without a shift to AI assistants</dt><dd>{pence(X.meanWithout, 0)}</dd></div>
 		<div><dt>Median</dt><dd>{pence(R.median, 0)}</dd></div>
 		<div><dt>10th to 90th percentile</dt><dd>{pence(R.p10, 0)} to {pence(R.p90, 0)}</dd></div>
 		<div><dt>Runs above the share price</dt><dd>{pct(R.above, 1)}</dd></div>
@@ -108,18 +117,21 @@ const sections = [
 	<div class="prose">
 		<p>
 			{claim(
-				S.bear.below < 0.01 && S.bull.above < 0.01,
-				`Bear and Bull are often read as the 10th and 90th percentiles of the value. They are not. Each puts every driver at its own 10th or 90th percentile at once, and the spreads of the drivers are the errors of separate estimates, which have no reason to fall the same way together. Among the 1,000 runs ${plain(S.bear.below * 1000, 0)} fall below the Bear value and ${plain(S.bull.above * 1000, 0)} above the Bull value.`,
+				S.bear.below < 0.05 && S.bull.above < 0.01,
+				`Bear and Bull are often read as the 10th and 90th percentiles of the value. They are not. Each puts every driver at its own 10th or 90th percentile at once, and the spreads of the drivers are the errors of separate estimates, which have no reason to fall the same way together. Among the 1,000 runs ${plain(S.bear.below * 1000, 0)} fall below the Bear value, a shift to AI assistants included, and ${plain(S.bull.above * 1000, 0)} above the Bull value.`,
 			)}
 		</p>
 		<p>
 			{claim(
-				Math.abs(R.swanson / R.mean - 1) < 0.02,
-				`Weighting the two tails 30% each, as if they were one-in-ten outcomes, would give ${pence(0.3 * S.bear.value + 0.4 * S.base.value + 0.3 * S.bull.value, 0)} a share and overstate the value, since the far Bull tail adds more than the Bear tail takes away. The expected value is therefore the mean of the runs, ${pence(R.mean, 1)}. The same 30%, 40%, 30% rule applied where it belongs, to the 10th, 50th and 90th percentiles of the runs themselves, gives ${pence(R.swanson, 0)} (Keefer and Bodily, Management Science, 1983).`,
+				Math.abs(R.swanson / X.meanWithout - 1) < 0.02,
+				`Weighting the two tails 30% each, as if they were one-in-ten outcomes, would give ${pence(0.3 * S.bear.value + 0.4 * S.base.value + 0.3 * S.bull.value, 0)} a share and overstate the value, since the far Bull tail adds more than the Bear tail takes away. The expected value is therefore the mean of the runs. Before the shift to AI assistants that mean is ${pence(X.meanWithout, 1)}; the same 30%, 40%, 30% rule applied where it belongs, to the 10th, 50th and 90th percentiles of those runs, gives ${pence(R.swanson, 0)} (Keefer and Bodily, Management Science, 1983).`,
 			)}
 		</p>
 		<p>
-			The mean is above the median, and both are near Base, for one reason: a value built on compounding growth gains more from a high draw than it loses from a low one. The scenarios remain useful as stress cases. They answer how far the value moves if the forecast is wrong in one direction throughout.
+			{claim(
+				X.meanWithout > R.medianWithoutShift && R.mean < X.meanWithout,
+				`Without the shift the mean is above the median, ${pence(R.medianWithoutShift, 0)}, and both are near Base, for one reason: a value built on compounding growth gains more from a high draw than it loses from a low one. The shift then lowers ${X.runs} of the runs and takes the mean to ${pence(R.mean, 0)}. The scenarios remain useful as stress cases. They answer how far the value moves if the forecast is wrong in one direction throughout.`,
+			)}
 		</p>
 	</div>
 </Section>

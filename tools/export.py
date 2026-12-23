@@ -194,6 +194,16 @@ def main(path):
             break
         leaders.append({"market": peers.cell(r, 1), "then": peers.cell(r, c_then), "now": peers.cell(r, c_now), "overtakes": int(num(peers.cell(r, c_over))), "disputed": int(num(peers.cell(r, c_disp))), "years": int(num(peers.cell(r, c_years))), "source": peers.cell(r, c_src)})
 
+    # Peer_History section 5: where the leaders of 2010 came from.
+    l5 = peers.find("Market", peers.find("5. Where the leaders of 2010 came from"), exact=True)
+    c_lead, c_by, c_print, c_adv, c_title, c_src5 = peers.columns(l5, "Leader around 2010", "Started by", "From a publisher of print", "Set up by the advertisers", "Leading print medium", "Sources")
+    origins = []
+    for r in range(l5 + 1, l5 + 40):
+        if not peers.cell(r, 1) or num(peers.cell(r, c_print)) is None:
+            break
+        origins.append({"market": peers.cell(r, 1), "leader": peers.cell(r, c_lead), "startedBy": peers.cell(r, c_by), "print": int(num(peers.cell(r, c_print))), "advertisers": int(num(peers.cell(r, c_adv))), "title": int(num(peers.cell(r, c_title))), "source": peers.cell(r, c_src5)})
+    s12 = ass.find("12. A technology shift")
+
     # Peer_History section 3: revenue per advertiser of Rightmove and Auto Trader.
     p3 = peers.find("Calendar year", peers.find("3. Growth in revenue per advertiser"))
     arpa = []
@@ -334,6 +344,33 @@ def main(path):
             "erp": val.value("  equity risk premium at that cost of equity", 3),
             "fade": val.value("Answer: fade of the excess margin a year", 3),
             "fadeLeft": val.value("  part of the excess margin still left in 2056E at that fade", 3),
+        },
+        "shift": {
+            "chance": ass.value("Chance that artificial intelligence (AI) assistants become the place", 3, s12),
+            "changesMoved": int(ass.value("Earlier changes in where a search for a home or a car starts that moved the lead", 3, s12)),
+            "changes": int(ass.value("Earlier changes of that kind", 3, s12)),
+            "lossAll": ass.value("Chance that the leader of the old medium lost the lead", 3, s12),
+            "lossTitles": ass.value("  the markets whose leading print medium was a national title", 3, s12),
+            "loss": dict(zip(("bear", "base", "bull"), (ass.value("Chance that Rightmove loses the lead if the shift comes", c, s12) for c in (3, 4, 5)))),
+            "firstYear": int(ass.value("First year of the shift in the forecast", 3, s12)),
+            "lastYear": int(ass.value("Last year of the shift", 3, s12)),
+            "joint": ass.value("Chance that Rightmove loses the lead to the shift by its last year", 3, s12),
+            "value": val.value("Discounted cash flow (DCF) value per share in the shift", 3),
+            "meanWithout": val.value("Mean of the 1,000 simulated values without a technology shift", 3),
+            "cost": val.value("  what the chance of a technology shift takes off", 3),
+            "runs": int(mc.value("  runs with a technology shift", 7)),
+            "meanChange": mc.value("  mean change in value per share in those runs", 7),
+            "impliedChance": val.value("Answer: chance of a technology shift at which the expected value equals the share price", 3),
+            "impliedJoint": val.value("  chance at that answer that Rightmove loses the lead to the shift", 3),
+            "markets": int(peers.value("Markets observed", 5, l5)),
+            "fromPrint": int(peers.value("Leaders of 2010 that came from a publisher of print classifieds", 5)),
+            "byAdvertisers": int(peers.value("Leaders of 2010 that the advertisers had set up", 5)),
+            "newEntrants": int(peers.value("Leaders of 2010 that were new entrants", 5)),
+            "lost": int(peers.value("Markets in which the lead passed from print publishers to others", 5)),
+            "titles": int(peers.value("Markets whose leading print medium was a national title", 5)),
+            "titlesLost": int(peers.value("  of which lost the lead", 5, l5)),
+            "yearlyRate": peers.value("For comparison with section 4: the chance in all markets as a yearly rate", 5),
+            "origins": origins,
         },
         "oneAtATime": (lambda top: [
             {"driver": mc.cell(r, 1), "low": num(mc.cell(r, 3)), "high": num(mc.cell(r, 4)), "valueLow": num(mc.cell(r, 5), 1), "valueHigh": num(mc.cell(r, 6), 1)}
@@ -683,7 +720,8 @@ def main(path):
             "p10": mc.value("10th percentile", 7, mc.find("Results")),
             "p90": mc.value("90th percentile", 7, mc.find("Results")),
             "above": mc.value("Share of the 1,000 values above the share price", 7, mc.find("Results")),
-            "swanson": mc.value("For comparison: 30% x 10th percentile", 7),
+            "swanson": mc.value("For comparison, without a technology shift: 30% x 10th percentile", 7),
+            "medianWithoutShift": mc.value("  median without a technology shift", 7),
         },
         "monteCarlo": runs,
         "monteCarloInputs": mc_inputs,

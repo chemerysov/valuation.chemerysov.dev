@@ -59,8 +59,8 @@ const sections = [
 	slug="dcf"
 	sheets="Valuation, Bear_and_Bull"
 	finding={claim(
-		checksum && v.base.perShare > v.price && B.reverseChange < 0,
-		`Base free cash flow, discounted at ${pct(v.wacc, 2)}, is worth ${pence(B.perShare, 1)} a share, ${pct(B.perShare / v.price - 1, 1)} above the share price of ${pence(v.price, 1)}. Thirty years of explicit forecast leave the terminal value only ${pct(B.terminalShare, 0)} of the enterprise value. The share price stands for a Base value of ${pence(v.implied.dcf, 0)}, which the model reaches with revenue growth ${plain(-B.reverseChange, 2)} percentage points a year lower.`,
+		checksum && v.base.perShare > v.price && B.reverseChange > 0 && v.shift.cost < 0,
+		`Base free cash flow, discounted at ${pct(v.wacc, 2)}, is worth ${pence(B.perShare, 1)} a share, ${pct(B.perShare / v.price - 1, 1)} above the share price of ${pence(v.price, 1)}. Thirty years of explicit forecast leave the terminal value only ${pct(B.terminalShare, 0)} of the enterprise value. Base leaves out a shift of the search to AI assistants, whose chance takes ${pence(-v.shift.cost, 0)} off the expected value; once that is counted, the share price stands for a Base value of ${pence(v.implied.dcf, 0)}.`,
 	)}
 	sections={sections}
 />
@@ -154,12 +154,12 @@ const sections = [
 <Section id="dcf-reverse" no="6.5" title={sections[4].title}>
 	<div class="prose">
 		<p>
-			The share price is compared with the expected value, which adds to the Base value the spread of outcomes and the chance of a bid and takes off the cost of the claim. Removing those three from the share price of {pence(v.price, 1)} leaves the Base value it implies: {pence(v.implied.dcf, 1)}, against {pence(B.perShare, 1)} calculated.
+			The share price is compared with the expected value, which adds to the Base value the spread of outcomes and the chance of a bid and takes off the chance of a shift to AI assistants and the cost of the claim. Removing those four from the share price of {pence(v.price, 1)} leaves the Base value it implies: {pence(v.implied.dcf, 1)}, against {pence(B.perShare, 1)} calculated.
 		</p>
 		<p>
 			{claim(
-				B.reverseChange < 0 && B.reverseChange > -1 && v.implied.wacc > v.wacc && v.implied.fade > v.fade,
-				`Three assumptions are each moved, alone, until the Base value equals that figure. Revenue growth: lowering every year's growth to 2036 by ${plain(-B.reverseChange, 2)} percentage points, a change that shrinks to nothing by 2056, so that revenue grows ${pct(v.implied.growth)} a year from 2026 to 2036 instead of ${pct(v.implied.baseGrowth)}. The discount rate: ${pct(v.implied.wacc, 2)} instead of ${pct(v.wacc, 2)}. The loss of the excess margin: ${pct(v.implied.fade, 2)} a year instead of ${pct(v.fade, 2)}. None is far from Base; the opening part of the report sets each against the evidence.`,
+				B.reverseChange > 0 && B.reverseChange < 1 && v.implied.wacc < v.wacc && v.implied.fade < v.fade && v.shift.impliedChance < v.shift.chance,
+				`Three assumptions are each moved, alone, until the Base value equals that figure. Revenue growth: raising every year's growth to 2036 by ${plain(B.reverseChange, 2)} percentage points, a change that shrinks to nothing by 2056, so that revenue grows ${pct(v.implied.growth)} a year from 2026 to 2036 instead of ${pct(v.implied.baseGrowth)}. The discount rate: ${pct(v.implied.wacc, 2)} instead of ${pct(v.wacc, 2)}. The loss of the excess margin: ${pct(v.implied.fade, 2)} a year instead of ${pct(v.fade, 2)}. A fourth answer leaves the Base value alone: the price equals the expected value with a ${pct(v.shift.impliedChance, 1)} chance of a shift to AI assistants in place of ${pct(v.shift.chance, 1)}. The opening part of the report sets each against the evidence.`,
 			)}
 		</p>
 	</div>

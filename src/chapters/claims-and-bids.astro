@@ -186,8 +186,8 @@ const sections = [
 	<div class="prose">
 		<p>
 			{claim(
-				T.breakEven < v.bidProbability,
-				`Read the other way, the share price of ${pence(v.price, 1)} would equal the expected value at a bid probability of only ${pct(T.breakEven, 1)}. The share price has risen ${pct(B.priceVsUndisturbed, 1)} since the undisturbed date; if all of that rise were the expectation of a bid, the market would be pricing a probability of about ${pct(B.impliedIfUndisturbed, 0)}. That overstates it: the FTSE All-Share also rose over the period, and Rightmove published a trading statement on 6 November 2026.`,
+				T.breakEven > v.bidProbability && T.breakEven < B.impliedIfUndisturbed,
+				`Read the other way, the share price of ${pence(v.price, 1)} would equal the expected value at a bid probability of ${pct(T.breakEven, 1)}, against the ${pct(v.bidProbability, 1)} used. The share price has risen ${pct(B.priceVsUndisturbed, 1)} since the undisturbed date; if all of that rise were the expectation of a bid, the market would be pricing a probability of about ${pct(B.impliedIfUndisturbed, 0)}. That overstates it: the FTSE All-Share also rose over the period, and Rightmove published a trading statement on 6 November 2026.`,
 			)}
 		</p>
 	</div>

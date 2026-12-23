@@ -575,6 +575,23 @@ def build_model(s, ws, rr):
     one('pe27', 'DCF value per share as a multiple of 2027E underlying EPS', '[=vps]/[ueps@2027]', MULT, 'x')
 
     if base:
+        head('A technology shift',
+             'The DCF value if AI assistants became the place where a search for a home starts: over the years of the shift Rightmove loses the lead, and its excess margin, with the chance of Assumptions section 12. The scenarios leave the shift out; the value per share below counts it with its probability.', years=())
+        one('tr_p', 'Chance of the shift', '{tr_p}', PCT, '%', 'Assumptions section 12')
+        one('tr_loss', 'Chance that Rightmove loses the lead if it comes', '{tr_loss}', PCT, '%', 'Assumptions section 12')
+        one('tr_b4', 'Last year before the shift', '{tr_b4}', '0', '', 'Assumptions section 12')
+        one('tr_ny', 'Years of the shift', '{tr_ny}', '0', 'years', 'Assumptions section 12')
+        rr += 1; year_heads(YEARS[HY[-1] - HY[0] + 1:])
+        row('tr_m', 'Part of the shift completed by the end of the year', '%', None, lambda y: f'MIN(1,MAX(0,{y}-[=tr_b4])/[=tr_ny])', PCT)
+        row('tr_left', '  part of the excess margin kept through the shift = 1 - chance of losing the lead x that part', '%', None, '1-[=tr_loss]*[tr_m]', PCT)
+        row('tr_cost', 'Free cash flow lost to the shift = revenue x excess margin x part still left after the fade x (1 - part kept) x (1 - tax rate)', 'GBP m', None, until(2027, '[rev]*[xs]*[fade_left]*(1-[tr_left])*(1-[=tax_rate])'))
+        row('tr_pv', '  present value', 'GBP m', None, until(2027, '[tr_cost]*[df]'))
+        one('tr_sum', f'Present value of the free cash flow lost in 2027E-{FC_END}E, added up', 'SUM([tr_pv@2027:END])')
+        one('tr_tv', 'Present value of the terminal value lost = PV of the terminal value of the excess margin x chance of losing the lead',
+            '[=fcf_exc]*(1+[=g_exc])/([=wacc]-[=g_exc])/(1+[=wacc])^[=t_tv]*[=tr_loss]')
+        one('v_tr', 'DCF value per share in the shift = (enterprise value - the two present values + net cash) / diluted shares', '([=ev]-[=tr_sum]-[=tr_tv]+[=netcash])/[=shares]*100', NUM, 'pence', bold=True)
+        one('tr_d', '  less the DCF value per share', '[=v_tr]-[=vps]', NUM, 'pence')
+
         head('Value per share', 'The expected DCF value, less the expected cost of the Newman claim (Litigation), then with the chance of a takeover bid (Takeover).', years=())
         rr += 1
         for c, h in zip('ACDE', ('Value', 'Value (pence)', 'Versus share price', 'Simulated values below it')): write(f'{c}{rr}', h, bold=True, wrap=c != 'A', align=None if c == 'A' else 'right')
@@ -582,15 +599,19 @@ def build_model(s, ws, rr):
         for s_ in SCEN:
             one(f'v_{s_}', f'DCF value per share: {s_}', mv('vps', s=s_).removeprefix('Valuation!') if ws is not None else '', unit='')
             write(f'E{rr}', f'=COUNTIF({MC_V},"<"&C{rr})/{NSIM}' if ws is not None else '', fmt=PCT)
-        one('v_pw', 'Expected DCF value: the mean of the 1,000 simulated values (Monte_Carlo)', '{x.mc_mean}', unit='', bold=True)
-        one('v_skew', '  expected DCF value less the Base value', '[=v_pw]-[=v_Base]', unit='')
+        one('v_Shift', 'DCF value per share: Base in a technology shift', '[=v_tr]', unit='')
+        if ws is not None: write(f'E{rr}', 'with the chance of losing the lead of Assumptions section 12', color=GREY, italic=True)
+        one('v_pw0', 'Mean of the 1,000 simulated values without a technology shift (Monte_Carlo)', '{x.mc_mean0}', unit='')
+        one('v_skew', '  that mean less the Base value', '[=v_pw0]-[=v_Base]', unit='')
         if ws is not None: write(f'E{rr}', 'outcomes above Base add more value than those below it take away', color=GREY, italic=True)
+        one('v_pw', 'Expected DCF value: the mean of the 1,000 simulated values, with a technology shift in the runs that draw one (Monte_Carlo)', '{x.mc_mean}', unit='', bold=True)
+        one('v_ai', '  what the chance of a technology shift takes off = expected DCF value less the mean without a shift', '[=v_pw]-[=v_pw0]', unit='')
         one('v_claim', '  less: expected cost of the Newman claim, after tax', '{x.claim}', unit='')
         one('v_sa', 'Standalone value (without a takeover)', '[=v_pw]-[=v_claim]', unit='', bold=True)
         one('p_bid', '  probability of a binding takeover offer within two years', '{x.p_bid}', PCT, unit='')
         one('v_bid', '  assumed price of a takeover offer', '{x.bid}', unit='')
         one('v_exp', 'Expected value considering a chance of a takeover bid', '{x.ev_bid}', unit='', bold=True)
-        for line in ['v_Bear', 'v_Base', 'v_Bull', 'v_pw', 'v_sa', 'v_bid', 'v_exp']: write(f'D{R[line]}', cell(f'[={line}]/[=px]-1'), fmt=PCT)
+        for line in ['v_Bear', 'v_Base', 'v_Bull', 'v_Shift', 'v_pw0', 'v_pw', 'v_sa', 'v_bid', 'v_exp']: write(f'D{R[line]}', cell(f'[={line}]/[=px]-1'), fmt=PCT)
         if ws is not None: write(f'E{R["v_exp"]}', 'the standalone value, raised by the chance of a bid above it', color=GREY, italic=True)
 
     head('Sensitivity: DCF value per share by WACC and terminal growth rate (pence)', 'Each cell recalculates the DCF value per share at the WACC of its row and the terminal growth rate of its column; the centre cell, in bold, is the value above.', years=())
@@ -612,7 +633,7 @@ def build_model(s, ws, rr):
     absolute = lambda t: re.sub(r'([A-Z]+)(\d+)', r'$\1$\2', expand(s, t)[1:])        # a template as a formula with fixed cells
     secant = lambda: f'=IF(D{rr - 1}=D{rr - 2},C{rr - 1},C{rr - 1}-(D{rr - 1}-$C${R["mkt_ev"]})*(C{rr - 1}-C{rr - 2})/(D{rr - 1}-D{rr - 2}))'
     if base: one('px_dcf', 'DCF value per share that the share price implies = share price + expected cost of the Newman claim - what the chance of a bid adds - expected DCF value less the Base value',
-                 '[=price]+[=v_claim]-([=v_exp]-[=v_sa])-[=v_skew]', unit='pence', src='the share price stands against the expected value, so what separates that value from the Base DCF value is taken out')
+                 '[=price]+[=v_claim]-([=v_exp]-[=v_sa])-([=v_pw]-[=v_Base])', unit='pence', src='the share price stands against the expected value, so what separates that value from the Base DCF value is taken out')
     else: one('px_dcf', 'DCF value per share that the share price implies (Valuation)', mv('px_dcf'), unit='pence')
     one('mkt_ev', 'Enterprise value at that value = value per share x diluted shares - net cash', '[=px_dcf]/100*[=shares]-[=netcash]')
     sub('1. Revenue growth')
@@ -681,6 +702,11 @@ def build_model(s, ws, rr):
         one('if', 'Answer: fade of the excess margin a year at which the DCF value equals the value the share price implies', f'C{last}', PCT2, '%', f'trial {RV_TRIALS}; the scenario uses the rate at which leaders of online classifieds lost the lead in 2010-2025', bold=True)
         one('if_left', f'  part of the excess margin still left in {FC_END}E at that fade', f'(1-[=if])^{FC_END - 2027}', PCT, '%')
         one('if_gap', '  check: enterprise value at that fade less the enterprise value that the share price implies', f'D{last}-[=mkt_ev]', NUM2)
+        sub('4. Chance of a technology shift')
+        text('The expected value falls in proportion to the chance of the shift, so the chance at which it equals the share price follows directly. The three answers above keep the chance of Assumptions section 12.')
+        one('ip', 'Answer: chance of a technology shift at which the expected value equals the share price', 'IF([=v_ai]=0,[=tr_p],[=tr_p]+([=price]-[=v_exp])/((1-[=p_bid])*[=v_ai]/[=tr_p]))', PCT, '%',
+            'a penny of standalone value is (1 - probability of a takeover offer) of a penny of expected value, since a bid replaces the standalone value', bold=True)
+        one('ip_joint', '  chance at that answer that Rightmove loses the lead to the shift', '[=ip]*[=tr_loss]', PCT, '%')
 
     head('Cross-checks on the DCF value',
          'The value per share by other methods.', years=())
@@ -2402,6 +2428,61 @@ lds('lead_hd', 'For comparison: the rate if each disputed market counted one ove
 r += 1
 put(pl, f'A{r}', 'Each documented loss went to a company with a larger audience: Zillow, CarGurus and leboncoin, a general site. The companies of section 2 are all still listed, so that panel shows none of these losses.', color=GREY, italic=True)
 
+# ================================================================== PEER HISTORY: 5. where the leaders of 2010 came from: the shift from print to the web
+# The same markets one technology shift earlier, a row for each market of LEADERS in its order: (who started the leader of 2010, it came
+# from a publisher of print classifieds, the advertisers set it up, the leading print medium was a national title for that one kind of
+# listing, sources)
+ORIGINS = [
+    ('the four largest estate agency chains, 2000', 0, 1, 0, 'Rightmove, Our history: Countrywide, Connells, Halifax and Royal & Sun Alliance; Press Gazette, 11 May 2009: "In property classifieds, the winner isn\'t a publisher"'),
+    ("the National Association of Realtors, the agents' trade body, 1996", 0, 1, 0, 'Inman, 3 Feb 2022: run under licence by RealSelect, later Homestore and Move'),
+    ('a start-up of 1995', 0, 0, 0, 'ASX, "From garage startup to ASX giant": News Limited, a newspaper publisher, bought 44% in February 2001; the site of Fairfax, the leading publisher of property advertisements, was second (section 4)'),
+    ('a start-up of 1998', 0, 0, 0, 'Scout24, About Scout24; ImmoScout24, Our milestones'),
+    ('a start-up of 1992 on Minitel, the French videotex network', 0, 0, 0, 'Webmanagercenter, 9 Jul 2012: on the web from 1996; Euronext, listing notice, 2006'),
+    ('a start-up of 2000', 0, 0, 0, 'idealista, Sobre nosotros'),
+    ('a start-up of 2005', 0, 0, 0, 'Immobiliare.it, Chi siamo'),
+    ("NVM, the estate agents' association, 2001", 0, 1, 0, 'Welingelichte Kringen, 2013: the newspaper publisher Wegener held 30% until it sold the stake to NVM'),
+    ("the estate agents' associations, 1998", 0, 1, 0, 'Hemnet, Om Hemnet: with the newspapers Dagens Nyheter and Göteborgs-Posten as partners until 2012'),
+    ('Schibsted and regional newspapers, 2000', 1, 0, 0, 'FINN, history; Adevinta, history: the newspapers of Norway pooled their classifieds in FINN.no AS'),
+    ('Zürcher Kantonalbank, a bank, 2001', 0, 0, 0, 'Netzwoche; Comparis: the newspaper publishers Tamedia and Edipresse bought 14.5% each in 2004'),
+    ("the Canadian Real Estate Association, the agents' trade body, 1996", 0, 1, 0, 'REALTOR.ca, About; CREA: launched as mls.ca'),
+    ('a start-up of 1999', 0, 0, 0, 'Te Ara, the Encyclopedia of New Zealand; Trade Me, Our story: Fairfax, a newspaper publisher, bought it in 2006 for NZD700m'),
+    ('Auto Trader, a magazine of car advertisements since 1977', 1, 0, 1, 'Auto Trader Group, Our history: first website 1996, last print edition June 2013'),
+    ('Auto Trader, a magazine of car advertisements since 1973', 1, 0, 1, 'Cox Automotive, corporate fact sheet, 2018; Wikipedia, Autotrader.com: Cox Enterprises bought the magazine in 1988'),
+    ('a start-up of 1997', 0, 0, 0, 'carsales, About us'),
+    ('a start-up of 1996', 0, 0, 0, 'Autohaus, 2016: 20 Jahre mobile.de; Automotive Fleet, 2004: eBay bought it against bidders that included a consortium of publishers'),
+    ('La Centrale, a magazine of car advertisements since 1969', 1, 0, 1, 'Wikipedia, Trader Classified Media: bought as a print title in 1990; Clubic, 2025'),
+    ('a start-up of 1996', 0, 0, 0, 'Affärsvärlden; Vend, "An idea that started a movement": Schibsted, a newspaper publisher, bought it in December 2003'),
+    ('Schibsted and regional newspapers, 2000', 1, 0, 0, 'FINN, history; Adevinta, history'),
+    ('Auto Trader magazines of Trader Corporation', 1, 0, 1, 'Wikipedia, Trader Corporation; The Globe and Mail, June 2012: the magazines stopped in June 2012'),
+    ('a start-up of 1999', 0, 0, 0, 'Te Ara, the Encyclopedia of New Zealand; Trade Me, Our story'),
+]
+assert len(ORIGINS) == len(LEADERS)
+r += 3
+r = section(pl, r, '5. Where the leaders of 2010 came from: the shift from print to the web',
+            "The same 22 markets one technology shift earlier, when these advertisements moved from newspapers and magazines to websites: whether the site that led around 2010 came from a publisher of print classifieds, the leader of the old medium. Assumptions section 12 takes from it the chance that a leader loses the lead in a technology shift.", NPL) + 1
+for c, h in (('A', 'Market'), ('B', 'Leader around 2010'), ('E', 'Started by'), ('H', 'From a publisher of print classifieds (1 = yes)'), ('I', 'Set up by the advertisers (1 = yes)'), ('J', 'Leading print medium was a national title for this one kind of listing (1 = yes)'), ('K', 'Sources')):
+    put(pl, f'{c}{r}', h, bold=True, wrap=True)
+r += 1
+OR0 = r
+for (mk, l0, *_), (who, p_, a_, s_, src) in zip(LEADERS, ORIGINS):
+    put(pl, f'A{r}', mk); put(pl, f'B{r}', l0); put(pl, f'E{r}', who)
+    put(pl, f'H{r}', p_, fmt='0'); put(pl, f'I{r}', a_, fmt='0'); put(pl, f'J{r}', s_, fmt='0'); put(pl, f'K{r}', src, color=GREY); r += 1
+OR1 = r - 1
+r += 1
+lds('web_n', 'Markets observed', f'=COUNTA(A{OR0}:A{OR1})', '0')
+lds('web_print', 'Leaders of 2010 that came from a publisher of print classifieds', f'=SUM(H{OR0}:H{OR1})', '0')
+lds('web_adv', 'Leaders of 2010 that the advertisers had set up: estate agents or their associations', f'=SUM(I{OR0}:I{OR1})', '0')
+lds('web_new', 'Leaders of 2010 that were new entrants', f'={E_("web_n")}-{E_("web_print")}-{E_("web_adv")}', '0')
+lds('web_lost', 'Markets in which the lead passed from print publishers to others', f'={E_("web_n")}-{E_("web_print")}', '0')
+lds('web_pl', 'Chance that the leader of the old medium lost the lead = (markets lost + 1) / (markets + 2)', f'=({E_("web_lost")}+1)/({E_("web_n")}+2)', PCT,
+    "Laplace's rule of succession: from s events in n trials the chance is estimated as (s + 1) / (n + 2), which stays off 0% and 100% in a small sample (Laplace, 1814; Jaynes, Probability Theory, 2003, chapter 18)")
+lds('web_sn', 'Markets whose leading print medium was a national title for this one kind of listing', f'=SUM(J{OR0}:J{OR1})', '0')
+lds('web_sl', '  of which lost the lead', f'=SUM(J{OR0}:J{OR1})-SUMPRODUCT(J{OR0}:J{OR1},H{OR0}:H{OR1})', '0')
+lds('web_ps', '  chance that such a leader lost the lead = (lost + 1) / (markets + 2)', f'=({E_("web_sl")}+1)/({E_("web_sn")}+2)', PCT)
+lds('web_rate', 'For comparison with section 4: the chance in all markets as a yearly rate over the fifteen years 1995-2010', f'=1-(1-{E_("web_pl")})^(1/15)', PCT2, '1 - (1 - chance) ^ (1 / 15)')
+r += 1
+put(pl, f'A{r}', 'Each print leader that kept the lead was a national title for one kind of listing (Auto Trader in three countries, La Centrale) or a company in which the newspapers of a country pooled their classifieds (FINN). No newspaper kept the lead on its own, and US newspapers lost 70% of their classified revenue between 2000 and 2009 (Newspaper Association of America, via Poynter, 1 Feb 2010).', color=GREY, italic=True)
+
 # ================================================================== ASSUMPTIONS: 11. the fade of the excess operating margin
 r = INS_R
 esub('11. Fade of the excess operating margin', "The operating margin above that of an ordinary company shrinks by a share f every year from 2028E: a yearly chance f of losing the lead, and the excess with it, leaves the same margin on average. f is the rate at which leaders of online property and car classifieds lost the lead (Peer_History section 4). The period of excess returns is the competitive advantage period of Mauboussin and Johnson (Financial Management, 1997).")
@@ -2414,6 +2495,31 @@ erow('fade_f', 'Fade of the excess operating margin a year, from 2028E', (f'={at
      'Bear: the higher end of the interval; Base: the rate; Bull: the lower end. 2026E and 2027E keep the margin that the guidance gives', bold=True)
 erow('fade_half', 'Years in which the excess margin halves = ln(2) / -ln(1 - f)', tuple(f'=LN(2)/-LN(1-{one(EV["fade_f"], s)})' for s in SCEN), NUM0)
 for s in SCEN: GI[f'fade_{s}'] = loc(EV['fade_f'][s])     # the fade rate each scenario uses
+
+# ================================================================== ASSUMPTIONS: 12. a technology shift
+esub('12. A technology shift', "Section 11 counts losses of the lead in 2010-2025, when the place where a search for a home starts did not change. This section adds the chance that AI assistants become that place and that Rightmove then loses the lead, from the shift of the same markets from print to the web (Peer_History section 5). The scenarios leave the shift out; the simulation draws it.")
+sect('Chance of the shift')
+erow('tr_k', 'Earlier changes in where a search for a home or a car starts that moved the lead in these markets: the web', 1, '0', 'judgement; Peer_History section 5', fill=F_KEY)
+erow('tr_n', 'Earlier changes of that kind: the web, search engines, social networks, smartphones, voice assistants', 5, '0',
+     "judgement: Google showed property listings on its maps from 2009 and withdrew them in 2011 for lack of use; Facebook Marketplace stopped taking the listings of dealers' and agents' pages in 2023; the portals' own apps took the smartphone; voice assistants never carried listings", fill=F_KEY)
+erow('tr_p', 'Chance that AI assistants become the place where a search starts = (changes that moved the lead + 1) / (changes + 2)', f'=({at("tr_k")}+1)/({at("tr_n")}+2)', PCT,
+     "Laplace's rule of succession (Peer_History section 5 names the source)", bold=True)
+r += 1
+sect('Chance of losing the lead in it')
+erow('tr_class', 'Chance that the leader of the old medium lost the lead in the shift from print to the web: all 22 markets', f'={PLS["web_pl"]}', PCT, 'Peer_History section 5')
+erow('tr_spec', '  the markets whose leading print medium was a national title for one kind of listing', f'={PLS["web_ps"]}', PCT, 'Rightmove is a national site for one kind of listing, paid by the advertisers directly, as those titles were')
+r += 1
+hdr3()
+erow('tr_loss', 'Chance that Rightmove loses the lead if the shift comes', (f'={at("tr_class")}', f'=AVERAGE({at("tr_class")},{at("tr_spec")})', f'={at("tr_spec")}'), PCT,
+     'Bear: the chance in all markets; Bull: that of the national titles for one kind of listing; Base: the midpoint, since Rightmove has the features of those titles, but none of them faced a rival that answers the search itself', bold=True)
+r += 1
+sect('Timing')
+erow('tr_y0', 'First year of the shift in the forecast', 2028, '0', 'model choice: guidance gives the margins of 2026E and 2027E', fill=F_KEY)
+erow('tr_y1', 'Last year of the shift', RULE_END, '0', 'model choice: the shift to the web took about fifteen years, 1995-2010, and ChatGPT opened in November 2022', fill=F_KEY)
+erow('tr_b4', 'Last year before the shift', f'={at("tr_y0")}-1', '0')
+erow('tr_ny', 'Years of the shift', f'={at("tr_y1")}-{at("tr_y0")}+1', '0')
+erow('tr_joint', 'Chance that Rightmove loses the lead to the shift by its last year = chance of the shift x chance of losing the lead in it (Base)', f'={at("tr_p")}*{one(EV["tr_loss"], "Base")}', PCT)
+GI.update(tr_p=loc(EV['tr_p']), tr_loss=loc(EV['tr_loss']['Base']), tr_ny=loc(EV['tr_ny']), tr_b4=loc(EV['tr_b4']))
 
 # ================================================================== MARKET HISTORY: Rightmove's multiples and returns, and interest rates
 mh = wb.create_sheet('Market_History')
@@ -2853,7 +2959,7 @@ mrow('audgbp', 'Exchange rate on the valuation date: AUD for 1 GBP', BOEFX['AUD'
 mrow('rea_now', "Second estimate: what that proposal is worth at REA's share price on the valuation date", f'={M["rea_cash"]}+{M["rea_ratio"]}*{M["rea_px"]}/{M["audgbp"]}*100+{M["rea_div"]}', NUM, "cash + REA shares x REA price / exchange rate + dividend; it was worth 781p at REA's closing price on 27 Sep 2024", unit='pence')
 mrow('bid', 'Assumed bid price = the mean of the two estimates', f'=AVERAGE({M["bid_prem"]},{M["rea_now"]})', NUM, '', unit='pence', bold=True)
 msub('4. Value per share with and without a bid', 'A bid adds to the value only if it is above what the share is worth without one, since the board and the shareholders can turn down a lower price.')
-mrow('standalone', 'Standalone value per share: Rightmove on its own', f'={mv("v_sa")}', NUM, 'Valuation sheet: the probability-weighted DCF value less the expected cost of the Newman claim', unit='pence')
+mrow('standalone', 'Standalone value per share: Rightmove on its own', f'={mv("v_sa")}', NUM, 'Valuation sheet: the expected DCF value less the expected cost of the Newman claim', unit='pence')
 mrow('ev_bid', 'Expected value considering a chance of a takeover bid', f'={M["p_bid"]}*MAX({M["bid"]},{M["standalone"]})+(1-{M["p_bid"]})*{M["standalone"]}', NUM, "probability x the higher of the assumed bid price and the standalone value + (1 - probability) x standalone value; a bid below the standalone value counts as refused", unit='pence', bold=True)
 mrow('bid_uplift', '  how much the chance of a bid adds to the standalone value', f'={M["ev_bid"]}-{M["standalone"]}', NUM, unit='pence')
 minp('price', 'px')
@@ -2898,11 +3004,15 @@ _rnd.seed(20261204)
 DRAWS = [[_rnd.gauss(0.0, 1.0) for _ in range(6)] for _ in range(NSIM)]
 _rnd7 = _rnd.Random(20261215)              # the fade of the excess margin, added later: its own seed keeps the six draws above
 for row_ in DRAWS: row_.append(_rnd7.gauss(0.0, 1.0))
+_rnd8 = _rnd.Random(20261223)              # the technology shift, added later, again from a seed of its own
+_order = list(range(NSIM)); _rnd.Random(20261224).shuffle(_order)
+for row_, k_ in zip(DRAWS, _order): row_ += [_rnd8.gauss(0.0, 1.0), (k_ + 0.5) / NSIM]     # the last one spreads the runs evenly over 0-1, so a chance p picks p of them
+ND = len(DRAWS[0])                         # nine draws for each run
 mc = wb.create_sheet('Monte_Carlo')
 title(mc, 'Monte Carlo simulation of the value per share',
-      f'1,000 valuations of the Base scenario, each with seven drivers drawn independently from normal distributions; their spreads are the standard errors of separate estimates on Assumptions. The draws were generated once (Python random.gauss, seeds 20261204 and 20261215) and are stored as values, so the results do not change on recalculation.')
+      f'1,000 valuations of the Base scenario, each with seven drivers drawn independently from normal distributions; their spreads are the standard errors of separate estimates on Assumptions. Each run also draws whether a technology shift comes and the chance of losing the lead in it (Assumptions section 12). The draws were generated once (Python random, four fixed seeds) and are stored as values, so the results do not change on recalculation.')
 NY = len(EXPL)                     # simulated years 2027E..FC_END
-widths(mc, [14, 12, 12, 12, 12, 12, 12, 12] + [9] * (3 * NY + 2) + [3] + [11] * 7)
+widths(mc, [14, 12, 12, 12, 12, 12, 12, 12] + [9] * (3 * NY + 2) + [12] * 4 + [3] + [11] * ND)
 MC = {}
 r = top('Monte_Carlo')
 def mrw(key, label, fx, fmt=NUM3, note_='', bold=False, fill=None):
@@ -2910,7 +3020,7 @@ def mrw(key, label, fx, fmt=NUM3, note_='', bold=False, fill=None):
     put(mc, f'A{r}', label, bold=bold); put(mc, f'G{r}', fx, fmt=fmt, bold=bold, fill=fill); MC[key] = f'$G${r}'
     if note_: put(mc, f'H{r}', note_, color=GREY, italic=True)
     r += 1
-r = section(mc, r, 'The seven figures drawn at random', 'Base value and standard deviation of each input; the last rows are constants used in every run.', 12) + 1
+r = section(mc, r, 'The figures drawn at random', 'Base value and standard deviation of each of the seven drivers, then the technology shift; the last rows are constants used in every run.', 12) + 1
 mrw('z', 'z-score of the 90th percentile of a normal distribution', f'={EV["z"]}')
 mrw('p_start', 'ARPA growth, starting rate of the decay: standard deviation', f'={EV["sig_p"]}', PCT, "standard error of the regression of each year's ARPA growth on that of the year before (Assumptions section 5)")
 mrw('k0', 'Decay rate k of ARPA growth: Base', f'={EV["k"]["Base"]}')
@@ -2926,6 +3036,9 @@ mrw('w0', 'WACC: Base', f'=Assumptions!{W["wacc"]}', PCT2)
 mrw('sd_w', 'WACC: standard deviation', f'=SQRT(1/(1/Assumptions!{W["pb_var"]}+1/Assumptions!{W["se_ftas5"]}^2))*Assumptions!{W["erp"]}*(1-Assumptions!{W["dv"]})', PCT2, note_='standard deviation of the beta after the Vasicek adjustment x equity risk premium x equity as % of debt + equity')
 mrw('f0', 'Fade of the excess operating margin a year: Base', f'=Assumptions!{GI["fade_Base"]}', PCT2)
 mrw('sd_f', 'Fade a year: standard deviation', f'=(Assumptions!{GI["fade_Bear"]}-Assumptions!{GI["fade_Bull"]})/(2*{MC["z"]})', PCT2, note_='(Bear - Bull) / (2 x z); a draw below zero counts as no fade')
+mrw('trp', 'Chance of a technology shift', f'=Assumptions!{GI["tr_p"]}', PCT, 'Assumptions section 12; the runs whose last draw is at or below it have the shift')
+mrw('trl0', 'Chance that Rightmove loses the lead in a technology shift: Base', f'=Assumptions!{GI["tr_loss"]}', PCT)
+mrw('sd_trl', 'Chance of losing the lead in a shift: standard deviation', f'=(Assumptions!{loc(EV["tr_loss"]["Bear"])}-Assumptions!{loc(EV["tr_loss"]["Bull"])})/(2*{MC["z"]})', PCT, note_='(Bear - Bull) / (2 x z); a draw is kept between 0% and 100%')
 mrw('wp', 'Part of 2026E revenue that the drawn ARPA growth changes (Agency listings and New Homes)', f'=({mv("ea_core", 2026)}+{mv("rev_nh", 2026)})/{mv("rev", 2026)}', PCT)
 mrw('wa', 'Part of 2026E revenue that the drawn growth of advertisers changes (Agency listings)', f'={mv("ea_core", 2026)}/{mv("rev", 2026)}', PCT)
 mrw('rev26', 'Revenue 2026E (GBP m)', f'={mv("rev", 2026)}', NUM)
@@ -2945,6 +3058,8 @@ for key, lab, fx, fm in [('g', 'revenue growth', lambda y: f'={mv("rev_g", y)}',
                          ('t', 'years from the valuation date to 1 July of the year', lambda y: f'={mv("t", y)}', NUM2),
                          ('xs', 'operating margin above that of an ordinary company, before the fade', lambda y: f'={mv("xs", y)}', PCT),
                          ('left', 'part of that excess still left at the Base fade', lambda y: f'={mv("fade_left", y)}', PCT),
+                         ('n', 'years after 2027, in which the excess margin fades', lambda y: f'={mv("rv_n", y)}', '0'),
+                         ('trm', 'part of a technology shift completed by the end of the year (Assumptions section 12)', lambda y: f'={mv("tr_m", y)}', PCT),
                          ('af', f'part of the way to the steady state still to go: all to {RULE_END}E, then falling to none in {FC_END}E (Assumptions section 9)', None, PCT),
                          ('pb', 'ARPA growth = g + (starting rate - g) x exp(-k x years after 2027) x the part in the row above (Assumptions section 5)', None, PCT)]:
     put(mc, f'A{r}', lab)
@@ -2960,9 +3075,9 @@ for key, lab, fx, fm in [('g', 'revenue growth', lambda y: f'={mv("rev_g", y)}',
 r += 1
 # result block placeholder rows (filled after the simulation table)
 RES0 = r
-r += 50
+r += 58
 SIM_HDR = r
-cols = ['Simulation', 'ARPA growth, starting rate', 'Decay rate k', 'Terminal growth rate', 'Growth of Agency advertisers', 'Other operating costs as % of revenue', 'WACC', 'Fade of the excess margin a year'] + [f'Revenue growth {y}' for y in EXPL] + [f'Revenue {y}' for y in EXPL] + [f'PV of FCF {y}' for y in EXPL] + ['PV of terminal value', 'Value per share (pence)', None] + ['Draw: ' + h for h in ('ARPA growth, starting rate', 'decay rate k', 'terminal growth rate', 'growth of Agency advertisers', 'other operating costs as % of revenue', 'WACC', 'fade of the excess margin')]
+cols = ['Simulation', 'ARPA growth, starting rate', 'Decay rate k', 'Terminal growth rate', 'Growth of Agency advertisers', 'Other operating costs as % of revenue', 'WACC', 'Fade of the excess margin a year'] + [f'Revenue growth {y}' for y in EXPL] + [f'Revenue {y}' for y in EXPL] + [f'PV of FCF {y}' for y in EXPL] + ['PV of terminal value', 'Value per share without a technology shift (pence)', 'Chance of losing the lead in a shift', 'Shift in this run (1 = yes)', 'Change in value per share in a shift (pence)', 'Value per share (pence)', None] + ['Draw: ' + h for h in ('ARPA growth, starting rate', 'decay rate k', 'terminal growth rate', 'growth of Agency advertisers', 'other operating costs as % of revenue', 'WACC', 'fade of the excess margin', 'chance of losing the lead in a shift', 'whether a shift comes (0 to 1)')]
 for j, h in enumerate(cols):
     if h: put(mc, f'{L(1 + j)}{r}', h, bold=True, wrap=True)
 r += 1
@@ -2971,11 +3086,13 @@ def gcol(j): return L(9 + j)              # growth 2027..FC_END -> I..AL
 def rcol(j): return L(9 + NY + j)         # revenue -> AM..BP
 def pcol(j): return L(9 + 2 * NY + j)     # PV -> BQ..CT
 TVC, VC = L(9 + 3 * NY), L(10 + 3 * NY)   # CU, CV
-def zcol(j): return L(12 + 3 * NY + j)    # the draws -> CX..DD, after an empty column
+TLC, TIC, TDC, VFC = (L(11 + 3 * NY + k) for k in range(4))      # the technology shift: chance of losing the lead, whether it comes, the change in value, the value
+def zcol(j): return L(16 + 3 * NY + j)    # the draws, after an empty column
 def sim_row(rr, name, draws):
-    """One valuation: the seven drawn drivers, revenue, the present values and the value per share, from the draws in the last seven columns."""
+    """One valuation: the seven drawn drivers, revenue, the present values and the value per share without and with a technology
+    shift, from the draws in the last nine columns."""
     zz = lambda j: f'${zcol(j)}{rr}'
-    for j in range(7):
+    for j in range(ND):
         d = draws[j]
         put(mc, f'{zcol(j)}{rr}', d, fmt='0.0000', color=BLACK if d == 0 or isinstance(d, str) else None)
     put(mc, f'A{rr}', name, fmt='0', color=BLACK)
@@ -3001,10 +3118,18 @@ def sim_row(rr, name, draws):
     xe = f'({ycol(NY - 1)}${ANC["xs"]}-($F{rr}-{MC["oth0"]}))*(1-$H{rr})^{FC_END - 2027}*(1-{MC["tax"]})'     # the excess left in the last year, after tax
     put(mc, f'{TVC}{rr}', f'={rcol(NY - 1)}{rr}*(({fm(NY - 1)}-{xe})*(1+$D{rr})/($G{rr}-$D{rr})+{xe}*(1+$D{rr})*(1-$H{rr})/($G{rr}-((1+$D{rr})*(1-$H{rr})-1)))/(1+$G{rr})^{MC["t_tv"]}', fmt=NUM0)
     put(mc, f'{VC}{rr}', f'=(SUM({pcol(0)}{rr}:{last}{rr})+{TVC}{rr}+{MC["netcash"]})/{MC["shares"]}*100', fmt=NUM0, bold=name == 'all draws = 0')
+    # a technology shift multiplies the excess left by 1 - chance of losing the lead x part of the shift completed, and the excess part of the terminal value by 1 - that chance
+    anc_ = lambda key: f'${ycol(0)}${ANC[key]}:${ycol(NY - 1)}${ANC[key]}'
+    put(mc, f'{TLC}{rr}', f'=MIN(1,MAX(0,{MC["trl0"]}+{zz(7)}*{MC["sd_trl"]}))', fmt=PCT)
+    put(mc, f'{TIC}{rr}', f'=IF({zz(8)}<={MC["trp"]},1,0)', fmt='0')
+    put(mc, f'{TDC}{rr}', f'=(SUMPRODUCT(${rcol(0)}{rr}:${rcol(NY - 1)}{rr}*({anc_("xs")}-($F{rr}-{MC["oth0"]}))*(1-$H{rr})^{anc_("n")}*(-${TLC}{rr}*{anc_("trm")})/(1+$G{rr})^{anc_("t")})'
+                         f'-{rcol(NY - 1)}{rr}*{xe}*${TLC}{rr}*(1+$D{rr})*(1-$H{rr})/($G{rr}-((1+$D{rr})*(1-$H{rr})-1))/(1+$G{rr})^{MC["t_tv"]}/(1-{MC["tax"]}))*(1-{MC["tax"]})/{MC["shares"]}*100', fmt=NUM0)
+    put(mc, f'{VFC}{rr}', f'={VC}{rr}+{TIC}{rr}*{TDC}{rr}', fmt=NUM0, bold=name == 'all draws = 0')
 for i in range(NSIM + 1):          # row SIM0 is the zero-shock check
-    sim_row(SIM0 + i, 'all draws = 0' if i == 0 else i, [round(x, 6) for x in DRAWS[i - 1]] if i else [0] * 7)
+    sim_row(SIM0 + i, 'all draws = 0' if i == 0 else i, [round(x, 6) for x in DRAWS[i - 1]] if i else [0] * 8 + [1])     # a last draw of 1 is above any chance: no shift
 SIM1 = SIM0 + NSIM
-V = f'${VC}${SIM0 + 1}:${VC}${SIM1}'
+V0 = f'${VC}${SIM0 + 1}:${VC}${SIM1}'      # the values without a technology shift
+V = f'${VFC}${SIM0 + 1}:${VFC}${SIM1}'     # the values
 for k, (lab, f_) in enumerate((('Mean of the draws', 'AVERAGE'), ('Standard deviation of the draws', 'STDEV'))):
     put(mc, f'{VC}{SIM1 + 2 + k}', lab, align='right')
     for j in range(6): put(mc, f'{zcol(j)}{SIM1 + 2 + k}', f'={f_}({zcol(j)}{SIM0 + 1}:{zcol(j)}{SIM1})', fmt=NUM3)
@@ -3016,23 +3141,31 @@ ONE = {}                                  # driver -> its two rows
 for j, name_ in enumerate(DRIVERS):
     for k, sign in enumerate(('-', '')):
         rr_ = SIM1 + 7 + 2 * j + k
-        sim_row(rr_, f'{name_}: {"10th" if k == 0 else "90th"} percentile', [f'={sign}{MC["z"]}' if q == j else 0 for q in range(7)])
+        sim_row(rr_, f'{name_}: {"10th" if k == 0 else "90th"} percentile', [f'={sign}{MC["z"]}' if q == j else 0 for q in range(7)] + [0, 1])
         ONE[j, k] = rr_
+SHIFT_ROW = SIM1 + 7 + 2 * len(DRIVERS)
+sim_row(SHIFT_ROW, 'A technology shift, every driver at Base', [0] * 8 + [0])      # a last draw of 0 is below any chance: the shift comes
 # results
 r = RES0
 r = section(mc, r, 'Results', 'Distribution of the 1,000 values in pence per share, before the Newman claim and without a takeover bid. The mean is the expected DCF value on Valuation.', 12) + 1
 mrw('chk', 'Check: the value with all draws at 0 less the Base DCF value per share (0 = pass)', f'={VC}{SIM0}-{mv("vps")}', NUM2)
+mrw('chk_tr', 'Check: the change in value in a technology shift with all draws at 0 less that of Valuation (0 = pass)', f'={TDC}{SIM0}-{mv("tr_d")}', NUM2)
 mrw('mean', 'Mean value: the expected DCF value', f'=AVERAGE({V})', NUM0, bold=True)
+mrw('mean0', '  mean without a technology shift', f'=AVERAGE({V0})', NUM0)
+mrw('n_tr', '  runs with a technology shift', f'=SUM(${TIC}${SIM0 + 1}:${TIC}${SIM1})', '0')
+mrw('d_tr', '  mean change in value per share in those runs', f'=IF({MC["n_tr"]}=0,0,SUMPRODUCT(${TIC}${SIM0 + 1}:${TIC}${SIM1},${TDC}${SIM0 + 1}:${TDC}${SIM1})/{MC["n_tr"]})', NUM0)
 mrw('median', 'Median value', f'=MEDIAN({V})', NUM0, bold=True)
+mrw('median0', '  median without a technology shift', f'=MEDIAN({V0})', NUM0)
 mrw('sd', 'Standard deviation', f'=STDEV({V})', NUM0)
 for p_ in (5, 10, 25, 75, 90, 95):
     mrw(f'p{p_}', f'{p_}th percentile', f'=PERCENTILE({V},{p_ / 100})', NUM0, bold=p_ in (10, 90))
 mrw('p_above', 'Share of the 1,000 values above the share price', f'=COUNTIF({V},">"&{MC["px"]})/{NSIM}', PCT, bold=True)
 mrw('mean_vs_px', 'Mean value versus the share price', f'={MC["mean"]}/{MC["px"]}-1', PCT)
-mrw('swanson', "For comparison: 30% x 10th percentile + 40% x median + 30% x 90th percentile", f'=0.3*{MC["p10"]}+0.4*{MC["median"]}+0.3*{MC["p90"]}', NUM0, "Swanson's rule for the mean of a skewed distribution (Keefer and Bodily, Management Science, 1983)")
+mrw('swanson', "For comparison, without a technology shift: 30% x 10th percentile + 40% x median + 30% x 90th percentile", f'=0.3*PERCENTILE({V0},0.1)+0.4*{MC["median0"]}+0.3*PERCENTILE({V0},0.9)', NUM0, "Swanson's rule for the mean of a skewed distribution (Keefer and Bodily, Management Science, 1983)")
 mrw('below_bear', 'Share of the 1,000 values below the Bear DCF value', f'=COUNTIF({V},"<"&{mv("vps", s="Bear")})/{NSIM}', PCT, 'Bear and Bull set every driver at its 10th or 90th percentile at once, a combination far less likely than one in ten when the drivers move independently')
 mrw('above_bull', 'Share of the 1,000 values above the Bull DCF value', f'=COUNTIF({V},">"&{mv("vps", s="Bull")})/{NSIM}', PCT)
 MC_V = f'Monte_Carlo!{V}'
+mrw('v_shift', 'Value per share in a technology shift, every driver at Base', f'={VFC}{SHIFT_ROW}', NUM0, 'against the Base DCF value without one; the chance of losing the lead at its Base value')
 r += 1
 put(mc, f'A{r}', 'Value per share with one driver at its 10th or 90th percentile and every other driver at Base (pence)', bold=True); r += 1
 for c, h in zip('ACDEFG', ('Driver', 'Driver at its 10th percentile', 'Driver at its 90th percentile', 'Value at the 10th percentile', 'Value at the 90th percentile', 'Difference')): put(mc, f'{c}{r}', h, bold=True, wrap=c != 'A', align=None if c == 'A' else 'right')
@@ -3113,13 +3246,13 @@ background = [('Rightmove', "Rightmove runs the UK's largest property portal (we
               ('Most similar listed company', "Auto Trader, the UK's largest online car marketplace, runs the same model: dealers pay a monthly subscription per forecourt (sales site)"),
               ('Takeover attempt, 2024', "REA Group, operator of Australia's largest property portal, made four proposals to buy Rightmove in September 2024, the last worth about 781p a share. The board rejected all four and REA withdrew (Takeover)"),
               ('Activist investor, 2026', "Sachem Head Capital Management, a US activist hedge fund, disclosed a 5.96% interest on 11 September 2026. On 13 November 2026 Reuters reported that it held about 9% and was pressing for a sale (Takeover)"),
-              ('Artificial intelligence', "Under 1% of Rightmove's traffic came from AI assistants in 2026, and it plans about GBP60m of investment in 2026-28, much of it in AI (company). The model carries the risk in the spread of ARPA growth and in the fade of the excess margin"),
+              ('Artificial intelligence', "Under 1% of Rightmove's traffic came from AI assistants in 2026; it opened an app inside ChatGPT in March 2026 and plans about GBP60m of investment in 2026-28, much of it in AI (company). The simulation gives a shift of search to AI assistants the chance that the record of earlier such changes suggests, and Rightmove a chance of losing the lead in it taken from the shift from print to the web (Assumptions section 12)"),
               ('Newman claim', "Jeremy Newman filed a GBP1.6bn opt-out collective action at the Competition Appeal Tribunal in April 2026 on behalf of the agents and housebuilders that paid Rightmove's fees, alleging abuse of a dominant position through excessive fees and the exclusion of rivals. Certification is pending (Litigation)")]
 for a_, b_ in background: named(a_, b_)
 shead('How the valuation works')
 for a_, b_ in [('1. Forecast', f'An explicit forecast to {FC_END}. Base sets every driver at its central estimate; Bear and Bull set every driver at its 10th or 90th percentile at once. From {RULE_END + 1} every driver moves in a straight line to the steady state of the terminal value; from 2028 the excess operating margin fades at the rate at which leaders of online classifieds lost the lead'),
                ('2. Discounted cash flow', f'Free cash flow to the firm, after share-based payments and lease payments, is discounted at the WACC from 2027 with a mid-year convention, with a growing-perpetuity terminal value after {FC_END}. Net cash and diluted shares are taken at 31 December 2026'),
-               ('3. Value per share', 'The expected DCF value, which is the mean of 1,000 simulations that draw seven drivers independently, less the expected after-tax cost of the Newman claim, plus the expected gain from a takeover bid above the standalone value'),
+               ('3. Value per share', 'The expected DCF value, which is the mean of 1,000 simulations that draw seven drivers independently and a technology shift with its chance, less the expected after-tax cost of the Newman claim, plus the expected gain from a takeover bid above the standalone value'),
                ('4. Cross-checks', 'Trading multiples of 14 listed peers, precedent transactions, what the share price implies for growth, the discount rate and the loss of the lead, and APV and free cash flow to equity valuations')]:
     named(a_, b_)
 shead('Terms')
@@ -3193,7 +3326,9 @@ PX = f'$F${r}'; placed('price', sm, PX)
 for s_, outcome in zip(SCEN, ('every driver at its 10th percentile at once', 'every driver at its central estimate', 'every driver at its 90th percentile at once')):
     sline(f'DCF value: {s_} scenario', f'={mv("vps", s=s_)}', versus=True)
     put(sm, f'H{r}', f'="{outcome}; terminal growth rate "&TEXT(Assumptions!{GI["g_" + s_]},"0.0%")', color=GREY, italic=True)
-sline('Expected DCF value', f'={mv("v_pw")}', what=f'mean of 1,000 simulated values, each drawing seven drivers independently (Monte_Carlo); {NEITHER}', bold=True, versus=True)
+sline('DCF value: Base scenario in a technology shift', f'={mv("v_tr")}', what='if AI assistants became the place where a search for a home starts, with the chance of losing the lead of Assumptions section 12; the three scenarios above leave the shift out', versus=True)
+sline('Expected DCF value', f'={mv("v_pw")}', what=f'mean of 1,000 simulated values, each drawing seven drivers independently and, with the chance of Assumptions section 12, a technology shift (Monte_Carlo); {NEITHER}', bold=True, versus=True)
+sline('  of which the chance of a technology shift', f'={mv("v_ai")}', what='the expected DCF value less the mean of the simulated values without a shift')
 sline('  less: expected cost of the Newman claim', f'={mv("v_claim")}', what='probability-weighted, after tax, present value (Litigation)')
 sline('Standalone value', f'={mv("v_sa")}', what='after the Newman claim, without a takeover bid', bold=True, versus=True)
 sline('  probability of a takeover offer within two years', f'={mv("p_bid")}', PCT, 'firm offer under Rule 2.7 of the UK Takeover Code (Takeover)')
@@ -3246,9 +3381,10 @@ for lab, fx, base_fx, fm in [
         ('DCF value per share that the share price implies (pence)', f'={mv("px_dcf")}', f'={mv("vps")}', NUM),
         (f'Revenue growth a year 2026E-{RULE_END}E (CAGR) at which the DCF value equals it', f'={mv("rv_cagr10")}', f'={mv("rv_cagr10_s")}', PCT),
         ('WACC at which the DCF value equals it', f'={mv("iw")}', f'=Assumptions!{W["wacc"]}', PCT2),
-        ('Fade of the excess margin a year at which the DCF value equals it', f'={mv("if")}', f'=Assumptions!{GI["fade_Base"]}', PCT2)]:
+        ('Fade of the excess margin a year at which the DCF value equals it', f'={mv("if")}', f'=Assumptions!{GI["fade_Base"]}', PCT2),
+        ('Chance of a technology shift at which the expected value equals the share price', f'={mv("ip")}', f'=Assumptions!{GI["tr_p"]}', PCT)]:
     sline(lab, fx, fm); put(sm, f'G{r}', base_fx, fmt=fm)
-across('H', 'N', 'each found with everything else as in the Base scenario (Valuation, Market-implied expectations)', color=GREY, italic=True)
+across('H', 'N', 'each found with everything else as the model has it (Valuation, Market-implied expectations)', color=GREY, italic=True)
 shead('Value per share with one driver at its 10th or 90th percentile (pence)', '10th', '90th')
 for j, name_ in enumerate(DRIVERS):
     sline(name_, f'=Monte_Carlo!E{SENS0 + j}', NUM0); put(sm, f'G{r}', f'=Monte_Carlo!F{SENS0 + j}', fmt=NUM0)
@@ -3280,7 +3416,7 @@ for lab, fx, fm in [
     sline(lab, fx, fm)
 
 # ================================================================== VALUATION, BEAR AND BULL: the models written out, now that every figure they refer to has its cell
-ELSE.update(claim=f'Litigation!{LI["per_share"]}', p_bid=f'Takeover!{M["p_bid"]}', bid=f'Takeover!{M["bid"]}', ev_bid=f'Takeover!{M["ev_bid"]}', mc_mean=f'Monte_Carlo!{MC["mean"]}')
+ELSE.update(claim=f'Litigation!{LI["per_share"]}', p_bid=f'Takeover!{M["p_bid"]}', bid=f'Takeover!{M["bid"]}', ev_bid=f'Takeover!{M["ev_bid"]}', mc_mean=f'Monte_Carlo!{MC["mean"]}', mc_mean0=f'Monte_Carlo!{MC["mean0"]}')
 va = wb.create_sheet('Valuation')
 title(va, 'Financials and valuation, Base scenario',
       f'GBP m, years to 31 December. Base scenario: reported years 2015A-2025A and estimates to {FC_END}E, then free cash flow and the DCF valuation. Assumptions gives the source of each estimate.')
@@ -3438,10 +3574,11 @@ chk('Assumptions section 5: lowest decay rate k of the three scenarios (above 0)
 chk('Assumptions section 2: terminal growth rate of Bear not above Base, and Base not above Bull (1 = true)', f'=IF(AND({EV["g_T"]["Bear"]}<={EV["g_T"]["Base"]},{EV["g_T"]["Base"]}<={EV["g_T"]["Bull"]}),1,0)', 1, 1, '0')
 chk('Comps: Rightmove P/E 2027 x EPS 2027, less the share price (pence)', f'=Comps!{C_["pe"]}{CPROW["RMV.L"]}*Comps!{C_["eps27"]}{CPROW["RMV.L"]}*100-{lit(inpv("price"))}', 0.01, None, NUM2, kind='abs')
 chk('Monte_Carlo: value with all draws at 0 less the Base DCF value per share (pence)', f'=Monte_Carlo!{MC["chk"]}', 0.5, None, NUM2, kind='abs')
+chk('Monte_Carlo: change in value in a technology shift with all draws at 0 less that of Valuation (pence)', f'=Monte_Carlo!{MC["chk_tr"]}', 0.5, None, NUM2, kind='abs')
 part(ck, 'Other methods against the DCF value')
 chk('Mean of six peer-multiple values versus the expected DCF value (at most 25% apart)', f'=Comps!{CPV["v_mid"]}/{mv("v_pw")}-1', -0.25, 0.25, PCT, 'two independent methods')
-chk("Monte Carlo: Swanson's rule on its 10th, 50th and 90th percentiles versus its mean (at most 2% apart)", f'=Monte_Carlo!{MC["swanson"]}/Monte_Carlo!{MC["mean"]}-1', -0.02, 0.02, PCT, 'two estimates of the mean of the same distribution')
-chk('Monte Carlo median versus the Base DCF value per share (at most 5% apart)', f'=Monte_Carlo!{MC["median"]}/{mv("vps")}-1', -0.05, 0.05, PCT)
+chk("Monte Carlo: Swanson's rule on its 10th, 50th and 90th percentiles versus its mean (at most 2% apart)", f'=Monte_Carlo!{MC["swanson"]}/Monte_Carlo!{MC["mean0"]}-1', -0.02, 0.02, PCT, 'two estimates of the mean of the same distribution, the values without a technology shift')
+chk('Monte Carlo median without a technology shift versus the Base DCF value per share (at most 5% apart)', f'=Monte_Carlo!{MC["median0"]}/{mv("vps")}-1', -0.05, 0.05, PCT)
 chk('Value per share from free cash flow to equity versus the DCF value per share (Base; at most 5% apart)', f'={mv("fe_diff")}', -0.05, 0.05, PCT, kind='range')
 chk('Value per share by adjusted present value versus the DCF value per share (Base; at most 5% apart)', f'={mv("apv_diff")}', -0.05, 0.05, PCT, kind='range')
 r += 2

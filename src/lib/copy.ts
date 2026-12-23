@@ -1,7 +1,7 @@
 // The words of the summary and of the full report's cover. Figures come from
 // the workbook export; a sentence that depends on a figure checks it, so
 // the build stops instead of publishing a claim the figures no longer support.
-import { v, latest, field, portals, runStats, growth, years, lastReported, pence, pct } from "./data";
+import { v, latest, field, portals, runStats, growth, years, lastReported, pence, pct, signedPct } from "./data";
 
 export function claim(holds: boolean, sentence: string) {
 	if (!holds) throw new Error(`The figures no longer support: "${sentence}"`);
@@ -14,16 +14,17 @@ const inRange = field.filter((f) => f.low <= latest.price && latest.price <= f.h
 // The finding, against a share price: the latest close on the summary, the
 // close on the valuation date in the full report.
 function verdict(price: number) {
-	const upside = v.expected / price - 1;
+	const gap = v.expected / price - 1;
 	return claim(
-		Math.abs(price / v.standalone - 1) < 0.01 && upside > 0,
-		`At ${pence(price, 1)} the shares trade within 1% of the value of the business on its own, ${pence(v.standalone)}. The chance of a takeover bid lifts the expected value to ${pence(v.expected)}, ${pct(upside)} above the share price.`,
+		gap < 0 && gap > -0.1 && X.cost < 0 && X.meanWithout > price && v.expected > v.standalone,
+		`The expected value is ${pence(v.expected)} a share, ${pct(-gap)} below the share price of ${pence(price, 1)}. The forecast alone would be worth ${pence(X.meanWithout)}. A ${pct(X.chance, 0)} chance that the search for a home moves to AI assistants takes ${pence(-X.cost)} off and the Newman claim ${pence(v.newman)}; the chance of a takeover bid adds ${pence(v.expected - v.standalone)}.`,
 	);
 }
 const y2027 = years.indexOf(2027);
 const revenue = v.base.revenue;
 const cagr = ((revenue[lastReported] as number) / (revenue[0] as number)) ** (1 / lastReported) - 1;
 const I = v.implied;
+const X = v.shift;
 const base = s.base.value;
 const branches = v.oneAtATime.find((d) => d.driver.startsWith("Growth of Agency"))!;
 const branchesLow = Math.min(branches.valueLow, branches.valueHigh);
@@ -38,8 +39,8 @@ export const copy = {
 		valueLabel: "Expected value per share",
 		price: pence(latest.price, 1),
 		priceLabel: `Share price on ${latest.date}`,
-		upside: `+${pct(v.expected / latest.price - 1)}`,
-		upsideLabel: "Expected value above the share price",
+		upside: signedPct(v.expected / latest.price - 1),
+		upsideLabel: v.expected >= latest.price ? "Expected value above the share price" : "Expected value below the share price",
 		verdict: verdict(latest.price),
 		callouts: [
 			{ label: "Value of the business on its own", value: pence(v.standalone) },
@@ -57,9 +58,9 @@ export const copy = {
 		intro: "The value per share is built in three steps, each marked in the chart.",
 		steps: [
 			{
-				keys: "bear bull base skew weighted",
+				keys: "bear bull base skew shift weighted",
 				title: "The forecast",
-				text: `A discounted cash flow (DCF) forecast to 2056 is worth ${pence(s.base.value, 1)} a share with every driver at its central estimate. A thousand simulated runs around it average ${pence(v.expectedDcf, 1)}, because growth compounds and high outcomes add more than low ones take away. Bear at ${pence(s.bear.value, 0)} and Bull at ${pence(s.bull.value, 0)}, with every driver at its 10th or 90th percentile at once, mark the tails.`,
+				text: `A discounted cash flow (DCF) forecast to 2056 is worth ${pence(s.base.value, 1)} a share with every driver at its central estimate; a thousand simulated runs around it average ${pence(X.meanWithout, 1)}, because growth compounds. In ${X.runs} of the runs the search for a home moves to AI assistants, as it once moved from print to the web, and Rightmove may lose the lead: that chance takes ${pence(-X.cost, 1)} off, for ${pence(v.expectedDcf, 1)}. Bear at ${pence(s.bear.value, 0)} and Bull at ${pence(s.bull.value, 0)} mark the tails.`,
 			},
 			{
 				keys: "newman standalone",
@@ -87,7 +88,7 @@ export const copy = {
 	questions: {
 		title: "The questions that decide the value",
 		intro: claim(
-			portals[0].share > 0.75 && I.growth < I.baseGrowth && I.wacc > v.wacc && I.fade > v.fade,
+			portals[0].share > 0.75,
 			`Rightmove took ${pct(portals[0].share, 0)} of the revenue of the UK's three property portals in 2025, at an underlying operating margin of ${pct(v.base.underlyingMargin[lastReported] as number, 0)}. Five assumptions about how long that lasts carry the valuation; most other lines of the forecast hardly move it. The full report sets out the case for and against each.`,
 		),
 		points: [
@@ -101,7 +102,14 @@ export const copy = {
 				tag: "Q2",
 				title: "Do AI assistants take the search away from the portal?",
 				href: "q-ai",
-				text: `Less than 1% of Rightmove's traffic comes from AI assistants, and the listings belong to agents who pay it for enquiries. The model still treats the lead as something that can be lost: from 2028 the margin above an ordinary company's ${pct(v.ordinaryMargin)} shrinks by ${pct(v.fade, 2)} of itself each year, the rate at which leading portals lost the lead from 2010 to 2025. The share price implies ${pct(I.fade, 2)}.`,
+				text: claim(
+					X.fromPrint < X.markets / 2 && X.impliedChance < X.chance && X.titlesLost === 0,
+					`Leading portals lost the lead ${v.leaders.overtakes} times in ${v.leaders.marketYears} market-years from 2010 to 2025, and the margin fades at that rate. But in those years the place where a search starts did not change. When it last did, from print to the web, the leader of 2010 came from a print publisher in ${X.fromPrint} of ${X.markets} markets; the ${X.titles} national titles for one kind of listing, which Rightmove resembles, all kept the lead. The expected value gives AI assistants a ${pct(X.chance, 0)} chance of taking over the search and Rightmove a ${pct(X.loss.base, 0)} chance of then losing the lead. The share price implies ${pct(X.impliedChance, 0)}.`,
+				),
+				figures: [
+					{ value: pence(X.value), label: "Base value per share if the shift comes" },
+					{ value: pence(-X.cost), label: "taken off the expected value for the chance of it" },
+				],
 			},
 			{
 				tag: "Q3",
@@ -137,10 +145,13 @@ export const copy = {
 				tag: "P",
 				title: "What does the share price assume?",
 				href: "q-map",
-				text: `Without the claim, the chance of a bid and the spread of outcomes, the share price stands for a Base value of ${pence(I.dcf)}, against ${pence(base)} calculated. Revenue growth ${((I.baseGrowth - I.growth) * 100).toFixed(1)} percentage points a year lower, a discount rate ${((I.wacc - v.wacc) * 100).toFixed(2)} points higher or a faster loss of the lead would each close the gap alone.`,
+				text: claim(
+					X.impliedChance < X.chance && I.growth > I.baseGrowth && I.wacc < v.wacc,
+					`With the claim, the chance of a bid and the chance of a shift to AI assistants counted, the share price of ${pence(v.price, 1)} is above the expected value of ${pence(v.expected)}. A chance of the shift of ${pct(X.impliedChance, 0)} in place of ${pct(X.chance, 0)} would close the gap alone; so would revenue growth ${((I.growth - I.baseGrowth) * 100).toFixed(1)} percentage points a year higher to 2036, or a discount rate ${((v.wacc - I.wacc) * 100).toFixed(2)} points lower.`,
+				),
 				figures: [
-					{ value: pct(I.growth), label: "revenue growth a year to 2036 that the share price implies" },
-					{ value: pct(I.baseGrowth), label: "in the Base scenario" },
+					{ value: pct(X.impliedChance, 0), label: "chance of a shift to AI assistants that the share price implies" },
+					{ value: pct(X.chance, 0), label: "chance from the record of earlier changes" },
 				],
 			},
 		],
@@ -150,13 +161,13 @@ export const copy = {
 		steps: [
 			{ title: "Forecast", text: "Revenue is built from advertiser numbers and revenue per advertiser, and costs from headcount and pay, to 2056. Each driver runs as one line from its reported years; from 2037 every driver moves in a straight line to the steady state of the terminal value. A forecast balance sheet ties profit, cash and capital together in every year." },
 			{ title: "Discounted cash flow", text: `Free cash flow to the firm, after share-based payments and lease payments, is discounted at a weighted average cost of capital (WACC) of ${pct(v.wacc, 2)}. The terminal value after 2056 grows at ${pct(v.terminalGrowth)} and makes up ${pct(v.terminalShare, 0)} of the enterprise value.` },
-			{ title: "Value per share", text: `The expected value of the forecast, taken as the mean of 1,000 simulated runs, less the expected cost of the Newman claim, plus the expected gain from a bid above the standalone value, over ${v.dilutedShares.toLocaleString("en-GB")}m diluted shares at 31 December 2026.` },
-			{ title: "Cross-checks", text: "Trading multiples of 14 listed peers, 14 past takeovers, adjusted present value and free cash flow to equity, and what the share price itself implies for growth, the discount rate and the loss of the lead." },
+			{ title: "Value per share", text: `The expected value of the forecast, taken as the mean of 1,000 simulated runs, some of them with a shift of the search to AI assistants, less the expected cost of the Newman claim, plus the expected gain from a bid above the standalone value, over ${v.dilutedShares.toLocaleString("en-GB")}m diluted shares at 31 December 2026.` },
+			{ title: "Cross-checks", text: "Trading multiples of 14 listed peers, 14 past takeovers, adjusted present value and free cash flow to equity, and what the share price itself implies for growth, the discount rate, the loss of the lead and the chance of a shift to AI assistants." },
 		],
 	},
 	runs: {
 		title: "One thousand runs",
-		text: `Each run of the Base scenario draws seven drivers at random: growth in revenue per advertiser and how fast it slows, growth in advertisers, other operating costs, the terminal growth rate, the weighted average cost of capital and the fade of the margin. The mean of the runs, ${pence(v.expectedDcf)}, is the expected value of the forecast. ${pct(runStats.above(latest.price), 0)} of the ${runStats.count.toLocaleString("en-GB")} values lie above the share price, and the middle 80% fall between ${pence(field.find((f) => f.label.startsWith("Monte Carlo"))!.low)} and ${pence(field.find((f) => f.label.startsWith("Monte Carlo"))!.high)}.`,
+		text: `Each run of the Base scenario draws seven drivers at random: growth in revenue per advertiser and how fast it slows, growth in advertisers, other operating costs, the terminal growth rate, the weighted average cost of capital and the fade of the margin. ${X.runs} of the runs also draw a shift of the search to AI assistants. The mean of the runs, ${pence(v.expectedDcf)}, is the expected value of the forecast. ${pct(runStats.above(latest.price), 0)} of the ${runStats.count.toLocaleString("en-GB")} values lie above the share price, and the middle 80% fall between ${pence(field.find((f) => f.label.startsWith("Monte Carlo"))!.low)} and ${pence(field.find((f) => f.label.startsWith("Monte Carlo"))!.high)}.`,
 		note: "Values before the Newman claim and without a takeover bid. Each dot stands for ten runs.",
 	},
 	research: {
@@ -166,7 +177,7 @@ export const copy = {
 			{ value: "153", label: "company-years of history from 11 listed portals" },
 			{ value: "2,115", label: "lines of peers' cash flow statements checked against the reports" },
 			{ value: "78", label: "collective actions at the Competition Appeal Tribunal, coded one by one" },
-			{ value: "22", label: "national markets for online property and car classifieds, traced from 2010" },
+			{ value: "22", label: "national markets for property and car classifieds, traced from print to the web and from 2010 to 2025" },
 		],
 	},
 	report: {

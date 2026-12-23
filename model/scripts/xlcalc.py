@@ -49,6 +49,7 @@ def op2(o, a, b):
         if b == 0: raise Err('#DIV/0!')
         return a / b
     if o == '^':
+        if a == 0 and b == 0: raise Err('#NUM!')        # as Excel: 0 ^ 0 is an error
         try: r = a ** b
         except (ZeroDivisionError, OverflowError): raise Err('#NUM!')
         if isinstance(r, complex): raise Err('#NUM!')

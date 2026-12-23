@@ -7,7 +7,8 @@ import Card from "../components/report/Card.astro";
 import How from "../components/report/How.astro";
 import LineChart from "../components/charts/LineChart.astro";
 import Leaders from "../components/charts/Leaders.astro";
-import { v, at, gbp, pct, plain, span, A0 } from "../lib/data";
+import Origins from "../components/charts/Origins.astro";
+import { v, at, gbp, pct, pence, plain, span, A0 } from "../lib/data";
 import { claim } from "../lib/copy";
 
 const L = v.lines;
@@ -40,12 +41,14 @@ const sections = [
 	{ id: "costs-people", title: "Employees and pay" },
 	{ id: "costs-other", title: "Other costs, share awards and a digital tax" },
 	{ id: "costs-fade", title: "How long the margin lasts" },
+	{ id: "costs-shift", title: "If the search moves to AI assistants" },
 ];
+const X = v.shift;
 ---
 
 <ChapterHead
 	slug="costs"
-	sheets="Valuation, Assumptions sections 8 and 11, Peer_History section 4"
+	sheets="Valuation, Assumptions sections 8, 11 and 12, Peer_History sections 4 and 5"
 	finding={claim(
 		und27 >= 0.67,
 		`Costs are mostly people. The forecast keeps the company's underlying operating margin at ${pct(und27, 0)} in 2027, within its guidance of at least 67%, and then lets the part of the margin above an ordinary company's shrink by ${pct(v.fade, 2)} a year, the rate at which leaders of online property and car classifieds have lost their lead.`,
@@ -180,4 +183,41 @@ const sections = [
 			height={360}
 		/>
 	</Figure>
+</Section>
+
+<Section id="costs-shift" no="3.5" title={sections[4].title}>
+	<div class="prose">
+		<p>
+			The fifteen years behind the fade were calm in one respect: buyers kept starting their search on a property website. The earlier fifteen were not. From the mid-1990s property and car advertisements moved from newspapers and magazines to the web, and Figure 3.4 shows who had started the site that led each of the same {X.markets} markets by 2010.
+		</p>
+	</div>
+	<Figure no="3.4" title="Who started the leading site of 2010" source="Peer_History section 5 of the workbook, with a source for each market.">
+		<Origins />
+	</Figure>
+	<div class="prose">
+		<p>
+			{claim(
+				X.fromPrint === 6 && X.titles === 4 && X.titlesLost === 0,
+				`In ${X.lost} of the ${X.markets} markets the lead passed from print publishers to others: to new entrants in ${X.newEntrants} and to the advertisers themselves in ${X.byAdvertisers}, where estate agents or their associations set up the site. Of the ${X.fromPrint} print leaders that kept the lead, ${X.titles} were national titles for one kind of listing (Auto Trader in three countries and La Centrale) and two are FINN, in which the newspapers of Norway pooled their classifieds. No newspaper kept the lead on its own.`,
+			)}
+		</p>
+		<p>
+			The model takes two chances from this record, each estimated by Laplace's rule of succession: from <Tex tex="s" /> events in <Tex tex="n" /> trials the chance is <Tex tex="(s + 1) / (n + 2)" />, which stays off 0% and 100% in a small sample. The first is the chance of a shift at all. Of five changes in where a search starts (the web, search engines, social networks, smartphones, voice assistants) one moved the lead in these markets, which gives {pct(X.chance, 1)} for the next. The second is the chance that the leader loses the lead once the shift comes.
+		</p>
+	</div>
+	<Card title="Chance that Rightmove loses the lead if the search moves to AI assistants" tag="3f" bear={pct(X.loss.bear, 0)} base={pct(X.loss.base, 0)} bull={pct(X.loss.bull, 0)}>
+		<p>Bear: the print leaders of all {X.markets} markets, {X.lost} of which lost. Bull: the {X.titles} national titles for one kind of listing, none of which lost. Base: the midpoint.</p>
+		<p class="source">Laplace, 1814; Jaynes, Probability Theory, 2003, chapter 18. The workbook, Assumptions section 12 and Peer_History section 5.</p>
+	</Card>
+	<div class="prose">
+		<p>
+			{claim(
+				X.value < v.scenarios.base.value && X.runs > 0,
+				`The shift is spread over ${X.firstYear} to ${X.lastYear}: the web took about fifteen years from 1995, and ChatGPT opened in late 2022. In each of those years an equal part of the chance falls due, on top of the ordinary fade. The three scenarios leave the shift out, since it is more likely not to come; the simulation of section 7 draws it in ${X.runs} of its 1,000 runs. With the shift the Base value per share would be ${pence(X.value, 0)} in place of ${pence(v.scenarios.base.value, 0)}.`,
+			)}
+		</p>
+	</div>
+	<How>
+		<p>With <Tex tex="p" /> the chance of losing the lead and <Tex tex="m(t)" /> the part of the shift completed by year <Tex tex="t" />, the excess margin left after the fade is multiplied by <Tex tex="1 - p \, m(t)" />, and the part of the terminal value that comes from the excess margin by <Tex tex="1 - p" />.</p>
+	</How>
 </Section>

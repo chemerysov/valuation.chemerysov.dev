@@ -1,0 +1,59 @@
+---
+// Where the site that led each market around 2010 came from, a country to a
+// row: a publisher of print classifieds, the advertisers themselves, or a new
+// entrant.
+import { v } from "../../lib/data";
+
+const X = v.shift;
+type Market = (typeof X.origins)[number];
+const sectors = [
+	{ key: "property", label: "Property" },
+	{ key: "cars", label: "Cars" },
+];
+const countries = [...new Set(X.origins.map((m) => m.market.split(", ")[0]))];
+const find = (country: string, sector: string) => X.origins.find((m) => m.market === `${country}, ${sector}`);
+// The classes of the leaders table: kept for print, lost for a new entrant.
+const state = (m: Market) => (m.print ? "kept" : m.advertisers ? "disputed" : "lost");
+---
+
+<div class="leaders" data-reveal>
+	<div class="schedule-wrap">
+		<table class="schedule leaders-table">
+			<caption class="sr-only">Who started the leading site of {X.markets} national markets for property and car classifieds around 2010</caption>
+			<thead>
+				<tr><th scope="col">Country</th>{sectors.map((s) => <th scope="col">{s.label}</th>)}</tr>
+			</thead>
+			<tbody>
+				{countries.map((c) => (
+					<tr>
+						<th scope="row">{c}</th>
+						{sectors.map((s) => {
+							const m = find(c, s.key);
+							if (!m) return <td class="none" data-sector={s.label}>No source names the leader</td>;
+							return (
+								<td class={state(m)} data-sector={s.label} data-tip={`Source: ${m.source}`}>
+									<span class="leader"><span class={`key key-${state(m)}`} aria-hidden="true"></span>{m.leader}</span>
+									<span class="was">{m.startedBy}</span>
+								</td>
+							);
+						})}
+					</tr>
+				))}
+			</tbody>
+		</table>
+	</div>
+	<ul class="legend">
+		<li><span class="key key-kept" aria-hidden="true"></span>From a publisher of print classifieds ({X.fromPrint})</li>
+		<li><span class="key key-disputed" aria-hidden="true"></span>Set up by the advertisers ({X.byAdvertisers})</li>
+		<li><span class="key key-lost" aria-hidden="true"></span>A new entrant ({X.newEntrants})</li>
+	</ul>
+	<details class="figures">
+		<summary>Sources</summary>
+		<table>
+			<thead><tr><th scope="col">Market</th><th scope="col">Sources for who started the leader of 2010</th></tr></thead>
+			<tbody>
+				{X.origins.map((m) => <tr><th scope="row">{m.market}</th><td>{m.source}</td></tr>)}
+			</tbody>
+		</table>
+	</details>
+</div>

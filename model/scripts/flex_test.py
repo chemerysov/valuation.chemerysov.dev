@@ -5,7 +5,7 @@ balance sheet, the simulation at zero draws, the sensitivity grid, the market-im
 import sys
 from xlcalc import Book, Err
 
-IDENTITIES = ('Free cash flow to equity before', 'Free cash flow to equity 2015A', 'Free cash flow to the firm: the first calculation', 'Comps: Rightmove FCF', 'Balance sheet:', 'Monte_Carlo: value with all draws', ': centre cell of the sensitivity table',
+IDENTITIES = ('Free cash flow to equity before', 'Free cash flow to equity 2015A', 'Free cash flow to the firm: the first calculation', 'Comps: Rightmove FCF', 'Balance sheet:', 'Monte_Carlo: value with all draws', 'Monte_Carlo: change in value in a technology shift', ': centre cell of the sensitivity table',
               'market-implied', 'Litigation: the probabilities', 'DCF value per share of Bear below Base', 'Revenue 2015A-2025A', 'Operating profit 2015A-2025A')
 # (sheet, start of the label in column A, column of the figure, new figure); an input typed on several sheets is changed on each
 CHANGES = {
@@ -21,6 +21,8 @@ CHANGES = {
     'net interest of 2027 doubled': [('Assumptions', 'Net interest cost of 2027: lower end', 3, 12.0), ('Assumptions', 'Net interest cost of 2027: higher end', 3, 20.0)],
     'claim of GBP3bn': [('Litigation', 'Amount claimed, with interest', 6, 3000.0)],
     'ordinary margin 25%': [(sh, 'Operating margin of an ordinary company', 3, 0.25) for sh in ('Valuation', 'Bear_and_Bull')],
+    'four of five earlier changes moved the lead': [('Assumptions', 'Earlier changes in where a search for a home or a car starts that moved the lead', 3, 4)],
+    'technology shift from 2030 to 2045': [('Assumptions', 'First year of the shift in the forecast', 3, 2030), ('Assumptions', 'Last year of the shift', 3, 2045)],
 }
 
 def rows(b, sh, label):
