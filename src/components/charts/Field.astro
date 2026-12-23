@@ -1,6 +1,6 @@
 ---
 import { field, pence } from "../../lib/data";
-import { bars, linear, r1, type Variant } from "../../lib/chart";
+import { bars, linear, r1, type Variant, drawn, MID, PHONE } from "../../lib/chart";
 
 interface Props {
 	variant: Variant;
@@ -28,12 +28,12 @@ const rows = field.map((f, i) => {
 // A middle drawing, for tablets and print, is laid out the same way.
 const LW = 236, R = 14, T = 34, RH = 28;
 const H = T + rows.length * RH + offset + 30;
-const layouts = [width, Math.min(820, width)].map((W, k) => {
+const layouts = [drawn(width), Math.min(MID, drawn(width))].map((W, k) => {
 	const x = linear(D0, D1, LW + 10, W - R);
 	return { c: k ? "mid" : "wide", W, x, wide: rows.map((f) => ({ ...f, y: T + f.i * RH + f.offset, x0: r1(x(f.low)), x1: r1(x(f.high)) })) };
 });
 
-const PW = 360, PT = 30, PRH = 44;
+const PW = PHONE, PT = 30, PRH = 44;
 const PH = PT + rows.length * PRH + offset + 24;
 const px = linear(D0, D1, 0, PW);
 const narrow = rows.map((f) => ({ ...f, y0: PT + f.i * PRH + f.offset, x0: r1(px(f.low)), x1: r1(px(f.high)) }));
@@ -67,7 +67,9 @@ const rx = b.round ? b.row / 2 : 0;
 		{narrow.map((f) => (
 			<g class="row">
 				<text class="lb" x="0" y={f.y0 + 12}>{f.label}</text>
-				<text class="vl" x={PW} y={f.y0 + 12} text-anchor="end">{Math.round(f.low)} to {Math.round(f.high)}</text>
+				{f.x1 + 84 > PW && f.x0 < 84
+					? <text class="vl" x={PW} y={f.y0 + 12} text-anchor="end">{Math.round(f.low)} to {Math.round(f.high)}</text>
+					: <text class="vl" x={f.x1 + 84 > PW ? f.x0 - 6 : f.x1 + 6} y={f.y0 + 29} text-anchor={f.x1 + 84 > PW ? "end" : "start"}>{Math.round(f.low)} to {Math.round(f.high)}</text>}
 				<rect class={cls[f.group] + " grow-x"} x={f.x0} y={f.y0 + 19} width={f.x1 - f.x0} height={b.row} rx={rx} data-tip={f.tip} />
 			</g>
 		))}

@@ -1,6 +1,6 @@
 ---
 // A waterfall: a starting amount, the changes to it, and totals along the way.
-import { linear, r1 } from "../../lib/chart";
+import { linear, r1, drawn, MID, PHONE } from "../../lib/chart";
 
 interface Step {
 	label: string;
@@ -34,20 +34,25 @@ const cls = (st: (typeof s)[number]) => ["m", st.kind === "total" ? (st.final ? 
 const H = 320, L = 52, R = 12, T = 26, B = 52;
 const y = linear(domain[0], domain[1], H - B, T);
 // The computer drawing, and a middle one for tablets and print.
-const layouts = [width, Math.min(820, width)].map((W, k) => {
+const layouts = [drawn(width), Math.min(MID, drawn(width))].map((W, k) => {
 	const cw = (W - L - R) / s.length;
 	const bw = Math.min(30, cw * 0.55);
-	return { cls: k ? "mid" : "wide", W, cw, bw, steps: s.map((st) => ({ ...st, cx: r1(L + cw * (st.i + 0.5)), top: r1(y(st.hi)), h: r1(Math.max(y(st.lo) - y(st.hi), 1)), level: r1(y(st.end)) })) };
+	// Where the labels of two neighbouring columns would touch, at about 7.2 units a character, the drawing is laid out in rows.
+	const rows = s.some((st, i) => i > 0 && ([st.label.length + s[i - 1].label.length, (st.sub ?? "").length + (s[i - 1].sub ?? "").length].some((n) => (n / 2) * 7.2 + 8 > cw)));
+	return { cls: k ? "mid" : "wide", W, cw, bw, rows, steps: s.map((st) => ({ ...st, cx: r1(L + cw * (st.i + 0.5)), top: r1(y(st.hi)), h: r1(Math.max(y(st.lo) - y(st.hi), 1)), level: r1(y(st.end)) })) };
 });
 
-const PW = 360, RH = 44, PT = 10;
+const RH = 44, PT = 10;
 const PH = PT + s.length * RH + 22;
-const x = linear(domain[0], domain[1], 0, PW);
-const narrow = s.map((st) => ({ ...st, y0: PT + st.i * RH, x: r1(x(st.lo)), w: r1(Math.max(x(st.hi) - x(st.lo), 1)) }));
+const rowsAt = (c: string, PW: number) => {
+	const x = linear(domain[0], domain[1], 0, PW);
+	return { c, PW, narrow: s.map((st) => ({ ...st, y0: PT + st.i * RH, x: r1(x(st.lo)), w: r1(Math.max(x(st.hi) - x(st.lo), 1)) })) };
+};
+const rowSets = [...layouts.filter((l) => l.rows).map((l) => rowsAt(l.cls, l.W)), rowsAt("narrow", PHONE)];
 ---
 
 <div class="viz viz-steps" data-viz>
-	{layouts.map(({ cls: c, W, cw, bw, steps: wide }) => (
+	{layouts.filter((l) => !l.rows).map(({ cls: c, W, cw, bw, steps: wide }) => (
 		<svg class={c} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={name}>
 			{ticks.map((t) => (
 				<g>
@@ -66,7 +71,8 @@ const narrow = s.map((st) => ({ ...st, y0: PT + st.i * RH, x: r1(x(st.lo)), w: r
 			))}
 		</svg>
 	))}
-	<svg class="narrow" viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label={name}>
+	{rowSets.map(({ c, PW, narrow }) => (
+	<svg class={c} viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label={name}>
 		{narrow.map((st) => (
 			<g>
 				<text class="lb" x="0" y={st.y0 + 12}>{st.label} {st.sub && <tspan class="sub">{st.sub}</tspan>}</text>
@@ -75,6 +81,7 @@ const narrow = s.map((st) => ({ ...st, y0: PT + st.i * RH, x: r1(x(st.lo)), w: r
 			</g>
 		))}
 	</svg>
+	))}
 	<details class="figures">
 		<summary>Figures</summary>
 		<table>

@@ -10,6 +10,8 @@ import { v, pct, pence, plain, gbpbn, at, A0 } from "../../lib/data";
 import { claim } from "../../lib/copy";
 
 const I = v.implied;
+const M = v.market;
+const rateRange = v.field.find((f) => f.method.startsWith("Discounted cash flow (DCF) value, Base"))!;
 const X = v.shift;
 const A = v.assumptions;
 const T = v.takeRate;
@@ -151,7 +153,7 @@ const sections = [
 		<p>
 			{claim(
 				Math.abs(X.joint - X.chance * X.loss.base) < 1e-4 && X.cost < 0,
-				`Those fifteen years have a flaw as a record: the place where a search starts did not change in them. The simulation therefore adds the change. With a chance of ${pct(X.chance, 0)} AI assistants become the place where a search for a home starts by ${X.lastYear}, and Rightmove then loses the lead, and the margin that goes with it, with a chance of ${pct(X.loss.base, 0)}: ${pct(X.joint)} together. That takes ${pence(-X.cost, 0)} a share off the expected value. The cost of responding, about £60m of investment over 2026 to 2028, is in the forecast as well.`,
+				`In those fifteen years the place where a search starts did not change, so they say nothing about a change. The simulation adds one. With a chance of ${pct(X.chance, 0)} AI assistants become the place where a search for a home starts by ${X.lastYear}, and Rightmove then loses the lead, and the margin that goes with it, with a chance of ${pct(X.loss.base, 0)}: ${pct(X.joint)} together. That takes ${pence(-X.cost, 0)} a share off the expected value. The cost of responding, about £60m of investment over 2026 to 2028, is in the forecast as well.`,
 			)}
 		</p>
 		<p>
@@ -225,29 +227,29 @@ const sections = [
 <Section id="q-rate" no="Q3" title={sections[3].title}>
 	<div class="prose">
 		<p>
-			<b>What the model assumes.</b> A weighted average cost of capital of {pct(v.wacc, 2)}: a cost of equity of {pct(v.costOfEquity, 2)} and a little debt. Growth after 2056 is {pct(v.terminalGrowth)} a year, the 2% inflation target plus the 1.4% productivity growth that the Office for Budget Responsibility assumes for the long run.
+			<b>What the model assumes.</b> The cash flows are discounted at {pct(v.wacc, 2)} a year, the return investors are taken to require. It starts from the yield of 10-year gilts, {pct(A.gilt10, 2)}, adds a premium of {pct(A.erp, 2)} for the risk of UK shares in general, scaled by {plain(v.beta, 2)} because Rightmove's shares move a little less than the market, and allows for a small amount of cheaper debt. Growth after 2056 is {pct(v.terminalGrowth)} a year, the 2% inflation target plus the 1.4% productivity growth that the Office for Budget Responsibility assumes for the long run.
 		</p>
 	</div>
 	<div class="parts">
 		<article>
 			<h3><span class="tag">Hi</span>The case for a higher rate</h3>
-			<p>Gilts yield {pct(A.gilt10, 1)}, more than in most of the last twenty years, and Zoopla's owner tests its goodwill at a rate equal to about {pct(A.zooplaRate * 0.75, 1)} after tax. A beta measured on past prices cannot see a risk as new as AI.</p>
+			<p>Zoopla's owner tests the value of its own business at a rate equal to about {pct(A.zooplaRate * 0.75, 1)} after tax. A beta measured on past prices cannot see a risk as new as AI. And if gilt yields, already above most of the last twenty years, rise further, every long-dated cash flow is worth less.</p>
 			<p>On growth, the Office for Budget Responsibility's five-year forecast of October 2026 has productivity growing 1.1% a year, not 1.4%.</p>
 		</article>
 		<article>
 			<h3><span class="tag">Lo</span>The case for a lower rate</h3>
 			<p>
-				{claim(A.damodaranWacc < v.wacc && A.costOfEquityMature < v.costOfEquity, `Damodaran's figure for European internet software companies is ${pct(A.damodaranWacc, 2)}. The plain gilt yield with the premium of a mature market gives a cost of equity of ${pct(A.costOfEquityMature, 2)}, below the ${pct(v.costOfEquity, 2)} used.`)}
+				{claim(A.damodaranWacc < v.wacc && M.giltAbove < 0.5, `Damodaran's figure for European internet software companies is ${pct(A.damodaranWacc, 2)}. Gilt yields may also fall back: the Bank of England has cut its rate since 2024, and a 10-year yield of ${pct(A.gilt10, 1)} is high against the last twenty years, though long gilts averaged ${pct(M.giltMean, 1)} over the last century.`)}
 			</p>
-			<p>Rightmove's revenue is subscriptions and fell in only two of the last nineteen years.</p>
+			<p>Rightmove's revenue is subscriptions and fell in only two of the last nineteen years, which argues for a lower risk than the market's.</p>
 		</article>
 	</div>
 	<div class="prose">
 		<p>
 			<b>The position.</b>
 			{claim(
-				A.costOfEquityDouble > v.costOfEquity,
-				` The premium used for UK shares includes a premium for the UK's own credit risk, so the same risk is taken out of the gilt yield; counting it in both would give ${pct(A.costOfEquityDouble, 2)} and understate the value. Of the two consistent treatments the model uses the higher. AI risk is carried in the cash flows, through the fade, and not added to the rate a second time.`,
+				rateRange.low < base && base < rateRange.high,
+				` The rate takes today's gilt yield as it is. To assume a lower one would be to forecast interest rates as well as Rightmove, and the share price already reflects today's yields. The premium for shares is Damodaran's for the UK at the start of 2026, and the beta is measured on Rightmove's own share price and its peers'. Nothing is added for AI: that risk is in the cash flows (Q2). The choice matters more than almost any other. One point more or less moves the Base value from ${pence(rateRange.low, 0)} to ${pence(rateRange.high, 0)}.`,
 			)}
 		</p>
 		<p>

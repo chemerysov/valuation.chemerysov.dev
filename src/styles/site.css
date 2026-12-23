@@ -75,7 +75,7 @@ figcaption .fig-no,
 .notes-title,
 .kicker {
 	font-family: var(--font-data);
-	font-size: 11px;
+	font-size: 12.5px;
 	font-weight: 400;
 	text-transform: uppercase;
 	letter-spacing: 0.08em;
@@ -122,7 +122,7 @@ figcaption .fig-no,
 	background: var(--paper);
 	border-bottom: 1.5px solid var(--ink);
 	font-family: var(--font-data);
-	font-size: 12px;
+	font-size: 13px;
 	text-transform: uppercase;
 	letter-spacing: 0.06em;
 }
@@ -140,7 +140,7 @@ figcaption .fig-no,
 .brand span {
 	font-family: var(--font-data);
 	font-weight: 400;
-	font-size: 12px;
+	font-size: 13px;
 	letter-spacing: 0.06em;
 	color: var(--sub);
 }
@@ -257,7 +257,7 @@ figcaption .fig-no,
 	line-height: 1.25;
 }
 .drawer li a span {
-	font-size: 14px;
+	font-size: 15px;
 	color: var(--sub);
 }
 .drawer li a[aria-current="page"] strong {
@@ -307,7 +307,7 @@ figcaption .fig-no,
 	border-top: 1px solid var(--ink);
 }
 .small {
-	font-size: 14.5px;
+	font-size: 16px;
 	color: var(--sub);
 }
 .figure-in-text {
@@ -338,19 +338,19 @@ figcaption .fig-no,
 .fig-head .unit {
 	margin-left: auto;
 	font-family: var(--font-data);
-	font-size: 12px;
+	font-size: 14px;
 	color: var(--sub);
 }
 .fig-source {
 	margin-top: 12px;
 	padding-top: 8px;
 	border-top: 1px solid var(--grid);
-	font-size: 13px;
+	font-size: 15px;
 	color: var(--sub);
 }
 .fig-source b {
 	font-family: var(--font-data);
-	font-size: 11px;
+	font-size: 12.5px;
 	font-weight: 400;
 	text-transform: uppercase;
 	letter-spacing: 0.08em;
@@ -373,7 +373,7 @@ figcaption .fig-no,
 	max-width: 100%;
 	padding: 6px 0;
 	font-family: var(--font-data);
-	font-size: 12px;
+	font-size: 13.5px;
 	text-transform: uppercase;
 	letter-spacing: 0.06em;
 	color: var(--sub);
@@ -383,7 +383,7 @@ figcaption .fig-no,
 }
 .how > div {
 	padding: 4px 0 8px;
-	font-size: 15px;
+	font-size: 16.5px;
 }
 .how > div p + p {
 	margin-top: 0.7em;
@@ -482,7 +482,7 @@ math.tml-display {
 }
 .card-values dt {
 	font-family: var(--font-data);
-	font-size: 11px;
+	font-size: 12.5px;
 	text-transform: uppercase;
 	letter-spacing: 0.08em;
 	color: var(--sub);
@@ -500,14 +500,14 @@ math.tml-display {
 .card-body {
 	padding: 12px 14px 14px;
 	border-top: 1px solid var(--grid);
-	font-size: 14.5px;
+	font-size: 16.5px;
 }
 .card-body p + p {
 	margin-top: 0.5em;
 }
 .card-body .source {
 	color: var(--sub);
-	font-size: 13px;
+	font-size: 14.5px;
 }
 
 /* Schedules: tables set like a drawing's schedule. */
@@ -520,7 +520,7 @@ math.tml-display {
 .schedule {
 	width: 100%;
 	border-collapse: collapse;
-	font-size: 14px;
+	font-size: 16.5px;
 	font-variant-numeric: tabular-nums;
 }
 .schedule th,
@@ -538,7 +538,7 @@ math.tml-display {
 }
 .schedule thead th {
 	font-family: var(--font-data);
-	font-size: 11px;
+	font-size: 12.5px;
 	text-transform: uppercase;
 	letter-spacing: 0.06em;
 	color: var(--sub);
@@ -549,7 +549,7 @@ math.tml-display {
 	text-align: right;
 	white-space: nowrap;
 	font-family: var(--font-data);
-	font-size: 13px;
+	font-size: 15.5px;
 }
 .schedule tbody th {
 	font-weight: 500;
@@ -575,7 +575,7 @@ math.tml-display {
 .schedule tr.group th {
 	padding-top: 16px;
 	font-family: var(--font-data);
-	font-size: 11px;
+	font-size: 12.5px;
 	font-weight: 400;
 	text-transform: uppercase;
 	letter-spacing: 0.06em;
@@ -627,11 +627,11 @@ math.tml-display {
 .leaders-table .was {
 	display: block;
 	margin: 2px 0 0 20px;
-	font-size: 13px;
+	font-size: 15px;
 	color: var(--sub);
 }
 .leaders-table .none {
-	font-size: 13px;
+	font-size: 15px;
 	color: var(--sub);
 }
 /* On a phone each country stacks its two markets, each on a labelled line. */
@@ -665,7 +665,7 @@ math.tml-display {
 		content: attr(data-sector);
 		grid-row: span 2;
 		font-family: var(--font-data);
-		font-size: 11px;
+		font-size: 12.5px;
 		text-transform: uppercase;
 		letter-spacing: 0.06em;
 		color: var(--sub);
@@ -688,7 +688,7 @@ math.tml-display {
 	border: 1.5px solid var(--ink);
 	background: var(--paper);
 	font-family: var(--font-data);
-	font-size: 13px;
+	font-size: 14px;
 	text-transform: uppercase;
 	letter-spacing: 0.06em;
 	text-decoration: none;
@@ -724,7 +724,7 @@ math.tml-display {
 }
 .notices {
 	margin-top: 20px;
-	font-size: 14px;
+	font-size: 15.5px;
 	color: var(--sub);
 }
 
@@ -745,7 +745,7 @@ math.tml-display {
 }
 .terms dt {
 	font-family: var(--font-data);
-	font-size: 13px;
+	font-size: 14.5px;
 	font-weight: 500;
 }
 .terms dd {
@@ -783,7 +783,7 @@ math.tml-display {
 }
 .stats dt {
 	margin-top: 6px;
-	font-size: 13.5px;
+	font-size: 15px;
 	color: var(--sub);
 }
 
@@ -861,13 +861,13 @@ math.tml-display {
 	margin: 2px 0 0;
 	font-family: var(--font-head);
 	font-weight: 500;
-	font-size: 15px;
+	font-size: 16px;
 }
 .contents {
 	margin-top: 24px;
 	columns: 2 280px;
 	column-gap: 40px;
-	font-size: 14.5px;
+	font-size: 16px;
 }
 .contents li {
 	break-inside: avoid;
@@ -880,7 +880,7 @@ math.tml-display {
 }
 .contents a span:first-child {
 	font-family: var(--font-data);
-	font-size: 12px;
+	font-size: 13px;
 	color: var(--sub);
 	padding-top: 2px;
 	min-width: 2.6em;
@@ -960,11 +960,11 @@ math.tml-display {
 	}
 	.fig-source,
 	.card-body .source {
-		font-size: 14px;
+		font-size: 15.5px;
 	}
 	.schedule:not(.years),
 	.stats dt {
-		font-size: 15px;
+		font-size: 16.5px;
 	}
 	.contents {
 		font-size: 16px;
@@ -1099,7 +1099,7 @@ math.tml-display {
 	grid-template-columns: repeat(4, minmax(0, 1fr));
 	margin-top: clamp(56px, 7vw, 96px);
 	border-top: 1.5px solid var(--ink);
-	font-size: 14px;
+	font-size: 15.5px;
 	line-height: 1.55;
 }
 .foot > div {

@@ -52,8 +52,8 @@ const sections = [
 		</p>
 		<p>
 			{claim(
-				Math.abs(A.gilt10 - A.defaultSpread - A.riskFree) < 1e-6 && A.costOfEquityDouble > v.costOfEquity && v.costOfEquity > A.costOfEquityMature,
-				`The risk-free rate used is ${pct(A.riskFree, 2)}: that yield less ${pct(A.defaultSpread, 2)}, the default spread of a government rated Aa3. The equity risk premium below already contains a premium for the UK built from the same spread, so leaving the spread in the gilt yield as well would count the UK's default risk twice and give a cost of equity of ${pct(A.costOfEquityDouble, 2)}. The two consistent treatments are close: the spread taken out of the yield and kept in the premium, ${pct(v.costOfEquity, 2)}, which is used here as the higher of the two, or the plain gilt yield with the premium of a mature market, ${pct(A.costOfEquityMature, 2)}.`,
+				Math.abs(A.gilt10 - A.defaultSpread - A.riskFree) < 1e-6 && v.costOfEquity > A.costOfEquityMature,
+				`The risk-free rate used is ${pct(A.riskFree, 2)}: that yield less ${pct(A.defaultSpread, 2)}, the default spread of a government rated Aa3. Damodaran's equity risk premium for the UK, used below, includes a premium for the UK's own credit risk built from the same spread, so the yield is taken net of it. The other consistent choice, the plain gilt yield with the premium of a mature market, gives a cost of equity of ${pct(A.costOfEquityMature, 2)}, a little below the ${pct(v.costOfEquity, 2)} used.`,
 			)}
 		</p>
 		<p>

@@ -3,7 +3,7 @@
 // (Bear to Bull), reference lines, the line between reported and forecast
 // years, a layout for computers and one for phones, a tooltip for each
 // position on the axis, and a table of every value.
-import { linear, r1 } from "../../lib/chart";
+import { linear, r1, drawn, MID, PHONE } from "../../lib/chart";
 
 type V = number | null;
 export type LineStyle = "actual" | "base" | "bear" | "bull" | "muted" | "accent" | "second";
@@ -41,7 +41,7 @@ const {
 	forecastFrom,
 	name,
 	width = 720,
-	height = Math.round(width * 0.42),
+	height = Math.round(drawn(width) * 0.42),
 	tableX = x,
 } = Astro.props;
 
@@ -92,13 +92,19 @@ function layout(W: number, H: number, L: number, R: number, ticksX: number[], tw
 		.sort((a, b) => a.y - b.y);
 	const gap = twoLine ? 28 : 14;
 	for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < gap) ends[k].y = ends[k - 1].y + gap;
+	// Kept above the axis, so that the lowest does not run into the years.
+	for (let k = ends.length - 1; k >= 0; k--) ends[k].y = Math.min(ends[k].y, k === ends.length - 1 ? H - B - (twoLine ? 18 : 4) : ends[k + 1].y - gap);
 	return { W, H, L, R, T, B, sx, cy, path, bandPath, clipped, cols, ends, ticksX, twoLine };
 }
 
 const defaultTicks = (count: number) => {
 	const k = Math.max(1, Math.round((n - 1) / count));
 	const out = x.filter((_, i) => i % k === 0);
-	if (out.at(-1) !== x[n - 1]) out.push(x[n - 1]);
+	// The last year is always marked; a mark too close before it gives way.
+	if (out.at(-1) !== x[n - 1]) {
+		if ((n - 1) % k < k / 2) out.pop();
+		out.push(x[n - 1]);
+	}
 	return out;
 };
 // Labels at the ends of the lines; lines that end on the same value at the
@@ -124,12 +130,11 @@ const endLabels = series
 // Room at the right for those labels: about 7.2 units a character of the
 // mono.
 const longest = Math.max(0, ...endLabels.map((e) => e.label.length));
-const wide = layout(width, height, 52, longest ? Math.round(longest * 7.2 + 14) : 16, xTicks ?? defaultTicks(6));
+const wide = layout(drawn(width), height, 52, longest ? Math.round(longest * 7.2 + 14) : 16, xTicks ?? defaultTicks(6));
 const longestLine = Math.max(0, ...endLabels.flatMap((e) => [e.name.length, e.value.length]));
-const narrow = layout(360, 250, 42, longestLine ? Math.round(longestLine * 7.3 + 12) : 12, xTicksNarrow ?? xTicks?.filter((_, i, a) => i === 0 || i === a.length - 1 || a.length <= 3) ?? defaultTicks(3), true);
+const narrow = layout(PHONE, 250, 42, longestLine ? Math.round(longestLine * 7.3 + 12) : 12, xTicksNarrow ?? xTicks?.filter((_, i, a) => i === 0 || i === a.length - 1 || a.length <= 3) ?? defaultTicks(3), true);
 // The middle drawing, for tablets and print.
-const MID = 820;
-const mid = layout(Math.min(MID, width), Math.round(height * 0.92), 52, longest ? Math.round(longest * 7.2 + 14) : 16, xTicks ?? defaultTicks(5));
+const mid = layout(Math.min(MID, drawn(width)), Math.round(height * 0.92), 52, longest ? Math.round(longest * 7.2 + 14) : 16, xTicks ?? defaultTicks(5));
 const layouts = [
 	{ cls: "wide", g: wide },
 	{ cls: "mid", g: mid },

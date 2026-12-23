@@ -2,7 +2,7 @@
 // Bars: horizontal, one row per item with its label at the left (on a phone,
 // above), or vertical, one column per item, for a run of years. A bar may be
 // picked out, and a reference line drawn across.
-import { linear, r1 } from "../../lib/chart";
+import { linear, r1, drawn, MID, PHONE } from "../../lib/chart";
 
 export type BarStyle = "plain" | "accent" | "alt" | "neg" | "total" | "outline";
 interface Item {
@@ -31,10 +31,9 @@ const { items, orientation = "h", domain, ticks, format, tickFormat = format, re
 const cls = (s: BarStyle = "plain") => ({ plain: "m", accent: "m m-accent", alt: "m m-alt", neg: "m m-neg", total: "m m-total", outline: "m m-outline" })[s];
 const tip = (it: Item) => `${it.label}: ${it.value === null ? "not available" : format(it.value)}${it.note ? `. ${it.note}` : ""}`;
 // The computer drawing, and a middle one for tablets and print.
-const MID = 820;
 const widths = [
-	{ cls: "wide", W: width },
-	{ cls: "mid", W: Math.min(MID, width) },
+	{ cls: "wide", W: drawn(width) },
+	{ cls: "mid", W: Math.min(MID, drawn(width)) },
 ];
 
 // Horizontal: label | bar | value. Extra space where the group changes.
@@ -75,7 +74,7 @@ function hLayout(W: number) {
 
 // Horizontal, phone: label above, wrapped where it is longer than the width,
 // bar below.
-const PW = 360;
+const PW = PHONE;
 const px = linear(domain[0], domain[1], 0, PW - 64);
 const pzero = r1(px(Math.max(domain[0], Math.min(0, domain[1]))));
 let py = T;

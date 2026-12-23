@@ -8,6 +8,13 @@ export const bars: Record<Variant, { column: number; row: number; round: boolean
 	soft: { column: 30, row: 14, round: true },
 };
 
+// Chart text is 12 units high. Each layout is drawn narrower than it is shown,
+// so that the text reads at about 14px on a computer or tablet and 13px on a
+// phone: drawn() gives the units for a shown width.
+export const drawn = (shown: number) => Math.round(shown / 1.17);
+export const MID = drawn(820);
+export const PHONE = 332;
+
 export const linear = (d0: number, d1: number, r0: number, r1: number) => (v: number) =>
 	r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
 

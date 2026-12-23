@@ -1,6 +1,6 @@
 ---
 import { years, label, lastReported, pct } from "../../lib/data";
-import { linear, r1, type Variant } from "../../lib/chart";
+import { linear, r1, type Variant, drawn, MID, PHONE } from "../../lib/chart";
 
 type S = (number | null)[];
 interface Props {
@@ -52,9 +52,9 @@ function layout(W: number, H: number, L: number, R: number, T: number, B: number
 	for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 14) ends[k].y = ends[k - 1].y + 14;
 	return { W, H, L, R, T, B, x, y, cy, pts, band, clipped, cols, ends, dot: (i: number) => ({ x: r1(x(i)), y: cy(series.base[i] as number) }) };
 }
-const wide = layout(width, Math.round(width * 0.42), 50, 84, 22, 30);
-const mid = layout(Math.min(820, width), Math.round(Math.min(820, width) * 0.42), 50, 84, 22, 30);
-const narrow = layout(360, 250, 40, 70, 22, 28);
+const wide = layout(drawn(width), Math.round(drawn(width) * 0.42), 50, 84, 22, 30);
+const mid = layout(Math.min(MID, drawn(width)), Math.round(Math.min(MID, drawn(width)) * 0.42), 50, 84, 22, 30);
+const narrow = layout(PHONE, 250, 40, 80, 22, 28);
 const xTicksWide = [first, lastReported, years.indexOf(2036), last];
 const xTicksNarrow = [first, lastReported, last];
 const layouts = [

@@ -1,6 +1,6 @@
 ---
 import { runDots, pence } from "../../lib/data";
-import { linear, r1, type Variant } from "../../lib/chart";
+import { linear, r1, type Variant, drawn, MID, PHONE } from "../../lib/chart";
 
 interface Props {
 	variant: Variant;
@@ -27,9 +27,9 @@ function layout(W: number, r: number, gapY: number) {
 	return { W, H: base + 24, base, r, x, dots: dots.map((d) => ({ ...d, cy: r1(base - r - d.k * (2 * r + gapY)) })) };
 }
 const sizes = [
-	{ cls: "wide", g: layout(width, 5, 2), ticks: [300, 500, 700, 900, 1100] },
-	{ cls: "mid", g: layout(Math.min(820, width), 4, 1.6), ticks: [300, 500, 700, 900, 1100] },
-	{ cls: "narrow", g: layout(360, 3.3, 1.4), ticks: [300, 700, 1100] },
+	{ cls: "wide", g: layout(drawn(width), 5, 2), ticks: [300, 500, 700, 900, 1100] },
+	{ cls: "mid", g: layout(Math.min(MID, drawn(width)), 4, 1.6), ticks: [300, 500, 700, 900, 1100] },
+	{ cls: "narrow", g: layout(PHONE, 3.3, 1.4), ticks: [300, 700, 1100] },
 ];
 ---
 
@@ -37,8 +37,8 @@ const sizes = [
 	{sizes.map(({ cls, g, ticks }) => (
 		<svg class={cls} viewBox={`0 0 ${g.W} ${g.H}`} role="img" aria-label="One hundred dots, each standing for ten of the 1,000 simulated values per share, against the share price">
 			<line class="gl zero" x1="0" x2={g.W} y1={g.base + 1} y2={g.base + 1} />
-			{ticks.map((t) => (
-				<text class="ax" x={r1(g.x(t))} y={g.H - 4} text-anchor="middle">{t}p</text>
+			{ticks.map((t, i) => (
+				<text class="ax" x={i ? r1(g.x(t)) : 0} y={g.H - 4} text-anchor={i ? "middle" : "start"}>{t}p</text>
 			))}
 			{g.dots.map((d) => (
 				<circle class={d.value > price ? "dot dot-above pop" : "dot pop"} cx={d.cx} cy={d.cy} r={g.r} data-tip={`About ten runs near ${pence(d.value)}`} />

@@ -1,6 +1,6 @@
 ---
 import { portals, pct, gbp } from "../../lib/data";
-import { r1, type Variant } from "../../lib/chart";
+import { r1, type Variant, drawn, MID, PHONE } from "../../lib/chart";
 
 interface Props {
 	variant: Variant;
@@ -21,9 +21,9 @@ function layout(W: number) {
 }
 const H = 28;
 const sizes = [
-	{ cls: "wide", W: width, parts: layout(width) },
-	{ cls: "mid", W: Math.min(820, width), parts: layout(Math.min(820, width)) },
-	{ cls: "narrow", W: 360, parts: layout(360) },
+	{ cls: "wide", W: drawn(width), parts: layout(drawn(width)) },
+	{ cls: "mid", W: Math.min(MID, drawn(width)), parts: layout(Math.min(MID, drawn(width))) },
+	{ cls: "narrow", W: PHONE, parts: layout(PHONE) },
 ];
 ---
 

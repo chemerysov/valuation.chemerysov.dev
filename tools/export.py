@@ -565,7 +565,6 @@ def main(path):
             "gilt10": ass.value("Yield of 10-year gilts, 27 November 2026 (par yield)", 3),
             "defaultSpread": ass.value("Default spread of UK government debt", 3),
             "costOfEquityMature": ass.value("Cost of equity with the unadjusted gilt yield and the premium of a mature market", 3),
-            "costOfEquityDouble": ass.value("Cost of equity with the unadjusted gilt yield and the country premium together", 3),
             "erp": ass.value("Equity risk premium used", 3),
             "betaOwn": ass.value("Rightmove against the FTSE All-Share (the broad UK market index), weekly returns over 5 years", 3),
             "betaSe": ass.value("  standard error", 3, ass.find("Rightmove against the FTSE All-Share (the broad UK market index), weekly returns over 5 years")),

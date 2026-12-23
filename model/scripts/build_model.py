@@ -1825,7 +1825,7 @@ wrow('s10', 'Yield of 10-year gilts, 30 Nov 2026 (zero-coupon yield)', 0.05169, 
 wrow('s20', 'Yield of 20-year gilts, 30 Nov 2026 (zero-coupon yield)', 0.05666, src='BoE yield curve archive')
 wrow('dspread', "Default spread of UK government debt, from its credit rating (Moody's Aa3)", 0.0051, src='Damodaran ctryprem.xlsx (Jan 2026 update), adjusted default spread')
 wrow('rf', 'Risk-free rate used: the 10-year gilt yield less that default spread', f'={W["g10"]}-{W["dspread"]}', bold=True,
-     src="the country premium below is built from the same default spread, so the spread comes out of the gilt yield, as in Damodaran's method; left in, the UK's default risk would count twice")
+     src="the country premium below is built from the same default spread, so the gilt yield is taken net of it, as in Damodaran's method")
 wsub('Equity risk premium', 'Damodaran, January 2026 update.')
 wrow('erp_m', 'Premium for a mature stock market, calculated from share prices at the start of 2026 (implied equity risk premium)', 0.0423, src='Damodaran ctryprem.xlsx (Jan 2026 update)')
 wrow('crp', "Country premium for the UK: its default spread x the volatility of shares relative to government bonds", 0.00776, src='Damodaran ctryprem.xlsx; the measure based on CDS prices gives 0.35%')
@@ -1887,7 +1887,6 @@ wrow('x_zoopla_pt', '  roughly the same after tax = that rate x (1 - tax rate)',
 wrow('x_damo', 'WACC of European internet software companies published by Damodaran ("Software (Internet)"), Jan 2026', 0.0705, src='calculated in US dollars with the yield of US government bonds as the risk-free rate; the gilt yield used here is about 0.7pp higher')
 wrow('x_ke_alt', 'Cost of equity with the median beta of the closest peers', f'={W["rf"]}+{W["b_yahoo_med"]}*{W["erp"]}')
 wrow('x_ke_mature', 'Cost of equity with the unadjusted gilt yield and the premium of a mature market, without a country premium', f'={W["g10"]}+{W["beta"]}*{W["erp_m"]}', src="the other consistent treatment of the UK's default risk: left in the gilt yield, and out of the premium")
-wrow('x_ke_double', 'Cost of equity with the unadjusted gilt yield and the country premium together', f'={W["g10"]}+{W["beta"]}*{W["erp"]}', src="counts the UK's default risk twice; shown for comparison")
 wrow('x_wacc_blume', 'WACC with the Blume-adjusted beta', f'=(1-{W["dv"]})*({W["rf"]}+{W["b_blume"]}*{W["erp"]})+{W["dv"]}*{W["kd_at"]}')
 wrow('x_wacc_20y', 'WACC with the yield of 20-year gilts, less the default spread, as the risk-free rate', f'=(1-{W["dv"]})*({W["g20"]}-{W["dspread"]}+{W["beta"]}*{W["erp"]})+{W["dv"]}*{W["kd_at"]}')
 

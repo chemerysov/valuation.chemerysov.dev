@@ -1,6 +1,6 @@
 ---
 import { bridge, pence, signedPence } from "../../lib/data";
-import { bars, linear, r1, type Variant } from "../../lib/chart";
+import { bars, linear, r1, type Variant, drawn, MID, PHONE } from "../../lib/chart";
 
 interface Props {
 	variant: Variant;
@@ -37,27 +37,40 @@ const cls = (s: (typeof steps)[number]) =>
 // A middle drawing, for tablets and print, is laid out the same way.
 const H = 380, L = 40, R = 12, T = 46, B = 58, SPLIT = 36;
 const y = linear(0, MAX, H - B, T);
-const layouts = [width, Math.min(820, width)].map((W, k) => {
+const layouts = [drawn(width), Math.min(MID, drawn(width))].map((W, k) => {
 	const cw = (W - L - R - SPLIT) / steps.length;
 	const cxOf = (i: number) => L + cw * (i + 0.5) + (i >= firstBridge ? SPLIT : 0);
 	const wide = steps.map((s) => ({ ...s, cx: r1(cxOf(s.i)), x: r1(cxOf(s.i) - b.column / 2), top: r1(y(s.hi)), h: r1(y(s.lo) - y(s.hi)), level: r1(y(s.end)) }));
-	return { c: k ? "mid" : "wide", W, cw, wide, divider: r1(L + cw * firstBridge + SPLIT / 2) };
+	// Columns need room for their labels, about 7.2 units a character: where two
+	// neighbours would touch, the drawing is laid out in rows instead.
+	const rows = steps.some((s, i) => i > 0 && [["label", "label"], ["sub", "sub"]].some(([a, c]) => ((String(s[a as "label"]).length + String(steps[i - 1][c as "label"]).length) / 2) * 7.2 + 8 > cw));
+	return { c: k ? "mid" : "wide", W, cw, wide, divider: r1(L + cw * firstBridge + SPLIT / 2), rows };
 });
 
 // Phone: one row per step, the scenarios set apart.
-const PW = 360, RH = 46, PT = 48, GAP = 30;
+// Rows: one row per step, the scenarios set apart. A phone's drawing, and any
+// other whose columns would be too narrow.
+const RH = 46, PT = 48, GAP = 30;
 const PH = PT + steps.length * RH + GAP + 22;
-const x = linear(0, MAX, 0, PW);
-const narrow = steps.map((s) => {
-	const y0 = PT + s.i * RH + (s.i >= firstBridge ? GAP : 0);
-	return { ...s, y0, x: r1(x(s.lo)), w: r1(x(s.hi) - x(s.lo)), barY: y0 + 18 };
-});
+const rowsAt = (c: string, PW: number) => {
+	const x = linear(0, MAX, 0, PW);
+	return {
+		c,
+		PW,
+		x,
+		narrow: steps.map((s) => {
+			const y0 = PT + s.i * RH + (s.i >= firstBridge ? GAP : 0);
+			return { ...s, y0, x: r1(x(s.lo)), w: r1(x(s.hi) - x(s.lo)), barY: y0 + 18 };
+		}),
+	};
+};
+const rowSets = [...layouts.filter((l) => l.rows).map((l) => rowsAt(l.c, l.W)), rowsAt("narrow", PHONE)];
 const rx = b.round ? b.column / 2 : 0;
 const rxRow = b.round ? b.row / 2 : 0;
 ---
 
 <div class="viz viz-bridge" data-viz>
-{layouts.map(({ c, W, cw, wide, divider }) => (
+{layouts.filter((l) => !l.rows).map(({ c, W, cw, wide, divider }) => (
 		<svg class={c} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The Bear and Bull values, then the bridge in pence from the Base value to the expected value per share">
 			{TICKS.map((t) => (
 				<g>
@@ -90,7 +103,8 @@ const rxRow = b.round ? b.row / 2 : 0;
 			))}
 		</svg>
 	))}
-	<svg class="narrow" viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label="The Bear and Bull values, then the bridge in pence from the Base value to the expected value per share">
+	{rowSets.map(({ c, PW, x, narrow }) => (
+	<svg class={c} viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label="The Bear and Bull values, then the bridge in pence from the Base value to the expected value per share">
 		<text class="group" x="0" y={PT - 22}>The two tails</text>
 		<text class="group" x="0" y={PT + firstBridge * RH + GAP - 22}>From the Base value</text>
 		<line class="ref" x1={r1(x(price))} x2={r1(x(price))} y1={PT - 38} y2={PH - 22} />
@@ -106,6 +120,7 @@ const rxRow = b.round ? b.row / 2 : 0;
 			<text class="ax" x={r1(x(t))} y={PH - 4} text-anchor={t === 0 ? "start" : t === MAX ? "end" : "middle"}>{t}p</text>
 		))}
 	</svg>
+	))}
 	<details class="figures">
 		<summary>Figures</summary>
 		<table>

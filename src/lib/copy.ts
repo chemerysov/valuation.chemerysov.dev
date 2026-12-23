@@ -26,6 +26,7 @@ const cagr = ((revenue[lastReported] as number) / (revenue[0] as number)) ** (1 
 const I = v.implied;
 const X = v.shift;
 const base = s.base.value;
+const rate = field.find((f) => f.label.startsWith("DCF Base, WACC"))!;
 const branches = v.oneAtATime.find((d) => d.driver.startsWith("Growth of Agency"))!;
 const branchesLow = Math.min(branches.valueLow, branches.valueHigh);
 
@@ -96,7 +97,7 @@ export const copy = {
 				tag: "Q1",
 				title: "How long can revenue per advertiser outgrow the economy?",
 				href: "q-pricing",
-				text: `Revenue grew ${pct(cagr, 1)} a year from 2015 to 2025, but guidance for 2026 was cut twice. Base follows guidance to ${pct(growth.base[y2027] as number, 0)} in 2027 and lets growth slow each year towards ${pct(v.terminalGrowth)}; a branch would then pay Rightmove ${pct(v.takeRate.share2036[1])} of its revenue in 2036 against ${pct(v.takeRate.share)} today. This one assumption moves the value by more than any other. The share price implies revenue growth of ${pct(I.growth)} a year to 2036, against ${pct(I.baseGrowth)}.`,
+				text: `Agents pay Rightmove a monthly fee for each branch, and that fee has long risen faster than their own income: revenue grew ${pct(cagr, 1)} a year from 2015 to 2025. The question is how long it can. The company guides about ${pct(growth.base[y2027] as number, 0)} for 2027; Base then lets growth slow each year towards ${pct(v.terminalGrowth)}, the long-run growth of the economy. By 2036 a branch would pay Rightmove ${pct(v.takeRate.share2036[1])} of its revenue, against ${pct(v.takeRate.share)} today. No other assumption moves the value as much.`,
 			},
 			{
 				tag: "Q2",
@@ -104,38 +105,41 @@ export const copy = {
 				href: "q-ai",
 				text: claim(
 					X.fromPrint < X.markets / 2 && X.impliedChance < X.chance && X.titlesLost === 0,
-					`Leading portals lost the lead ${v.leaders.overtakes} times in ${v.leaders.marketYears} market-years from 2010 to 2025, and the margin fades at that rate. But in those years the place where a search starts did not change. When it last did, from print to the web, the leader of 2010 came from a print publisher in ${X.fromPrint} of ${X.markets} markets; the ${X.titles} national titles for one kind of listing, which Rightmove resembles, all kept the lead. The expected value gives AI assistants a ${pct(X.chance, 0)} chance of taking over the search and Rightmove a ${pct(X.loss.base, 0)} chance of then losing the lead. The share price implies ${pct(X.impliedChance, 0)}.`,
+					`Agents pay Rightmove because buyers start their search there. If buyers began by asking an AI assistant, that could change; today under 1% of Rightmove's visits come from one. The last time the starting point moved, from newspapers to websites, the old leader kept the lead in ${X.fromPrint} of ${X.markets} markets, though all ${X.titles} of those that most resembled Rightmove kept it. The valuation gives such a move a ${pct(X.chance, 0)} chance and Rightmove a ${pct(X.loss.base, 0)} chance of then losing the lead. The share price is consistent with ${pct(X.impliedChance, 0)}.`,
 				),
 				figures: [
-					{ value: pence(X.value), label: "Base value per share if the shift comes" },
-					{ value: pence(-X.cost), label: "taken off the expected value for the chance of it" },
+					{ value: pence(X.value), label: "Base value per share if buyers move to AI assistants" },
+					{ value: pence(-X.cost), label: "taken off the expected value for the chance of that" },
 				],
 			},
 			{
 				tag: "Q3",
 				title: "What is the right discount rate?",
 				href: "q-rate",
-				text: `The cash flows are discounted at ${pct(v.wacc, 2)}. The UK's credit risk is counted once, in the equity risk premium, and taken out of the gilt yield. The share price implies ${pct(I.wacc, 2)}.`,
+				text: claim(
+					rate.low < base && base < rate.high && v.wacc > v.assumptions.riskFree,
+					`Cash that arrives in the future is worth less than cash today, and most of Rightmove's value lies years ahead, so the rate used to discount it matters a great deal. The valuation uses ${pct(v.wacc, 1)} a year: the ${pct(v.assumptions.riskFree, 1)} that lending to the UK government pays, and ${((v.wacc - v.assumptions.riskFree) * 100).toFixed(1)} points more for the risk of owning the shares. The open question is the first part. Gilt yields are high against the last twenty years and ordinary against the last hundred, and nobody knows which is the better guide.`,
+				),
 				figures: [
-					{ value: pct(v.wacc, 2), label: "weighted average cost of capital used" },
-					{ value: pct(I.wacc, 2), label: "implied by the share price" },
+					{ value: pence(rate.high), label: "Base value per share with the rate one point lower" },
+					{ value: pence(rate.low), label: "Base value per share with the rate one point higher" },
 				],
 			},
 			{
 				tag: "Q4",
 				title: "Do advertisers stay through a housing downturn?",
 				href: "q-housing",
-				text: `Agents pay per branch, whatever they sell, and revenue fell in only two of the last nineteen years. Sales agreed were 9% lower in the autumn of 2026 and forecasters expect recovery from 2028. Base holds the number of branches flat; a decade of decline at the 10th percentile would cost ${pence(base - branchesLow, 0)} a share.`,
+				text: `Agents pay per branch, whatever they sell, and revenue fell in only two of the last nineteen years. Sales agreed were 9% lower in the autumn of 2026 and forecasters expect recovery from 2028. Base holds the number of branches flat. If they shrank by ${pct(-branches.low, 0)} a year instead, which the record puts at a one-in-ten chance, the value would be ${pence(base - branchesLow, 0)} a share lower.`,
 				figures: [
-					{ value: pct(branches.low, 1), label: "growth of agency branches a year at the 10th percentile" },
-					{ value: pence(branchesLow), label: "Base value per share with it" },
+					{ value: pct(branches.low, 1), label: "a year: branch numbers in a one-in-ten bad decade" },
+					{ value: pence(branchesLow), label: "Base value per share in that case" },
 				],
 			},
 			{
 				tag: "Q5",
 				title: "How much are the claim and a bid worth?",
 				href: "q-events",
-				text: "Both are valued outside the forecast, each from the record of comparable cases: 78 collective actions at the Competition Appeal Tribunal for the claim, and Takeover Panel statistics with 14 past takeovers of similar companies for the bid.",
+				text: "Two events could change the value at a stroke. A £1.6bn claim over Rightmove's fees, brought on behalf of agents and housebuilders, is waiting for a tribunal's leave to proceed, and an activist investor is pressing for a sale of the company. Each is valued by how such cases have ended before: 78 collective actions at the Competition Appeal Tribunal, and the takeovers of 14 similar companies.",
 				figures: [
 					{ value: pence(v.newman), label: "expected cost of the Newman claim, after tax" },
 					{ value: pct(v.bidProbability), label: "chance of a firm takeover offer within two years" },
@@ -146,12 +150,12 @@ export const copy = {
 				title: "What does the share price assume?",
 				href: "q-map",
 				text: claim(
-					X.impliedChance < X.chance && I.growth > I.baseGrowth && I.wacc < v.wacc,
-					`With the claim, the chance of a bid and the chance of a shift to AI assistants counted, the share price of ${pence(v.price, 1)} is above the expected value of ${pence(v.expected)}. A chance of the shift of ${pct(X.impliedChance, 0)} in place of ${pct(X.chance, 0)} would close the gap alone; so would revenue growth ${((I.growth - I.baseGrowth) * 100).toFixed(1)} percentage points a year higher to 2036, or a discount rate ${((v.wacc - I.wacc) * 100).toFixed(2)} points lower.`,
+					X.impliedChance < X.chance && I.growth > I.baseGrowth && I.wacc < v.wacc && v.price > v.expected,
+					`At ${pence(v.price, 1)} on the valuation date the shares cost more than the expected value of ${pence(v.expected)}. Investors may see something the valuation does not. Any one of three differences would explain the price: a ${pct(X.impliedChance, 0)} chance of a move to AI assistants where the valuation has ${pct(X.chance, 0)}, revenue growing ${((I.growth - I.baseGrowth) * 100).toFixed(1)} points a year faster to 2036, or a discount rate ${((v.wacc - I.wacc) * 100).toFixed(2)} points lower.`,
 				),
 				figures: [
-					{ value: pct(X.impliedChance, 0), label: "chance of a shift to AI assistants that the share price implies" },
-					{ value: pct(X.chance, 0), label: "chance from the record of earlier changes" },
+					{ value: pct(X.impliedChance, 0), label: "chance of a move to AI assistants that the share price implies" },
+					{ value: pct(X.chance, 0), label: "chance the valuation uses" },
 				],
 			},
 		],

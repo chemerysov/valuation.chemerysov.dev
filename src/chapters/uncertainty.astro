@@ -35,7 +35,7 @@ const basis: Record<string, string> = {
 const sections = [
 	{ id: "uncertainty-scenarios", title: "Three scenarios" },
 	{ id: "uncertainty-runs", title: "A thousand runs" },
-	{ id: "uncertainty-compare", title: "Why the expected value comes from the runs" },
+	{ id: "uncertainty-compare", title: "What the scenarios and the runs each show" },
 ];
 ---
 
@@ -118,19 +118,16 @@ const sections = [
 		<p>
 			{claim(
 				S.bear.below < 0.05 && S.bull.above < 0.01,
-				`Bear and Bull are often read as the 10th and 90th percentiles of the value. They are not. Each puts every driver at its own 10th or 90th percentile at once, and the spreads of the drivers are the errors of separate estimates, which have no reason to fall the same way together. Among the 1,000 runs ${plain(S.bear.below * 1000, 0)} fall below the Bear value, a shift to AI assistants included, and ${plain(S.bull.above * 1000, 0)} above the Bull value.`,
+				`Bear and Bull are stress cases, and rarer than one in ten. Each puts every driver at its own 10th or 90th percentile at once, and the spreads of the drivers are the errors of separate estimates, which have no reason to fall the same way together. Among the 1,000 runs ${plain(S.bear.below * 1000, 0)} fall below the Bear value, a shift to AI assistants included, and ${plain(S.bull.above * 1000, 0)} above the Bull value.`,
 			)}
 		</p>
 		<p>
-			{claim(
-				Math.abs(R.swanson / X.meanWithout - 1) < 0.02,
-				`Weighting the two tails 30% each, as if they were one-in-ten outcomes, would give ${pence(0.3 * S.bear.value + 0.4 * S.base.value + 0.3 * S.bull.value, 0)} a share and overstate the value, since the far Bull tail adds more than the Bear tail takes away. The expected value is therefore the mean of the runs. Before the shift to AI assistants that mean is ${pence(X.meanWithout, 1)}; the same 30%, 40%, 30% rule applied where it belongs, to the 10th, 50th and 90th percentiles of those runs, gives ${pence(R.swanson, 0)} (Keefer and Bodily, Management Science, 1983).`,
-			)}
+			The expected value is therefore read from the runs, as their mean, and the scenarios show how far the value moves if the forecast is wrong in one direction throughout.
 		</p>
 		<p>
 			{claim(
 				X.meanWithout > R.medianWithoutShift && R.mean < X.meanWithout,
-				`Without the shift the mean is above the median, ${pence(R.medianWithoutShift, 0)}, and both are near Base, for one reason: a value built on compounding growth gains more from a high draw than it loses from a low one. The shift then lowers ${X.runs} of the runs and takes the mean to ${pence(R.mean, 0)}. The scenarios remain useful as stress cases. They answer how far the value moves if the forecast is wrong in one direction throughout.`,
+				`Without the shift the mean is above the median, ${pence(R.medianWithoutShift, 0)}, and both are near Base, for one reason: a value built on compounding growth gains more from a high draw than it loses from a low one. The shift then lowers ${X.runs} of the runs and takes the mean to ${pence(R.mean, 0)}.`,
 			)}
 		</p>
 	</div>

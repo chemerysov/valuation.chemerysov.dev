@@ -1,7 +1,7 @@
 ---
 // Points on two axes, with an optional fitted line, a line of equality and
 // labels for the points picked out. Each point answers to the pointer.
-import { linear, r1 } from "../../lib/chart";
+import { linear, r1, drawn, MID, PHONE } from "../../lib/chart";
 
 interface Point {
 	x: number;
@@ -43,9 +43,9 @@ function layout(W: number, H: number) {
 	const eq = equal ? { x1: r1(sx(lo)), y1: r1(sy(lo)), x2: r1(sx(hi)), y2: r1(sy(hi)) } : null;
 	return { W, H, L, R, T, B, sx, sy, fit, eq };
 }
-const wide = layout(width, height);
-const mid = layout(Math.min(820, width), Math.round(height * 0.92));
-const narrow = layout(360, 300);
+const wide = layout(drawn(width), height);
+const mid = layout(Math.min(MID, drawn(width)), Math.round(height * 0.92));
+const narrow = layout(PHONE, 300);
 const tip = (p: Point) => `${p.label}: ${ax.label} ${ax.format(p.x)}, ${ay.label} ${ay.format(p.y)}`;
 ---
 

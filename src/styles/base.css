@@ -245,7 +245,7 @@ svg {
 	gap: 6px 20px;
 	margin-top: 12px;
 	font-family: var(--font-data);
-	font-size: 13px;
+	font-size: 15px;
 	color: var(--sub);
 }
 .legend li {
@@ -280,7 +280,7 @@ svg {
 .figures {
 	margin-top: 14px;
 	font-family: var(--font-data);
-	font-size: 13px;
+	font-size: 14.5px;
 }
 .figures summary {
 	cursor: pointer;
@@ -327,7 +327,7 @@ svg {
 	padding: 8px 11px;
 	pointer-events: none;
 	font-family: var(--font-data);
-	font-size: 13px;
+	font-size: 14.5px;
 	line-height: 1.4;
 	background: var(--tip-bg, var(--ink));
 	color: var(--tip-ink, var(--paper));
@@ -478,7 +478,7 @@ svg {
 }
 .viz-note {
 	margin-top: 8px;
-	font-size: 13px;
+	font-size: 15px;
 	color: var(--sub);
 }
 .viz-bars .lb {

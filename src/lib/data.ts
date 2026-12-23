@@ -63,7 +63,7 @@ export const bridge: Step[] = [
 	tail("bull", "Bull", "90th"),
 	{ key: "base", label: "Base", sub: "DCF value", kind: "total", value: s.base.value, note: "Base scenario: every driver at its central estimate" },
 	{ key: "skew", label: "Spread", sub: "of runs", kind: "delta", value: v.shift.meanWithout - s.base.value, note: "The mean of 1,000 simulated values without a technology shift, less the Base value: outcomes above Base add more than those below take away" },
-	{ key: "shift", label: "AI shift", sub: "chance", kind: "delta", value: v.shift.cost, note: `${pct(v.shift.chance, 0)} chance that AI assistants become the place where a search for a home starts, and ${pct(v.shift.loss.base, 0)} that Rightmove then loses the lead` },
+	{ key: "shift", label: "Chance", sub: "of AI shift", kind: "delta", value: v.shift.cost, note: `${pct(v.shift.chance, 0)} chance that AI assistants become the place where a search for a home starts, and ${pct(v.shift.loss.base, 0)} that Rightmove then loses the lead` },
 	{ key: "weighted", label: "Expected", sub: "DCF value", kind: "total", value: v.expectedDcf, note: "Expected DCF value: the mean of 1,000 simulated values" },
 	{ key: "newman", label: "Newman", sub: "claim", kind: "delta", value: -v.newman, note: "Expected cost of the Newman claim, after tax, present value" },
 	{ key: "standalone", label: "Standalone", sub: "value", kind: "total", value: v.standalone, note: "Value of the business on its own" },

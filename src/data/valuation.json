@@ -5480,7 +5480,6 @@
   "gilt10": 0.05156,
   "defaultSpread": 0.0051,
   "costOfEquityMature": 0.091008,
-  "costOfEquityDouble": 0.098244,
   "erp": 0.05006,
   "betaOwn": 0.909199,
   "betaSe": 0.139091,
