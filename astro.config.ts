@@ -1,5 +1,15 @@
 import { defineConfig } from "astro/config";
 
+// Fontsource shows text in a stand-in font until its own arrives, and the page
+// then visibly changes shape. Text waits for its font instead, up to the three
+// seconds a browser allows.
+const waitForFonts = {
+	name: "wait-for-fonts",
+	enforce: "pre" as const,
+	transform: (code: string, id: string) =>
+		/@fontsource[^?]*\.css/.test(id) ? { code: code.replaceAll("font-display: swap", "font-display: block"), map: null } : undefined,
+};
+
 export default defineConfig({
 	site: "https://valuation.chemerysov.dev",
 	trailingSlash: "always",
@@ -15,6 +25,7 @@ export default defineConfig({
 	scopedStyleStrategy: "class",
 	devToolbar: { enabled: false },
 	vite: {
+		plugins: [waitForFonts],
 		server: { strictPort: true },
 		preview: { strictPort: true },
 		build: {

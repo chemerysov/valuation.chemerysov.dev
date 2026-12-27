@@ -8,6 +8,13 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "../styles/base.css";
 import "../styles/site.css";
+// Asked for with the page itself, since its text waits for them (astro.config.ts).
+import light from "@fontsource/ibm-plex-sans-condensed/files/ibm-plex-sans-condensed-latin-300-normal.woff2?url";
+import head from "@fontsource/ibm-plex-sans-condensed/files/ibm-plex-sans-condensed-latin-500-normal.woff2?url";
+import body from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url";
+import strong from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2?url";
+import data from "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url";
+import figure from "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2?url";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import { v, latest, pence } from "../lib/data";
@@ -31,6 +38,7 @@ const imageAlt = `Rightmove PLC, an equity valuation: an expected value of ${pen
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<script is:inline src="/recover.js"></script>
+		{[light, body, data, head, strong, figure].map((font) => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />)}
 		<title>{title}</title>
 		<meta name="description" content={description} />
 		{noindex && <meta name="robots" content="noindex" />}
